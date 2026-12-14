@@ -638,7 +638,9 @@ class _DesktopState extends State<DesktopManager> {
           title: const Text('ManaShelf'),
           actions: [
             IconButton(
-              onPressed: locked ? null : m.scan,
+              onPressed: locked || (m.roots.isEmpty && m.downloads == null)
+                  ? null
+                  : m.scan,
               tooltip: 'Scan now',
               icon: const Icon(Icons.refresh),
             ),

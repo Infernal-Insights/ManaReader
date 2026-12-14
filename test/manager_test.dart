@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/organizer.dart';
@@ -28,6 +29,23 @@ void main() {
     await receiverShelf.retrySharingViolation(
       () => root.delete(recursive: true),
     );
+  });
+  test('offline sources do not hide readable books', () async {
+    File(p.join(source.path, 'book.txt')).writeAsStringSync('one');
+    m.roots.addAll([p.join(root.path, 'offline'), source.path]);
+    await m.scan();
+    expect(m.status, contains('offline'));
+    expect(m.files.single.filename, 'book.txt');
+  });
+  test('scan with a live desktop listener', () async {
+    final port = ReceivePort();
+    addTearDown(port.close);
+    m.addListener(() => port.sendPort.send(true));
+    File(p.join(source.path, 'book.txt')).writeAsStringSync('one');
+    m.roots.add(source.path);
+    await m.scan();
+    expect(m.status, isEmpty);
+    expect(m.files.single.filename, 'book.txt');
   });
   test(
     'review, persist, then deliver with original bytes and new labels',
@@ -236,6 +254,9 @@ void main() {
     test(
       'read-only discovery at library scale',
       () async {
+        final port = ReceivePort();
+        addTearDown(port.close);
+        m.addListener(() => port.sendPort.send(true));
         m.roots.addAll(folder.split(','));
         await m.scan();
         stdout.writeln(

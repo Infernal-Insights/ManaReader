@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -20,32 +19,43 @@ class DesktopFile {
 }
 
 // Scan metadata only. No page decoding or library copies on discovery.
-List<DesktopFile> discover(List<String> roots) {
+({List<DesktopFile> files, List<String> skipped}) discover(List<String> roots) {
   final result = <DesktopFile>[];
+  final skipped = <String>[];
   for (final path in roots) {
     final root = Directory(path);
-    if (!root.existsSync()) {
-      throw const FormatException(
-        'A watched folder is unavailable. Reconnect it or remove it from Sources.',
-      );
-    }
-    for (final entity in root.listSync(recursive: true, followLinks: false)) {
-      if (entity is! File || !supported(entity.path)) {
+    final directories = [root];
+    while (directories.isNotEmpty) {
+      final dir = directories.removeLast();
+      List<FileSystemEntity> entries;
+      try {
+        entries = dir.listSync(followLinks: false);
+      } on FileSystemException {
+        skipped.add(dir.path);
         continue;
       }
-      final info = entity.statSync();
-      if (info.type != FileSystemEntityType.file || info.size == 0) continue;
-      result.add(
-        DesktopFile(
-          entity.path,
-          info.size,
-          info.modified.millisecondsSinceEpoch,
-          path,
-        ),
-      );
+      for (final entity in entries) {
+        if (entity is Directory) {
+          directories.add(entity);
+          continue;
+        }
+        if (entity is! File || !supported(entity.path)) {
+          continue;
+        }
+        final info = entity.statSync();
+        if (info.type != FileSystemEntityType.file || info.size == 0) continue;
+        result.add(
+          DesktopFile(
+            entity.path,
+            info.size,
+            info.modified.millisecondsSinceEpoch,
+            path,
+          ),
+        );
+      }
     }
   }
-  return result;
+  return (files: result, skipped: skipped);
 }
 
 // Local qBittorrent Web UI only. Read completed items and file lists, never
@@ -254,15 +264,21 @@ class Manager extends ChangeNotifier {
     status = 'Checking sources…';
     notifyListeners();
     try {
-      final folders = roots.toList();
-      final local = await Isolate.run(() => discover(folders));
+      // A closure in scan can capture listeners and native UI state.
+      final result = await compute(discover, roots.toList());
       if (closed) return;
-      String warning = '';
+      final local = result.files;
+      final warnings = <String>[];
+      if (result.skipped.isNotEmpty) {
+        warnings.add(
+          'Skipped ${result.skipped.length} inaccessible folder(s). Check ${result.skipped.first} in Sources & schedule.',
+        );
+      }
       if (downloads != null) {
         try {
           local.addAll(await downloads!.completed());
         } catch (_) {
-          warning = 'qBittorrent is unavailable. Reconnect in Sources.';
+          warnings.add('qBittorrent is unavailable. Reconnect in Sources.');
           disconnect();
         }
       }
@@ -277,7 +293,7 @@ class Manager extends ChangeNotifier {
       arrivals.removeWhere((s) => !stamps.contains(s));
       pending.removeWhere((k, _) => !stamps.contains(k));
       last = DateTime.now();
-      status = warning;
+      status = warnings.join(' ');
       if (!closed && automatic && ai != null) {
         await ask(
           files
@@ -294,7 +310,7 @@ class Manager extends ChangeNotifier {
     } catch (e) {
       status = e is FormatException
           ? e.message
-          : 'Scan failed. Check folder access.';
+          : 'Scan failed (${e.runtimeType}). Try scanning again.';
     } finally {
       busy = false;
       if (!closed) notifyListeners();
