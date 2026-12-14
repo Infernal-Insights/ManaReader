@@ -238,21 +238,31 @@ void main() {
       expect(routes.length, 3);
     },
   );
+  testWidgets('Compact reader menu keeps AI inside ManaShelf', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(500, 700);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(ManaReader(receiverShelf));
+    await t.tap(find.byTooltip('More tools'));
+    await t.pumpAndSettle();
+    expect(find.text('ManaShelf'), findsOneWidget);
+    expect(find.text('AI cleanup preferences'), findsNothing);
+    expect(find.text('AI'), findsNothing);
+  }, skip: !Platform.isWindows);
   testWidgets(
     'Windows companion can be opened from an empty library',
     (t) async {
       await t.pumpWidget(ManaReader(receiverShelf));
-      expect(
-        t.getCenter(find.text('AI')).dx,
-        lessThan(t.getCenter(find.byTooltip('Import image folder')).dx),
-      );
+      expect(find.text('AI'), findsNothing);
+      expect(find.byTooltip('AI cleanup preferences'), findsNothing);
+      await t.ensureVisible(find.text('Open ManaShelf'));
+      await t.tap(find.text('Open ManaShelf'));
+      await t.pumpAndSettle();
       await t.tap(find.text('AI'));
       await t.pumpAndSettle();
       expect(find.text('AI cleanup preferences'), findsOneWidget);
       await t.tap(find.text('Cancel'));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Open ManaShelf'));
-      await t.tap(find.text('Open ManaShelf'));
       await t.pumpAndSettle();
       expect(find.text('Connect qBittorrent'), findsOneWidget);
       await t.tap(find.text('Sources & schedule'));
@@ -296,6 +306,11 @@ void main() {
         findsNWidgets(2),
       );
       expect(find.text('Back to Mana Reader'), findsOneWidget);
+      await t.tap(find.text('AI cleanup'));
+      await t.pumpAndSettle();
+      expect(find.text('AI cleanup preferences'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
       await t.tap(find.text('Review'));
       await t.pumpAndSettle();
       expect(find.text('No titles to review'), findsOneWidget);

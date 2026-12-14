@@ -598,8 +598,7 @@ class _LibraryState extends State<Library> {
   @override
   Widget build(BuildContext context) {
     final books = shelf.books;
-    final narrow =
-        MediaQuery.sizeOf(context).width < (manager == null ? 560 : 650);
+    final narrow = MediaQuery.sizeOf(context).width < 560;
     final current = books
         .where((b) => b.status == 'Reading')
         .sorted((a, b) => b.touched.compareTo(a.touched))
@@ -667,9 +666,7 @@ class _LibraryState extends State<Library> {
                           PopupMenuButton<String>(
                             tooltip: 'More tools',
                             onSelected: (v) {
-                              if (v == 'ai') {
-                                configureCleanup(context, manager!);
-                              } else if (v == 'desktop') {
+                              if (v == 'desktop') {
                                 openManager();
                               } else if (v == 'folder') {
                                 imageFolder();
@@ -686,11 +683,6 @@ class _LibraryState extends State<Library> {
                                       : 'ManaShelf',
                                 ),
                               ),
-                              if (manager != null)
-                                const PopupMenuItem(
-                                  value: 'ai',
-                                  child: Text('AI cleanup preferences'),
-                                ),
                               const PopupMenuItem(
                                 value: 'folder',
                                 child: Text('Import image folder'),
@@ -709,19 +701,6 @@ class _LibraryState extends State<Library> {
                                   : 'ManaShelf',
                               onPressed: openManager,
                               icon: const BrandMark('manashelf', 26),
-                            ),
-                          if (manager != null)
-                            Tooltip(
-                              message: 'AI cleanup preferences',
-                              child: TextButton.icon(
-                                onPressed: () =>
-                                    configureCleanup(context, manager!),
-                                icon: const Icon(
-                                  Icons.auto_awesome_outlined,
-                                  size: 20,
-                                ),
-                                label: const Text('AI'),
-                              ),
                             ),
                           IconButton(
                             tooltip: 'Import image folder',

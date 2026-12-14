@@ -102,7 +102,7 @@ Widget input(
   ),
 );
 
-Future<void> configureCleanup(BuildContext context, Manager m) async {
+Future<void> _configureCleanup(BuildContext context, Manager m) async {
   var provider = m.ai?.provider ?? Provider.openai;
   final key = TextEditingController(),
       model = TextEditingController(text: m.ai?.model ?? provider.model),
@@ -523,7 +523,7 @@ class _DesktopState extends State<DesktopManager> {
   }
 
   Future<void> configure() async {
-    await configureCleanup(context, m);
+    await _configureCleanup(context, m);
     if (mounted) setState(() {});
   }
 
@@ -653,7 +653,7 @@ class _DesktopState extends State<DesktopManager> {
     final compact = MediaQuery.sizeOf(context).width < 500;
     final destinations = [
       (Icons.library_books_outlined, 'Files', m.files.length),
-      (Icons.auto_awesome_outlined, 'Review', m.pending.length),
+      (Icons.rate_review_outlined, 'Review', m.pending.length),
       (Icons.tune_rounded, 'Sources & schedule', null),
     ];
     final items = [
@@ -720,7 +720,7 @@ class _DesktopState extends State<DesktopManager> {
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: items,
+      children: [...items, aiButton(wide: true)],
     );
   }
 
@@ -731,6 +731,24 @@ class _DesktopState extends State<DesktopManager> {
       const SizedBox(width: 10),
       Text('ManaShelf', style: headline.copyWith(fontSize: 22)),
     ],
+  );
+
+  Widget aiButton({bool wide = false}) => Tooltip(
+    message: 'AI cleanup preferences',
+    child: TextButton.icon(
+      style: wide
+          ? TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            )
+          : null,
+      onPressed: locked ? null : configure,
+      icon: const Icon(Icons.auto_awesome_outlined, size: 20),
+      label: Text(wide ? 'AI cleanup' : 'AI'),
+    ),
   );
 
   Widget scanButton() => IconButton(
@@ -1070,7 +1088,7 @@ class _DesktopState extends State<DesktopManager> {
             ? null
             : AppBar(
                 title: FittedBox(fit: BoxFit.scaleDown, child: header()),
-                actions: [scanButton()],
+                actions: [aiButton(), scanButton()],
               ),
         body: wide
             ? Row(
