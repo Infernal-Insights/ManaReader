@@ -1,18 +1,28 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'brand.dart';
 import 'catalog.dart';
 
 const uploadPage =
-    '''<!doctype html><meta charset=utf-8><title>Mana Reader</title>
-<style>body{background:#faf6ee;color:#322640;font:18px system-ui;max-width:540px;margin:12vh auto;padding:24px}h1{font: bold 42px Georgia}input,button{display:block;padding:15px;margin:18px 0;border-radius:14px;border:1px solid #bbb;font:inherit}button{background:#5c396d;color:white;cursor:pointer}p{overflow-wrap:anywhere}</style>
+    '''<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mana Reader</title>
+<style>
+body{background:#fffaf2;color:#30273c;font:16px/1.5 system-ui;max-width:520px;margin:8vh auto;padding:24px}
+h1{font:bold 34px Georgia,serif}label{display:block;margin-top:24px;font-weight:600}
+input,button{box-sizing:border-box;max-width:100%;display:block;padding:12px 18px;margin:8px 0;border-radius:14px;border:1px solid #d4cddd;background:white;font:inherit}
+#pin{width:100%;letter-spacing:.2em;font-weight:bold;font-size:20px}
+button{margin-top:24px;border:0;background:#5531ad;color:white;font-weight:600;cursor:pointer;border-radius:30px}
+button:disabled{opacity:.6}p{overflow-wrap:anywhere}
+</style>
 <h1>Send to Mana Reader</h1>Enter the code on your tablet and choose comics, PDFs, EPUBs or text files.
-<input id=pin placeholder="Transfer code" autocomplete=off>
+<label for=pin>Transfer code</label><input id=pin inputmode=numeric maxlength=8 autocomplete=off>
+<label for=books>Books to send</label>
 <input type=file multiple id=books accept=".pdf,.cbz,.zip,.epub,.txt,.rar,.cbr,.cb7,.7z,.tar,.cbt">
-<button id=send>Send books</button><div id=results></div>
+<button id=send>Send books</button><div id=results aria-live=polite></div>
 <script>
 const btn=document.querySelector('#send');
 btn.onclick=async()=>{
+if(!document.querySelector('#books').files.length || document.querySelector('#pin').value.trim().length!==8){document.querySelector('#results').textContent='Enter the eight-digit code and choose at least one book.';return;}
 btn.disabled=true;
 for(const file of document.querySelector('#books').files){
 const line=document.createElement('p');
@@ -142,36 +152,74 @@ class _TransferState extends State<Transfer> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
     title: const Text('Wi-Fi transfer'),
-    content: FutureBuilder(
-      future: address,
-      builder: (_, s) => s.hasError
-          ? const Text('Connect to a private Wi-Fi network and try again.')
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'In Mana Reader for Windows, select books in ManaShelf and choose Send. Enter this address and code there, or open the address in a browser.',
-                ),
-                SelectableText(
-                  s.data ?? 'Starting…',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Transfer code   ${receiver.code}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 20),
-                const Text(
-                  'Use trusted networks only. Transfers are unencrypted. Keep this window open until complete.',
-                  style: TextStyle(fontSize: 13),
-                ),
-              ],
-            ),
+    content: SizedBox(
+      width: 420,
+      child: FutureBuilder(
+        future: address,
+        builder: (_, s) => s.hasError
+            ? const Text('Connect to a private Wi-Fi network and try again.')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'On your computer, choose Send in ManaShelf or open this address in a browser.',
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xfff1ebfc),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Device address',
+                          style: TextStyle(color: muted),
+                        ),
+                        SelectableText(
+                          s.data ?? 'Starting…',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Transfer code',
+                          style: TextStyle(color: muted),
+                        ),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            receiver.code,
+                            style: const TextStyle(
+                              fontSize: 27,
+                              letterSpacing: 4,
+                              fontWeight: FontWeight.bold,
+                              color: plum,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Use trusted networks only. Transfers are unencrypted. Keep this window open until complete.',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ],
+              ),
+      ),
     ),
     actions: [
       TextButton(

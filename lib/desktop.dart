@@ -188,14 +188,6 @@ Future<void> _configureCleanup(BuildContext context, Manager m) async {
   }
 }
 
-const _sourceButtonStyle = ButtonStyle(
-  minimumSize: WidgetStatePropertyAll(Size(64, 48)),
-  padding: WidgetStatePropertyAll(
-    EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-  ),
-  visualDensity: VisualDensity.standard,
-);
-
 class DesktopManager extends StatefulWidget {
   const DesktopManager(this.manager, this.shelf, {super.key});
   final Manager manager;
@@ -527,70 +519,51 @@ class _DesktopState extends State<DesktopManager> {
     if (mounted) setState(() {});
   }
 
-  Widget sources() => ListView(
-    children: [
-      Text('Watch folders', style: headline.copyWith(fontSize: 24)),
-      const SizedBox(height: 10),
-      const Text(
-        'Scan subfolders without copying books. Use a completed-download folder for new arrivals. Select titles in Files to import or send.',
-      ),
-      const SizedBox(height: 14),
-      for (final folder in m.roots)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.folder_outlined, color: plum),
-          title: Text(folder),
-          trailing: IconButton(
-            tooltip: 'Stop watching',
-            onPressed: locked
-                ? null
-                : () {
-                    m.automatic = false;
-                    m.roots.remove(folder);
-                    m.save();
-                    m.scan();
-                  },
-            icon: const Icon(Icons.remove_circle_outline),
-          ),
+  static const _line = Color(0xffe7e1dd);
+  static const _secondary = TextStyle(color: Color(0xff655e6c), height: 1.45);
+
+  Widget _section(IconData icon, String heading, String detail, Widget child) =>
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _line),
         ),
-      Wrap(
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          FilledButton.icon(
-            style: _sourceButtonStyle,
-            onPressed: locked ? null : addFolder,
-            icon: const Icon(Icons.create_new_folder_outlined),
-            label: const Text('Add folder'),
-          ),
-          OutlinedButton.icon(
-            style: _sourceButtonStyle,
-            icon: Icon(
-              m.downloads == null ? Icons.download_rounded : Icons.link_off,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: plum, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(heading, style: headline.copyWith(fontSize: 21)),
+                ),
+              ],
             ),
-            onPressed: locked
-                ? null
-                : m.downloads == null
-                ? torrent
-                : () {
-                    m.automatic = false;
-                    m.disconnect();
-                    m.scan();
-                  },
-            label: Text(
-              m.downloads == null
-                  ? 'Connect qBittorrent'
-                  : 'Disconnect qBittorrent',
-            ),
-          ),
-        ],
-      ),
-      const Divider(height: 36),
-      Text('Scan schedule', style: headline.copyWith(fontSize: 24)),
-      const SizedBox(height: 10),
-      DropdownButton<int>(
-        value: m.interval,
+            const SizedBox(height: 8),
+            Text(detail, style: _secondary),
+            const SizedBox(height: 16),
+            child,
+          ],
+        ),
+      );
+
+  Widget sources() {
+    final schedule = _section(
+      Icons.schedule_rounded,
+      'Scan schedule',
+      'Check for new books while Mana Reader is open.',
+      DropdownButtonFormField<int>(
+        key: ValueKey(m.interval),
+        initialValue: m.interval,
         isExpanded: true,
+        decoration: InputDecoration(
+          isDense: true,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        ),
         items: [
           for (final e in {
             0: 'Manual only',
@@ -604,43 +577,149 @@ class _DesktopState extends State<DesktopManager> {
         onChanged: locked
             ? null
             : (v) {
+                if (v == null || v == m.interval) return;
                 m.automatic = false;
-                m.schedule(v!);
+                m.schedule(v);
               },
       ),
-      const Text(
-        'Scans run while Mana Reader is open. Folder changes and schedule changes turn off automatic AI requests until re-enabled.',
-      ),
-      const Divider(height: 36),
-      Text('Optional AI cleanup', style: headline.copyWith(fontSize: 24)),
-      const SizedBox(height: 10),
-      Text(
-        m.ai == null
-            ? 'Use your favorite chat by copying a prompt for selected books, or enter an API key for this session.'
-            : '${m.ai!.provider.label} · ${m.automatic ? "Automatic suggestions enabled" : "Manual requests only"}',
-      ),
-      const SizedBox(height: 10),
+    );
+    final cleanup = _section(
+      Icons.auto_awesome_outlined,
+      'Optional AI cleanup',
+      m.ai == null
+          ? 'Copy prompts into a chat or use an API key for this session.'
+          : '${m.ai!.provider.label} · ${m.automatic ? "Automatic suggestions enabled" : "Manual requests only"}',
       Wrap(
-        spacing: 12,
+        spacing: 8,
+        runSpacing: 8,
         children: [
           OutlinedButton(
+            style: actionStyle,
             onPressed: locked ? null : configure,
             child: const Text('Cleanup preferences'),
           ),
           if (m.ai != null)
             TextButton(
-              onPressed: () {
-                m.ai?.close();
-                m.ai = null;
-                m.automatic = false;
-                setState(() {});
-              },
+              onPressed: locked
+                  ? null
+                  : () {
+                      m.ai?.close();
+                      m.ai = null;
+                      m.automatic = false;
+                      setState(() {});
+                    },
               child: const Text('Disconnect AI'),
             ),
         ],
       ),
-    ],
-  );
+    );
+    return ListView(
+      key: const PageStorageKey('sources'),
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        _section(
+          Icons.folder_open_rounded,
+          'Watch folders',
+          'Scan folders and subfolders without moving your books. For downloads, choose a folder with completed files only.',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final folder in m.roots)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.folder_outlined, color: plum),
+                  title: Tooltip(
+                    message: folder,
+                    child: Text(
+                      folder,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
+                    ),
+                  ),
+                  trailing: IconButton(
+                    tooltip: 'Stop watching',
+                    onPressed: locked
+                        ? null
+                        : () {
+                            m.automatic = false;
+                            m.roots.remove(folder);
+                            m.save();
+                            m.scan();
+                          },
+                    icon: const Icon(Icons.remove_circle_outline),
+                  ),
+                ),
+              if (m.roots.isNotEmpty) const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    style: actionStyle,
+                    onPressed: locked ? null : addFolder,
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                    label: const Text('Add folder'),
+                  ),
+                  OutlinedButton.icon(
+                    style: actionStyle,
+                    icon: Icon(
+                      m.downloads == null
+                          ? Icons.download_rounded
+                          : Icons.link_off,
+                    ),
+                    onPressed: locked
+                        ? null
+                        : m.downloads == null
+                        ? torrent
+                        : () {
+                            m.automatic = false;
+                            m.disconnect();
+                            m.scan();
+                          },
+                    label: Text(
+                      m.downloads == null
+                          ? 'Connect qBittorrent'
+                          : 'Disconnect qBittorrent',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, space) {
+            if (space.maxWidth < 760 ||
+                MediaQuery.textScalerOf(context).scale(14) > 16) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [schedule, const SizedBox(height: 16), cleanup],
+              );
+            }
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: schedule),
+                  const SizedBox(width: 16),
+                  Expanded(child: cleanup),
+                ],
+              ),
+            );
+          },
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
+          child: Text(
+            'Changing folders or the schedule pauses automatic AI requests until you turn them back on.',
+            style: _secondary,
+          ),
+        ),
+      ],
+    );
+  }
+
   void switchTab(int index) => setState(() {
     tab = index;
     query.clear();
@@ -683,6 +762,7 @@ class _DesktopState extends State<DesktopManager> {
                       const SizedBox(width: 10),
                     ],
                     Flexible(
+                      fit: wide ? FlexFit.tight : FlexFit.loose,
                       child: Text(
                         compact && i == 2 ? 'Sources' : entry.$2,
                         style: TextStyle(
@@ -695,11 +775,26 @@ class _DesktopState extends State<DesktopManager> {
                     ),
                     if (entry.$3 != null && !compact) ...[
                       const SizedBox(width: 8),
-                      Text(
-                        '${entry.$3}',
-                        style: const TextStyle(
-                          color: plum,
-                          fontWeight: FontWeight.w600,
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: tab == i
+                              ? Colors.white.withValues(alpha: .66)
+                              : const Color(0xffeae4db),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            entry.$3.toString(),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tab == i ? plum : muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -812,8 +907,33 @@ class _DesktopState extends State<DesktopManager> {
           if (review)
             const Icon(Icons.auto_awesome_outlined, size: 56, color: plum)
           else
-            const BrandMark('manashelf', 132),
-          const SizedBox(height: 24),
+            const SizedBox(
+              width: 384,
+              child: AspectRatio(
+                aspectRatio: 2,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        image: DecorationImage(
+                          image: AssetImage('assets/shelf_scene.png'),
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment(0, .05),
+                      child: FractionallySizedBox(
+                        widthFactor: .26,
+                        heightFactor: .52,
+                        child: FittedBox(child: BrandMark('manashelf', 132)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 14),
           Text(
             review
                 ? 'No titles to review'
@@ -850,13 +970,13 @@ class _DesktopState extends State<DesktopManager> {
               runSpacing: 10,
               children: [
                 FilledButton.icon(
-                  style: _sourceButtonStyle,
+                  style: actionStyle,
                   onPressed: locked ? null : addFolder,
                   icon: const Icon(Icons.folder_open_rounded),
                   label: const Text('Choose a folder'),
                 ),
                 OutlinedButton.icon(
-                  style: _sourceButtonStyle,
+                  style: actionStyle,
                   onPressed: locked
                       ? null
                       : configured
@@ -876,20 +996,307 @@ class _DesktopState extends State<DesktopManager> {
     ),
   );
 
+  Widget _selectionBar(List<DesktopFile> batch, bool compact) {
+    final suggest = !locked && batch.length <= batchSize;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Clear selection',
+            onPressed: locked ? null : () => setState(selected.clear),
+            icon: const Icon(Icons.close_rounded),
+          ),
+          Expanded(
+            child: Text(
+              '${batch.length} selected',
+              style: const TextStyle(color: plum, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (compact) ...[
+            IconButton(
+              tooltip: 'Suggest titles · max $batchSize',
+              onPressed: suggest ? () => assistant(batch) : null,
+              icon: const Icon(Icons.auto_awesome_outlined),
+            ),
+            IconButton(
+              tooltip: 'Import here',
+              onPressed: locked ? null : () => deliver(batch, false),
+              icon: const Icon(Icons.library_add_outlined),
+            ),
+            IconButton.filled(
+              tooltip: 'Send',
+              onPressed: locked ? null : () => deliver(batch, true),
+              icon: const Icon(Icons.send_outlined),
+            ),
+          ] else ...[
+            TextButton.icon(
+              onPressed: suggest ? () => assistant(batch) : null,
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text('Suggest titles · max $batchSize'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton(
+              style: actionStyle,
+              onPressed: locked ? null : () => deliver(batch, false),
+              child: const Text('Import here'),
+            ),
+            const SizedBox(width: 8),
+            FilledButton.icon(
+              style: actionStyle,
+              onPressed: locked ? null : () => deliver(batch, true),
+              icon: const Icon(Icons.send_outlined),
+              label: const Text('Send'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _fileRow(DesktopFile f, bool compact) {
+    final stamp = f.stamp;
+    final chosen = selected.contains(stamp);
+    final label = m.label(f);
+    final proposed = tab == 1 ? m.pending[stamp] : null;
+    final size = f.size < 1048576
+        ? '${(f.size / 1024).ceil()} KB'
+        : '${(f.size / 1048576).toStringAsFixed(1)} MB';
+    String title(Labels value) =>
+        [value.series, if (value.issue.isNotEmpty) value.issue].join('  ·  ');
+    void toggle() => setState(() {
+      if (!selected.add(stamp)) selected.remove(stamp);
+    });
+
+    return Ink(
+      color: chosen ? peach : Colors.white,
+      child: InkWell(
+        onTap: locked
+            ? null
+            : proposed == null
+            ? toggle
+            : () => adjust(f),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 4 : 12,
+            vertical: 10,
+          ),
+          child: Row(
+            children: [
+              if (proposed == null)
+                Checkbox(
+                  value: chosen,
+                  semanticLabel: 'Select ${title(label)}',
+                  onChanged: locked ? null : (_) => toggle(),
+                ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Tooltip(
+                  message: f.path,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (proposed != null)
+                        Text(
+                          'Current  ·  ${title(label)}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _secondary,
+                        ),
+                      Text(
+                        proposed == null
+                            ? title(label)
+                            : 'Suggested  ·  ${title(proposed)}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: chosen || proposed != null ? plum : ink,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${m.arrivals.contains(stamp) ? "New  ·  " : ""}${f.origin == "qBittorrent" ? "qBittorrent  ·  " : ""}${compact ? "$size  ·  " : ""}${f.filename}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _secondary.copyWith(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (!compact) ...[
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      f.filename.split('.').last.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: plum,
+                      ),
+                    ),
+                    Text(size, style: _secondary.copyWith(fontSize: 13)),
+                  ],
+                ),
+              ],
+              const SizedBox(width: 8),
+              if (proposed == null)
+                IconButton(
+                  tooltip: 'Edit title',
+                  onPressed: locked ? null : () => adjust(f),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                )
+              else ...[
+                IconButton(
+                  tooltip: 'Dismiss',
+                  onPressed: locked ? null : () => m.resolve(f, null),
+                  icon: const Icon(Icons.close),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Approve',
+                  onPressed: locked ? null : () => m.resolve(f, proposed),
+                  icon: const Icon(Icons.check_rounded),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fileBrowser(
+    List<DesktopFile> visible,
+    List<DesktopFile> batch,
+    bool wide,
+  ) => LayoutBuilder(
+    builder: (context, space) {
+      final compact =
+          space.maxWidth < 600 ||
+          MediaQuery.textScalerOf(context).scale(14) > 16;
+      final short = space.maxHeight < 360;
+      final stats = [
+        '${visible.length} ${visible.length == 1 ? "book" : "books"}',
+        if (tab == 0 && m.arrivals.isNotEmpty)
+          '${m.arrivals.length} new this session',
+        if (!wide && m.last != null)
+          'Last scan ${TimeOfDay.fromDateTime(m.last!).format(context)}',
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!short) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tab == 0 ? 'Your files' : 'Review titles',
+                    style: headline.copyWith(fontSize: compact ? 24 : 28),
+                  ),
+                ),
+                if (tab == 0 && wide)
+                  OutlinedButton.icon(
+                    style: actionStyle,
+                    onPressed: locked ? null : addFolder,
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                    label: const Text('Add folder'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          TextField(
+            controller: query,
+            onChanged: (_) => setState(selected.clear),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'Filter by title or filename',
+              suffixIcon: query.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear filter',
+                      onPressed: () => setState(() {
+                        query.clear();
+                        selected.clear();
+                      }),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: _line),
+              ),
+            ),
+          ),
+          if (!short)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(stats.join('  ·  '), style: _secondary),
+            )
+          else
+            const SizedBox(height: 8),
+          Expanded(
+            child: Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(color: _line),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: visible.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No matches. Try another title or filename.',
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : ListView.separated(
+                      key: ValueKey(tab),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, _) =>
+                          const Divider(height: 1, color: _line),
+                      itemBuilder: (_, i) => _fileRow(visible[i], compact),
+                    ),
+            ),
+          ),
+          if (batch.isNotEmpty && tab == 0)
+            _selectionBar(batch, compact || space.maxWidth < 770),
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: m,
     builder: (context, _) {
-      final q = query.text.toLowerCase();
-      final visible = m.files.where((f) {
-        final label = m.label(f);
-        return (tab != 1 || m.pending.containsKey(f.stamp)) &&
-            (q.isEmpty ||
-                '${f.filename} ${label.series} ${label.issue}'
-                    .toLowerCase()
-                    .contains(q));
-      }).toList();
-      final batch = m.files.where((f) => selected.contains(f.stamp)).toList();
+      final q = query.text.trim().toLowerCase();
+      final visible = tab == 2 || (tab == 0 && q.isEmpty)
+          ? m.files
+          : m.files.where((f) {
+              final proposal = tab == 1 ? m.pending[f.stamp] : null;
+              if (tab == 1 && proposal == null) return false;
+              if (q.isEmpty) return true;
+              final label = m.label(f);
+              return [
+                f.filename,
+                label.series,
+                label.issue,
+                if (proposal != null) ...[proposal.series, proposal.issue],
+              ].join(' ').toLowerCase().contains(q);
+            }).toList();
+      final batch = selected.isEmpty
+          ? const <DesktopFile>[]
+          : m.files.where((f) => selected.contains(f.stamp)).toList();
       final wide =
           MediaQuery.sizeOf(context).width >= 900 &&
           MediaQuery.textScalerOf(context).scale(14) <= 16;
@@ -918,166 +1325,8 @@ class _DesktopState extends State<DesktopManager> {
                 else if ((tab == 0 && m.files.isEmpty) ||
                     (tab == 1 && m.pending.isEmpty))
                   Expanded(child: welcome(review: tab == 1))
-                else ...[
-                  if (MediaQuery.sizeOf(context).height >= 530)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              tab == 0 ? 'Your files' : 'Review titles',
-                              style: headline.copyWith(fontSize: 28),
-                            ),
-                          ),
-                          if (tab == 0 && wide)
-                            OutlinedButton.icon(
-                              onPressed: locked ? null : addFolder,
-                              icon: const Icon(
-                                Icons.create_new_folder_outlined,
-                              ),
-                              label: const Text('Add folder'),
-                            ),
-                        ],
-                      ),
-                    ),
-                  TextField(
-                    controller: query,
-                    onChanged: (_) => setState(selected.clear),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      hintText: 'Filter by title or filename',
-                      filled: true,
-                      fillColor: Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xffded7e5)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${visible.length} ${visible.length == 1 ? "book" : "books"}${tab == 0 && m.arrivals.isNotEmpty ? "  ·  ${m.arrivals.length} new this session" : ""}${!wide && m.last != null ? "  ·  Last scan ${TimeOfDay.fromDateTime(m.last!).format(context)}" : ""}',
-                    style: const TextStyle(color: plum),
-                  ),
-                  if (batch.isNotEmpty && tab == 0)
-                    Wrap(
-                      spacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('${batch.length} selected'),
-                        TextButton(
-                          onPressed: locked
-                              ? null
-                              : () => setState(selected.clear),
-                          child: const Text('Clear'),
-                        ),
-                        OutlinedButton(
-                          onPressed: locked || batch.length > batchSize
-                              ? null
-                              : () => assistant(batch),
-                          child: const Text('Suggest titles · max 12'),
-                        ),
-                        OutlinedButton(
-                          onPressed: locked
-                              ? null
-                              : () => deliver(batch, false),
-                          child: const Text('Import here'),
-                        ),
-                        FilledButton.icon(
-                          onPressed: locked ? null : () => deliver(batch, true),
-                          icon: const Icon(Icons.send_outlined),
-                          label: const Text('Send'),
-                        ),
-                      ],
-                    ),
-                  if (visible.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text('No matches. Try another title or filename.'),
-                    ),
-                  Expanded(
-                    child: ListView.builder(
-                      itemCount: visible.length,
-                      itemBuilder: (_, i) {
-                        final f = visible[i],
-                            label = m.label(f),
-                            proposed = m.pending[f.stamp];
-                        void toggle() {
-                          setState(() {
-                            if (!selected.add(f.stamp)) {
-                              selected.remove(f.stamp);
-                            }
-                          });
-                        }
-
-                        return ListTile(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          selected: selected.contains(f.stamp),
-                          selectedTileColor: peach,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                          ),
-                          leading: tab == 1
-                              ? const Icon(Icons.auto_awesome_outlined)
-                              : Checkbox(
-                                  value: selected.contains(f.stamp),
-                                  onChanged: locked ? null : (_) => toggle(),
-                                ),
-                          onTap: locked
-                              ? null
-                              : tab == 1
-                              ? () => adjust(f)
-                              : toggle,
-                          title: Text(
-                            '${m.arrivals.contains(f.stamp) ? "NEW   " : ""}${label.series}  ${label.issue}',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            tab == 1
-                                ? 'Proposed  →  ${proposed!.series}  ${proposed.issue}\n${f.filename}'
-                                : '${f.origin == "qBittorrent" ? "qBittorrent · " : ""}${(f.size / 1048576).toStringAsFixed(1)} MB  ·  ${f.filename}',
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: tab == 0
-                              ? IconButton(
-                                  tooltip: 'Edit title',
-                                  onPressed: locked ? null : () => adjust(f),
-                                  icon: const Icon(Icons.edit_outlined),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      tooltip: 'Dismiss',
-                                      onPressed: locked
-                                          ? null
-                                          : () => m.resolve(f, null),
-                                      icon: const Icon(Icons.close),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Approve',
-                                      onPressed: locked
-                                          ? null
-                                          : () => m.resolve(f, proposed),
-                                      icon: const Icon(
-                                        Icons.check_circle_outline,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                else
+                  Expanded(child: _fileBrowser(visible, batch, wide)),
               ],
             ),
           ),

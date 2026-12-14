@@ -10,7 +10,7 @@ Mana Reader 0.4 is a local library with optional network connections for Fire ta
 
 ManaShelf is built into Mana Reader for Windows. Use it to organize books and send them to a tablet.
 
-1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or the desktop icon above an existing library.
+1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or **ManaShelf** above an existing library. In a narrow window, use **More tools → ManaShelf**.
 2. Select **Choose a folder**. The manager recursively lists supported books in place. It only reads filenames, sizes and timestamps during discovery. It does not check the pages until you import a book. Sources are separate from the regular reading shelf.
 3. Select one or more files. Choose **Import here** to copy into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
 4. On your tablet, open **Wi-Fi transfer** on the same home network. In the Windows **Send** dialog, enter the full address and eight-digit code from the tablet. Keep the receiver open. Transfers are unencrypted and limited to 1 GiB per file. Use a trusted network. Reading progress stays on each device.
@@ -23,7 +23,7 @@ Scans can run manually, every 15 minutes, hourly, every six hours or daily while
 
 ### Optional title cleanup
 
-Select up to 12 files and choose **Suggest titles**. Read the prompt, copy it into your preferred chat app and paste the JSON reply into Mana Reader. Open **Review** to approve, edit or dismiss each suggestion. To customize the prompt, open **Sources & schedule → Cleanup preferences**.
+Select up to 12 files and choose **Suggest titles**. Read the prompt, copy it into your preferred chat app and paste the JSON reply into ManaShelf. Open **Review** to approve, edit or dismiss each suggestion. To customize the prompt, open **AI cleanup** in the ManaShelf sidebar or **AI** in its compact header.
 
 For automatic suggestions, enter an API key and a model available to your provider account. This can incur separate charges. Enabling requests on each scan sends one batch of up to 12 unreviewed filenames, including older items, and your instructions to the chosen provider. Filenames can disclose sensitive information. Check all selected sources and exclude private folders before enabling it. The app does not send book pages, file contents or folder paths to AI. Requests do not change the originals. Only approved suggestions affect future transfers.
 
@@ -38,8 +38,8 @@ Serve **desktop-download.html** as index.html alongside **Mana-Reader-Windows.zi
 1. Install the preview APK on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs.
 2. Use **Add books** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. The folder icon imports the images directly inside one folder, skipping subfolders. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for library copies and temporary files.
 3. For wireless import, open **Wi-Fi transfer** on the receiving device. On the same trusted network, open the displayed address in a desktop browser, enter the code and send files. Keep the dialog open until the browser reports completion. Close it to stop listening. The 1 GB limit applies per wireless upload. Transfers use unencrypted HTTP. Use only trusted files and networks. VPNs, guest Wi-Fi isolation or a firewall may prevent connections.
-4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Hold a cover to select one or more books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
-5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom and double-tap to reset. Toggle LTR or RTL for manga. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
+4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Choose **Select** or hold a cover, select books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
+5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom and double-tap to reset. Use the direction button to switch between left-to-right and right-to-left reading. Drag the slider to preview a page number and release to jump there. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
 
 ## Import behavior
 
@@ -49,7 +49,7 @@ The EPUB reader follows the spine and displays text and supported inline images 
 
 ## Connections
 
-Choose the cloud icon at the top of the library. Connections are optional. Remote books are copied into your library when you tap the download icon. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
+Open **Connections** from the cloud icon or the **More tools** menu. Connections are optional. Remote books are copied into your library when you tap the download icon. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
 
 - **Komga** accepts an HTTPS server base address, including any base path. Use a username and password, or leave the username blank and enter an API key. The server account needs book download permission.
 - **WebDAV** accepts an HTTPS collection URL and Basic authentication. Select a folder to browse it. The server must support PROPFIND.

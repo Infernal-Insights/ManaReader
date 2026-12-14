@@ -30,3 +30,5 @@ flutter:
   assets:
     - assets/manareader.png
     - assets/manashelf.png
+    - assets/storybook.png
+    - assets/shelf_scene.png

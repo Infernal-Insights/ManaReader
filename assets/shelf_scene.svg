@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 240" width="480" height="240">
+<title>Books, stars and a plant on the ManaShelf bookshelf</title>
+<defs>
+ <radialGradient id="shadow"><stop stop-color="#423568" stop-opacity=".22"/><stop offset="1" stop-color="#423568" stop-opacity="0"/></radialGradient>
+ <linearGradient id="circle" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ebe5ff"/><stop offset="1" stop-color="#fff1d2"/></linearGradient>
+ <linearGradient id="soil" x2="0" y2="1"><stop stop-color="#e87742"/><stop offset=".22" stop-color="#ffab72"/><stop offset=".94" stop-color="#e9755a"/><stop offset="1" stop-color="#b74f53"/></linearGradient>
+ <path id="star" d="M0-14 Q1-1 11 0 Q1 1 0 14 Q-1 1 -11 0 Q-1 -1 0 -14"/>
+ <g id="top">
+  <path d="M-5-2Q-13-1 -13 11T-5 23H90V-2Z" fill="#fff1c5"/>
+  <path d="M-5-2Q-13-1 -13 11T-5 23H90V26H-4Q-18 26-18 11T-5-6H90V-2Z"/>
+  <path d="M-11 5H87M-9 17H64M-13 10H21" stroke="#e7b381" stroke-width="1.5"/>
+  <path d="M0-2H-5Q-13-1-13 11T-5 23H0Z" opacity=".28"/>
+ </g>
+</defs>
+<ellipse cx="240" cy="210" rx="228" ry="21" fill="url(#shadow)"/>
+<path d="M48 185Q46 89 130 100Q142 16 241 16Q332 16 352 110Q446 85 444 185" fill="url(#circle)"/>
+<g fill="#e5a23b"><use xlink:href="#star" transform="translate(145 70)"/><use xlink:href="#star" transform="translate(352 42) scale(.75)"/><use xlink:href="#star" transform="translate(439 87) scale(.6)"/></g>
+<g fill="#9973e0"><use xlink:href="#star" transform="translate(55 100) scale(.45)"/><use xlink:href="#star" transform="translate(318 68) scale(.6)"/><use xlink:href="#star" transform="translate(173 43) scale(.48)"/></g>
+<path d="M15 188H465L450 203H30Z" fill="#c77648"/><rect x="14" y="185" width="452" height="10" rx="4" fill="#ffbf70"/>
+<path d="M62 203H84V211Q84 215 80 215H66Q62 215 62 211Z M396 203H418V211Q418 215 414 215H400Q396 215 396 211Z" fill="#874355"/>
+<g transform="translate(146 69) rotate(-4 13 116)">
+ <rect width="28" height="116" rx="4" fill="#6842bc"/><path d="M5 3V113" stroke="#8965d4" stroke-width="3"/>
+ <path stroke="#ffda79" stroke-width="3" d="M1 11H27M1 19H27M1 98H27M1 105H27"/>
+ <use xlink:href="#star" transform="translate(14 55) scale(.66)" fill="#fff4c5"/>
+</g>
+<g transform="translate(107 91)">
+ <rect width="32" height="94" rx="3" fill="#f78261"/><path d="M6 2V93" stroke="#ffab71" stroke-width="5"/>
+ <rect x="10" y="13" width="13" height="37" rx="2" fill="#fff1bf"/><path stroke="#b55257" stroke-width="3" d="M1 76H31M1 83H31"/>
+</g>
+<g transform="translate(69 70) rotate(14 12 116)">
+ <rect width="25" height="116" rx="4" fill="#218079"/><path d="M5 2V114" stroke="#50b8a0" stroke-width="4"/>
+ <path stroke="#ffe187" stroke-width="3" d="M0 10H25M0 103H25M0 96H25"/>
+ <path stroke="#ffebc3" stroke-width="3" d="M12 26V69"/>
+</g>
+<use xlink:href="#top" transform="translate(402 159) scale(-1.08 1)" fill="#6042ab"/>
+<use xlink:href="#top" transform="translate(330 133) scale(.88 .78)" fill="#127971"/>
+<path d="M362 98Q357 49 327 34M366 101Q372 43 399 28M368 102Q386 68 414 73" fill="none" stroke="#246f65" stroke-width="3"/>
+<path fill="#12615e" d="M354 69Q316 61 312 25Q351 28 354 69M370 81Q358 33 408 12Q407 53 370 81M378 84Q405 53 430 82Q407 94 378 84"/>
+<path fill="#47a389" d="M354 69Q316 61 312 25ZM370 81Q358 33 408 12ZM378 84Q405 53 430 82ZM361 96Q345 69 320 83Q343 101 361 96"/>
+<path d="M339 93H395L387 123Q385 129 379 129H354Q348 129 347 123Z" fill="url(#soil)"/>
+<rect x="335" y="89" width="63" height="10" rx="4" fill="#f88955"/>
+<path d="M354 103L357 117" stroke="#ffd088" stroke-linecap="round" stroke-width="4"/>
+</svg>
