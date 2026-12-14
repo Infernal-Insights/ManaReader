@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'package:flutter/material.dart';
+import 'package:mana_reader/brand.dart';
+import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/organizer.dart';
@@ -239,15 +242,78 @@ void main() {
     'Windows companion can be opened from an empty library',
     (t) async {
       await t.pumpWidget(ManaReader(receiverShelf));
+      expect(
+        t.getCenter(find.text('AI')).dx,
+        lessThan(t.getCenter(find.byTooltip('Import image folder')).dx),
+      );
+      await t.tap(find.text('AI'));
+      await t.pumpAndSettle();
+      expect(find.text('AI cleanup preferences'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
       await t.ensureVisible(find.text('Open ManaShelf'));
       await t.tap(find.text('Open ManaShelf'));
       await t.pumpAndSettle();
       expect(find.text('Connect qBittorrent'), findsOneWidget);
       await t.tap(find.text('Sources & schedule'));
       await t.pumpAndSettle();
+      final add = find.widgetWithText(FilledButton, 'Add folder');
+      final connect = find.widgetWithText(
+        OutlinedButton,
+        'Connect qBittorrent',
+      );
+      expect(t.getRect(add).height, t.getRect(connect).height);
+      expect(t.getRect(add).top, t.getRect(connect).top);
+      await t.scrollUntilVisible(
+        find.text('Cleanup preferences'),
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.text('Cleanup preferences'), findsOneWidget);
     },
     skip: !Platform.isWindows,
+  );
+  testWidgets(
+    'ManaShelf shares the reader typography and adapts to window width',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1256, 680);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(MaterialApp(home: DesktopManager(m, receiverShelf)));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<Text>(find.text('ManaShelf')).style,
+        headline.copyWith(fontSize: 22),
+      );
+      expect(
+        find.byWidgetPredicate((w) => w is BrandMark && w.asset == 'manashelf'),
+        findsNWidgets(2),
+      );
+      expect(find.text('Back to Mana Reader'), findsOneWidget);
+      await t.tap(find.text('Review'));
+      await t.pumpAndSettle();
+      expect(find.text('No titles to review'), findsOneWidget);
+      m.files.add(DesktopFile('Book.cbz', 4096, 1, 'Books'));
+      await t.tap(find.text('Browse files'));
+      await t.pumpAndSettle();
+      expect(find.text('Your files'), findsOneWidget);
+      await t.tap(find.byType(Checkbox));
+      await t.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      t.view.physicalSize = const Size(520, 600);
+      await t.pumpAndSettle();
+      expect(find.text('Back to Mana Reader'), findsNothing);
+      await t.tap(find.text('Sources & schedule'));
+      await t.pumpAndSettle();
+      expect(find.text('Watch folders'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
   );
   const folder = String.fromEnvironment('DESKTOP_SCAN');
   if (folder.isNotEmpty) {

@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
+import 'brand.dart';
 import 'catalog.dart';
 import 'reader.dart';
 import 'transfer.dart';
@@ -21,18 +22,6 @@ Future<void> main() async {
   final dir = await getApplicationSupportDirectory();
   runApp(ManaReader(Shelf(Directory('${dir.path}/shelf'))..load()));
 }
-
-const ink = Color(0xff30273c),
-    plum = Color(0xff5531ad),
-    cream = Color(0xfffffaf2),
-    peach = Color(0xffe6dffd);
-const headline = TextStyle(
-  fontFamily: 'Georgia',
-  fontFamilyFallback: ['serif'],
-  fontWeight: FontWeight.bold,
-  color: ink,
-  fontSize: 32,
-);
 
 class ManaReader extends StatelessWidget {
   const ManaReader(this.shelf, {super.key});
@@ -609,7 +598,8 @@ class _LibraryState extends State<Library> {
   @override
   Widget build(BuildContext context) {
     final books = shelf.books;
-    final narrow = MediaQuery.sizeOf(context).width < 560;
+    final narrow =
+        MediaQuery.sizeOf(context).width < (manager == null ? 560 : 650);
     final current = books
         .where((b) => b.status == 'Reading')
         .sorted((a, b) => b.touched.compareTo(a.touched))
@@ -677,7 +667,9 @@ class _LibraryState extends State<Library> {
                           PopupMenuButton<String>(
                             tooltip: 'More tools',
                             onSelected: (v) {
-                              if (v == 'desktop') {
+                              if (v == 'ai') {
+                                configureCleanup(context, manager!);
+                              } else if (v == 'desktop') {
                                 openManager();
                               } else if (v == 'folder') {
                                 imageFolder();
@@ -694,6 +686,11 @@ class _LibraryState extends State<Library> {
                                       : 'ManaShelf',
                                 ),
                               ),
+                              if (manager != null)
+                                const PopupMenuItem(
+                                  value: 'ai',
+                                  child: Text('AI cleanup preferences'),
+                                ),
                               const PopupMenuItem(
                                 value: 'folder',
                                 child: Text('Import image folder'),
@@ -712,6 +709,19 @@ class _LibraryState extends State<Library> {
                                   : 'ManaShelf',
                               onPressed: openManager,
                               icon: const BrandMark('manashelf', 26),
+                            ),
+                          if (manager != null)
+                            Tooltip(
+                              message: 'AI cleanup preferences',
+                              child: TextButton.icon(
+                                onPressed: () =>
+                                    configureCleanup(context, manager!),
+                                icon: const Icon(
+                                  Icons.auto_awesome_outlined,
+                                  size: 20,
+                                ),
+                                label: const Text('AI'),
+                              ),
                             ),
                           IconButton(
                             tooltip: 'Import image folder',
@@ -1100,20 +1110,4 @@ class _LibraryState extends State<Library> {
       ),
     );
   }
-}
-
-class BrandMark extends StatelessWidget {
-  const BrandMark(this.asset, this.size, {super.key});
-  final String asset;
-  final double size;
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * .22),
-        image: DecorationImage(image: AssetImage('assets/$asset.png')),
-      ),
-    ),
-  );
 }
