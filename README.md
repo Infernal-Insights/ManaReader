@@ -1,103 +1,80 @@
+<img src="assets/manareader.png" width="96" alt="Mana Reader">
+
 # Mana Reader
 
-Mana Reader aims to be a lightweight, mobile manga and doujinshi reader built with Flutter. Currently the app supports only Android and iOS. The desktop platform folders (Linux, macOS and Windows) have been removed for now but will be reintroduced later.
+Mana Reader 0.4 is a local library with optional network connections for Fire tablets, Android and Windows x64. The iOS project is scaffolded and untested. The Android preview uses a development signing key. Keep backups of all books and expect to reinstall before moving to a store build.
 
-## Current Features
+<img src="assets/manashelf.png" width="64" alt="ManaShelf">
 
-- **SQLite library**: stores imported books with title, language, tags and last read page.
-- **Library screen**: shows all imported books in a grid layout.
-- **Mobile boilerplate**: Android and iOS project files are present. Desktop platform folders will return once support for them is reintroduced.
+## ManaShelf on Windows
 
-## Requirements
+ManaShelf is built into Mana Reader for Windows. Use it to organize books and send them to a tablet.
 
-- **Dart**: >=2.17.0 <3.0.0
-- **Flutter**: tested with Flutter 3; newer versions in the same major series should work.
-- **7-Zip**: required for importing `.cb7`/`.7z` archives. Install `7z` and ensure it is available in your `PATH` (e.g. `sudo apt-get install p7zip-full`).
+1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or the desktop icon above an existing library.
+2. Select **Choose a folder**. The manager recursively lists supported books in place. It only reads filenames, sizes and timestamps during discovery. It does not check the pages until you import a book. Sources are separate from the regular reading shelf.
+3. Select one or more files. Choose **Import here** to copy into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
+4. On your tablet, open **Wi-Fi transfer** on the same home network. In the Windows **Send** dialog, enter the full address and eight-digit code from the tablet. Keep the receiver open. Transfers are unencrypted and limited to 1 GiB per file. Use a trusted network. Reading progress stays on each device.
 
-## Development Setup
+### New downloads
 
-1. [Install Flutter](https://docs.flutter.dev/get-started/install) and verify the
-   installation with `flutter doctor`.
-2. From the repository root run `flutter pub get` to fetch project
-   dependencies.
-3. Install git hooks so formatting and analysis run before each commit:
-   `pre-commit install`.
-4. After dependencies are installed you can build or test the project using
-   `flutter build` or `flutter test`.
+Open **Sources & schedule**. Add a completed-download folder with unfinished downloads kept elsewhere, or choose **Connect qBittorrent**. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
 
-The pre-commit hooks run `flutter format` and `flutter analyze`. To check
-the entire repository manually, use `pre-commit run --all-files`.
+Scans can run manually, every 15 minutes, hourly, every six hours or daily while the app stays open. The refresh button scans immediately. AI requests are off by default. Changing the interval or adding a source pauses automatic AI requests.
 
-## Running
+### Optional title cleanup
 
-From the repository root run `flutter run` and select an Android emulator, physical device or an iOS simulator/connected device. Desktop platforms are currently unsupported and their folders have been removed; they will be reintroduced in a future release.
+Select up to 12 files and choose **Suggest titles**. Read the prompt, copy it into your preferred chat app and paste the JSON reply into Mana Reader. Open **Review** to approve, edit or dismiss each suggestion. To customize the prompt, open **Sources & schedule → Cleanup preferences**.
 
-Icon images have been removed from version control. During development you can generate them with `flutter create --platforms=<platform>` or tools like `flutter_launcher_icons`. Large binary assets should be stored using Git LFS, which is configured for common image formats in this repository.
+For automatic suggestions, enter an API key and a model available to your provider account. This can incur separate charges. Enabling requests on each scan sends one batch of up to 12 unreviewed filenames, including older items, and your instructions to the chosen provider. Filenames can disclose sensitive information. Check all selected sources and exclude private folders before enabling it. The app does not send book pages, file contents or folder paths to AI. Requests do not change the originals. Only approved suggestions affect future transfers.
 
-## Sample Book
+Keys and qBittorrent credentials stay in memory until disconnected or the app exits. Folder paths, schedule, custom prompt, review history and approved names are stored in local app storage. Never put passwords or keys in the prompt.
 
-A small three-page dummy book is available at `assets/sample_books/dummy_story.pdf`. Use the app's import feature to load it and verify reading and library management behaviour.
+## Desktop download page for distribution
 
-## Platform Icons
+Serve **desktop-download.html** as index.html alongside **Mana-Reader-Windows.zip** at an HTTPS address controlled by the publisher. Set the mobile build flag `--dart-define=DESKTOP_URL=https://your-domain.example/windows/` to the real page address. The preview leaves it unset and shows offline setup instructions. Test the link on a physical device and check each store’s current external-link requirements before publishing.
 
-Platform icon files are not stored in this repository. Generate them locally with `flutter create .` or copy your own icons into the platform asset folders before building. If you wish to keep custom icons under version control, add them via Git LFS so only optimized binaries are tracked.
+## First library
 
-## Platform Setup
+1. Install the preview APK on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs.
+2. Use **Add books** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. The folder icon imports the images directly inside one folder, skipping subfolders. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for library copies and temporary files.
+3. For wireless import, open **Wi-Fi transfer** on the receiving device. On the same trusted network, open the displayed address in a desktop browser, enter the code and send files. Keep the dialog open until the browser reports completion. Close it to stop listening. The 1 GB limit applies per wireless upload. Transfers use unencrypted HTTP. Use only trusted files and networks. VPNs, guest Wi-Fi isolation or a firewall may prevent connections.
+4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Hold a cover to select one or more books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
+5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom and double-tap to reset. Toggle LTR or RTL for manga. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
 
-Only Android and iOS project files are tracked in this repository. If you need to
-regenerate them, run `flutter create --platforms=android,ios .` before adjusting
-identifiers or signing settings. Desktop platform folders have been removed but
-will be reintroduced later; when support returns, they can be recreated with
-`flutter create --platforms=linux,macos,windows .`.
+## Import behavior
 
-### iOS
+In CBZ and ZIP files, ComicInfo.xml Series and Number take precedence over filename guesses. For example, [Team] Moon_River_v02_c003.5 (Digital).cbz becomes Moon River, Vol. 2 · Ch. 3.5. Filenames containing meaningful bracketed text or numbers can need corrections. Covers default to the first page. Image formats include JPG, PNG, WebP, BMP and GIF. Each archive page must be at most 64 MiB uncompressed. Use unencrypted, single-volume files.
 
-- Open `ios/Runner.xcodeproj` in Xcode.
-- Update **PRODUCT_BUNDLE_IDENTIFIER** under **Signing & Capabilities**.
-- Select your Apple developer team or manually configure provisioning in the same
-  tab.
-- Build the app with:
+The EPUB reader follows the spine and displays text and supported inline images in sequence. It uses simplified formatting and does not reproduce complex layouts, scripts, video or publisher fonts. Scroll vertically on text pages. Text is split into reading sections, so page numbers may differ from other apps. Use UTF-8 TXT files up to 16 MiB. EPUB markup is limited to 32 MiB.
 
-```bash
-flutter build ios     # debug or profile
-flutter build ipa     # release archive
-```
+## Connections
 
-## Roadmap
+Choose the cloud icon at the top of the library. Connections are optional. Remote books are copied into your library when you tap the download icon. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
 
-Upcoming features include:
+- **Komga** accepts an HTTPS server base address, including any base path. Use a username and password, or leave the username blank and enter an API key. The server account needs book download permission.
+- **WebDAV** accepts an HTTPS collection URL and Basic authentication. Select a folder to browse it. The server must support PROPFIND.
+- **SMB** accepts an address such as `smb://computer/share/Comics` and a username or `DOMAIN\user`. Use a trusted network. Signing is requested, transport encryption is not required.
+- **SFTP** accepts `sftp://server:22/books` and a username and password. Compare the displayed SHA-256 host key fingerprint with a known value before connecting.
+- **AniList** searches public manga titles and can display a reading list by username. **MangaDex** searches safe-rated title metadata. Selecting a search result from Connections opens its official page.
+- **MyAnimeList** can open a local manga list export in XML or XML.GZ. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. There is no built-in OAuth sign-in or automatic status update.
 
-- A dedicated reader UI for viewing pages and tracking progress.
-- Metadata plugins to fetch information from sources like online databases.
-- File importers for common archive formats.
-- Localization so the UI can be translated into multiple languages.
+To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
 
-Mana Reader is still in an early stage, but contributions and ideas are welcome!
+The library uses per-book JSON, cover and source files in application support storage. There is no account, sync or export yet. Removing the app can erase local data. The app never changes files in your downloads folder.
 
+## Build and test
 
-```bash
-flutter run
-```
+Use Flutter 3.44 with Dart 3.12, JDK 17 and Android SDK 36. Run flutter pub get, flutter analyze and flutter test. For Android use flutter build apk --release or run .\gradlew.bat assembleRelease inside android with JAVA_HOME pointing to JDK 17. For Windows run flutter build windows --release. The Android build targets API 36 with minimum API 24.
 
-## Running Tests
+## Next milestones
 
-To run the analyzer and test suite locally:
+- Test on physical Fire tablets with large libraries, SD card imports, offline restarts, quick page turns and limited free space. Measure import and opening times. Add a review queue for conflicting metadata, missing issues and near-duplicates.
+- Harden archive and upload limits, add encrypted pairing and cross-device reading progress sync. Add export with a filename preview and conflict resolution.
+- Add registered OAuth clients, separate series ratings from book ratings, and handle sync conflicts. Review provider terms and attribution before distribution.
+- Before publishing, finalize the package ID and signing, test upgrades and accessibility, review licenses and privacy disclosures, and complete Amazon device testing. iOS signing and Windows Store packaging are separate release tasks.
 
-```bash
-flutter analyze
-./tool/test.sh
-```
+## Testing a local collection
 
-The test script generates `build/test-results/flutter-junit.xml` for reporting.
-Install the converter with `dart pub global activate junitreport` if `tojunit` is
-not already available in your PATH.
+Run the opt-in tests from PowerShell with a collection path. For example, use `flutter test test/collection_test.dart --dart-define=COLLECTION=D:\Books --dart-define=STRIDE=40 -r expanded`. The test walks subfolders, lists ZIP and CBZ pages and decodes every fortieth cover. Omit STRIDE to decode all covers. Archive errors are recorded and fail the scan assertion. A separate sample test copies selected books into temporary storage, checks reading and progress, and removes its test copies. The search test uses the filenames as a simulated library. Use a folder with a range of archive sizes and multipage books for the swipe test.
 
-Make sure you have the Flutter SDK installed and dependencies fetched with `flutter pub get`.
-
-## Continuous Integration
-
-Every pull request runs the workflow in `.github/workflows/ci.yml` which sets up
-Flutter, checks code formatting, runs `flutter analyze`, and executes the test
-suite. This helps ensure that all contributed code is properly formatted and
-tested before merging.
-
+The test writes filenames and metadata to a local JSON Lines file under build named after the source folder. Keep this output private. The tests do not rename, move or remove source files. Duplicate detection in the reader compares the SHA-256 of the complete archive, so repacked copies may still appear separately.

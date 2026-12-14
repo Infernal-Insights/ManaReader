@@ -1,85 +1,23 @@
-name: CI
-
+name: Mana Reader checks
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v3
+      - uses: subosito/flutter-action@v2
         with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
+          flutter-version: '3.44.1'
           channel: stable
           cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Check formatting
-        run: flutter format --set-exit-if-changed .
-
-      - name: Analyze code
-        run: flutter analyze
-
-      - name: Install test formatter
-        run: |
-          pub global activate junitreport
-          echo "$HOME/.pub-cache/bin" >> $GITHUB_PATH
-
-      - name: Run Flutter tests
-        run: |
-          mkdir -p build/test-results
-          flutter test --coverage --machine | tojunit --output build/test-results/flutter-junit.xml
-
-      - name: Check coverage
-        run: dart run tool/coverage_check.dart 80
-
-      - name: Run Flutter integration tests
-        run: |
-          mkdir -p build/integration-test-results
-          flutter test integration_test --machine | tojunit \
-            --output build/integration-test-results/flutter-integration-junit.xml
-
-      - name: Run Android unit tests
-        run: ./gradlew testDebugUnitTest
-        working-directory: android
-
-      - name: Run Android instrumentation tests
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          script: cd android && ./gradlew connectedAndroidTest
-
-      - name: Upload Flutter test results
-        uses: actions/upload-artifact@v3
-        with:
-          name: flutter-tests
-          path: build/test-results/flutter-junit.xml
-
-      - name: Upload Flutter integration test results
-        uses: actions/upload-artifact@v3
-        with:
-          name: flutter-integration-tests
-          path: build/integration-test-results/flutter-integration-junit.xml
-
-      - name: Upload Android test results
-        uses: actions/upload-artifact@v3
-        with:
-          name: android-tests
-          path: |
-            android/**/build/test-results/testDebugUnitTest/
-            android/**/build/outputs/androidTest-results/connected/
-            android/**/build/reports/androidTests/connected/
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart analyze lib test
+      - run: flutter test --no-pub

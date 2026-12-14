@@ -1,39 +1,32 @@
 name: mana_reader
-description: A cross-platform manga and doujinshi reader.
-publish_to: 'none'
-version: 0.1.0
-
+description: Offline comic and book library for tablets
+publish_to: none
+version: 0.4.0+4
 environment:
-  sdk: '>=3.3.0 <4.0.0'
-
+  sdk: ^3.12.0
 dependencies:
   flutter:
     sdk: flutter
-  path_provider: ^2.1.1
-  path: ^1.9.0
-  http: ^1.1.0
-  archive: ^3.3.7
-  file_selector: ^1.0.3
-  permission_handler: ^12.0.1
-  sqflite: ^2.3.2
-  sqflite_common_ffi: ^2.3.0
-  sqflite_common_ffi_web: ^1.0.1
-  flutter_localizations:
-    sdk: flutter
-  intl: ^0.20.2
-  native_pdf_renderer: ^3.1.0
-  go_router: ^14.1.3
-
-
-
+  archive: ^4.7.1
+  crypto: ^3.0.6
+  file_picker: ^10.2.2
+  path_provider: ^2.1.5
+  pdfrx: ^2.2.0
+  path: ^1.9.1
+  xml: ^6.5.0
+  collection: ^1.19.1
+  koni_archive: ^0.9.0
+  dartssh2: ^4.4.0
+  dart_smb2: ^0.1.3
+  html: ^0.15.8
+  url_launcher: ^6.3.3
+  http: ^1.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  integration_test:
-    sdk: flutter
-  flutter_lints: ^3.0.0
-  path_provider_platform_interface: ^2.1.2
-
+  flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
-  generate: true
+  assets:
+    - assets/manareader.png
+    - assets/manashelf.png

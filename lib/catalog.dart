@@ -1,0 +1,384 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+import 'dart:math' as math;
+import 'package:archive/archive_io.dart';
+import 'package:collection/collection.dart';
+import 'package:crypto/crypto.dart';
+import 'package:path/path.dart' as p;
+import 'package:pdfrx/pdfrx.dart';
+import 'package:xml/xml.dart';
+import 'formats.dart';
+
+typedef Labels = ({String series, String issue});
+String clean(String s) => s
+    .replaceAll(RegExp(r'[_\s]+'), ' ')
+    .replaceAll(RegExp(r'^[ .-]+|[ .-]+$'), '')
+    .trim();
+String keyFor(String s) => s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'), '');
+Labels identify(String file, [String? info]) {
+  final base = p.basenameWithoutExtension(file);
+  final cleaned = clean(
+    base
+        .replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), ' ')
+        .replaceAll(RegExp(r'\.(?!\d)|(?<!\d)\.'), ' '),
+  );
+  // Many downloads have an export ID before creator tags and the title.
+  // Retain the original if stripping the ID would leave no useful name.
+  final withoutId = clean(cleaned.replaceFirst(RegExp(r'^\d{5,}\s+'), ''));
+  final title = withoutId.isNotEmpty ? withoutId : cleaned;
+  final explicit = RegExp(
+    r'[\s.-]((?:vol(?:ume)?|v|ch(?:apter)?|c|issue|book|#)\.?\s*#?\d+(?:\.\d+)?)(?![\p{L}\d])',
+    unicode: true,
+    caseSensitive: false,
+  );
+  final matches = explicit.allMatches(title).toList();
+  final tail = RegExp(
+    r'[\s.-](\d{1,4}(?:\.\d+)?)(?:\s*-\s*(SE\d+))?$',
+    caseSensitive: false,
+  ).firstMatch(title);
+  var series = title, issue = '';
+  if (matches.isNotEmpty) {
+    series = clean(title.substring(0, matches.first.start));
+    issue = matches
+        .map((m) {
+          final label = m[1]!.toLowerCase();
+          final kind = label.startsWith('v')
+              ? 'Vol. '
+              : label.startsWith('c')
+              ? 'Ch. '
+              : label.startsWith('book')
+              ? 'Book '
+              : '#';
+          return '$kind${num.parse(RegExp(r'\d+(?:\.\d+)?').firstMatch(label)![0]!)}';
+        })
+        .join(' · ');
+  } else if (tail != null && !RegExp(r'^(19|20)\d\d$').hasMatch(tail[1]!)) {
+    series = clean(title.substring(0, tail.start));
+    issue = '#${num.parse(tail[1]!)}';
+    if (tail[2] != null) {
+      issue += ' · ${tail[2]!.toUpperCase()}';
+    }
+  }
+  if (info != null) {
+    try {
+      final root = XmlDocument.parse(info).rootElement;
+      String field(String tag) => root.getElement(tag)?.innerText.trim() ?? '';
+      if (field('Series').isNotEmpty) {
+        series = field('Series');
+      }
+      if (field('Number').isNotEmpty) {
+        issue = '#${field('Number')}';
+      }
+      if (issue.isEmpty) {
+        issue = field('Title');
+      }
+    } on XmlException {
+      /* Fall back to the filename. */
+    }
+  }
+  return (series: series.isEmpty ? base : series, issue: issue);
+}
+
+typedef Scan = ({List<String> pages, String? metadata});
+// Keep local headers lazy. Seeking to every page on each turn is very
+// expensive on large books and slow storage.
+T withZip<T>(String path, T Function(List<ZipFileHeader> zip) read) {
+  final stream = InputFileStream(path);
+  try {
+    final directory = ZipDirectory()..read(stream);
+    if (directory.filePosition < 0) {
+      throw const FormatException(
+        'Missing ZIP directory. Check for an incomplete or damaged download.',
+      );
+    }
+    return read(directory.fileHeaders);
+  } finally {
+    stream.closeSync();
+  }
+}
+
+Scan scan(String path) => withZip(path, (zip) {
+  final names = <String>{};
+  String? info;
+  for (final entry in zip) {
+    final name = entry.filename;
+    if (name.contains('__MACOSX') || p.posix.basename(name).startsWith('.')) {
+      continue;
+    }
+    if (p.posix.basename(name).toLowerCase() == 'comicinfo.xml' &&
+        entry.uncompressedSize < 512000) {
+      info = utf8.decode(
+        entry.file!.getStream().toUint8List(),
+        allowMalformed: true,
+      );
+    }
+    if ([
+      '.jpeg',
+      '.jpg',
+      '.png',
+      '.webp',
+      '.gif',
+      '.bmp',
+    ].contains(p.extension(name).toLowerCase())) {
+      if (entry.uncompressedSize > 64 * 1024 * 1024) {
+        throw const FormatException('Page larger than 64 MB');
+      }
+      names.add(name);
+    }
+  }
+  final pages = names.toList()
+    ..sort((a, b) => compareNatural(a.toLowerCase(), b.toLowerCase()));
+  if (pages.isEmpty) {
+    throw const FormatException('No image pages found');
+  }
+  return (pages: pages, metadata: info);
+});
+Uint8List extract(String path, String page) => withZip(
+  path,
+  (zip) =>
+      zip.lastWhere((e) => e.filename == page).file!.getStream().toUint8List(),
+);
+
+class Book {
+  Book(this.dir, this.data);
+  final Directory dir;
+  final Map<String, dynamic> data;
+  String get name => data['name'];
+  String get series => data['series'];
+  String get issue => data['issue'];
+  String get format => p.extension(name).substring(1).toUpperCase();
+  String get path => p.join(dir.path, 'source');
+  File get cover => File(p.join(dir.path, 'cover.png'));
+  int get count => data['count'];
+  int get index => data['index'] ?? 0;
+  int get stars => data['stars'] ?? 0;
+  bool get rtl => data['rtl'] ?? false;
+  bool get done => data['done'] ?? false;
+  int get touched => data['opened'] ?? 0;
+  String get status => done
+      ? 'Finished'
+      : touched == 0
+      ? 'Unread'
+      : 'Reading';
+  String get title => issue.isEmpty ? series : '$series  $issue';
+  late final List? _pages = data['externalPages'] == true
+      ? jsonDecode(File(p.join(dir.path, 'pages.json')).readAsStringSync())
+            as List
+      : data['pages'];
+  String? textAt(int i) {
+    final String? s = _pages?[i];
+    return s != null && s.startsWith(textPrefix)
+        ? s.substring(textPrefix.length)
+        : null;
+  }
+
+  void save() {
+    final temp = File(p.join(dir.path, 'new.json'));
+    temp.writeAsStringSync(jsonEncode(data), flush: true);
+    temp.renameSync(p.join(dir.path, 'book.json'));
+  }
+
+  Future<ui.Image> page(int i, int width, {PdfDocument? pdf}) async {
+    final text = textAt(i);
+    if (text != null) {
+      final recording = ui.PictureRecorder();
+      final canvas = ui.Canvas(recording);
+      canvas.drawColor(const ui.Color(0xfffff5db), ui.BlendMode.src);
+      final paragraph =
+          (ui.ParagraphBuilder(
+                  ui.ParagraphStyle(fontFamily: 'serif', fontSize: width / 18),
+                )
+                ..pushStyle(ui.TextStyle(color: const ui.Color(0xff30273c)))
+                ..addText(text))
+              .build()
+            ..layout(ui.ParagraphConstraints(width: width * .84));
+      canvas.drawParagraph(paragraph, ui.Offset(width * .08, width * .08));
+      final picture = recording.endRecording();
+      try {
+        return await picture.toImage(width, (width * 1.5).round());
+      } finally {
+        picture.dispose();
+        paragraph.dispose();
+      }
+    }
+    if (format == 'PDF') {
+      final doc = pdf ?? await PdfDocument.openFile(path);
+      try {
+        final page = doc.pages[i];
+        final scale = math.min(width / page.width, 4096 / page.height);
+        final pixels = await page.render(
+          fullWidth: page.width * scale,
+          fullHeight: page.height * scale,
+        );
+        if (pixels == null) {
+          throw const FormatException('Cannot render PDF');
+        }
+        try {
+          return await pixels.createImage();
+        } finally {
+          pixels.dispose();
+        }
+      } finally {
+        if (pdf == null) {
+          await doc.dispose();
+        }
+      }
+    }
+    final String filename = _pages![i];
+    final source = path;
+    final other = data['archive'] == true;
+    final bytes = other
+        ? await Isolate.run(() => archivePage(source, filename))
+        : await Isolate.run(() => extract(source, filename));
+    final codec = await ui.instantiateImageCodecWithSize(
+      await ui.ImmutableBuffer.fromUint8List(bytes),
+      getTargetSize: (w, h) => ui.TargetImageSize(
+        width: math.max(1, math.min(math.min(width, w), 4096 * w ~/ h)),
+        height: null,
+      ),
+    );
+    try {
+      return (await codec.getNextFrame()).image;
+    } finally {
+      codec.dispose();
+    }
+  }
+
+  Future<void> setCover(int i) async {
+    final img = await page(i, 420);
+    try {
+      final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+      await cover.writeAsBytes(bytes!.buffer.asUint8List());
+    } finally {
+      img.dispose();
+    }
+  }
+}
+
+class Shelf {
+  Shelf(this.root);
+  final Directory root;
+  final books = <Book>[];
+  int failed = 0;
+  void load() {
+    root.createSync(recursive: true);
+    for (final d in root.listSync(followLinks: false).whereType<Directory>()) {
+      if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(p.basename(d.path))) {
+        continue;
+      }
+      try {
+        final b = Book(
+          d,
+          jsonDecode(File(p.join(d.path, 'book.json')).readAsStringSync()),
+        );
+        if (!File(b.path).existsSync()) {
+          throw const FormatException();
+        }
+        books.add(b);
+      } catch (_) {
+        failed++;
+      }
+    }
+  }
+
+  Future<Book?> add(
+    String name,
+    Stream<List<int>> stream, {
+    Labels? override,
+  }) async {
+    final ext = p.extension(name).toLowerCase();
+    if (!supported(name)) {
+      throw const FormatException('Unsupported file type');
+    }
+    final staging = await root.createTemp('incoming-');
+    try {
+      final path = p.join(staging.path, 'source');
+      final copy = File(path);
+      final sink = copy.openWrite();
+      try {
+        await sink.addStream(stream);
+      } finally {
+        await sink.close();
+      }
+      final hash = (await sha256.bind(copy.openRead()).first).toString();
+      final dest = p.join(root.path, hash);
+      if (Directory(dest).existsSync()) {
+        if (books.any((b) => b.dir.path == dest)) {
+          return null;
+        }
+        throw const FormatException('Existing copy needs recovery');
+      }
+      Scan? result;
+      Publication? pub;
+      int count;
+      if (ext == '.pdf') {
+        final pdf = await PdfDocument.openFile(path);
+        try {
+          count = pdf.pages.length;
+        } finally {
+          await pdf.dispose();
+        }
+      } else if (ext == '.epub' || ext == '.txt') {
+        pub = await Isolate.run(() => publication(path, ext == '.txt'));
+        count = pub!.pages.length;
+      } else if (otherArchives.contains(ext)) {
+        final pages = await Isolate.run(() => archivePages(path));
+        result = (pages: pages, metadata: null);
+        count = pages.length;
+      } else {
+        result = await Isolate.run(() => scan(path));
+        count = result!.pages.length;
+      }
+      final label =
+          override ??
+          identify(
+            pub?.title?.isNotEmpty == true ? '${pub!.title}.epub' : name,
+            result?.metadata,
+          );
+      if (pub != null) {
+        await File(
+          p.join(staging.path, 'pages.json'),
+        ).writeAsString(jsonEncode(pub.pages));
+      }
+      final b = Book(staging, {
+        'name': name,
+        'count': count,
+        'series': label.series,
+        'issue': label.issue,
+        'pages': result?.pages,
+        'externalPages': pub != null,
+        'archive': otherArchives.contains(ext),
+        'rtl': pub?.rtl ?? false,
+        'added': DateTime.now().millisecondsSinceEpoch,
+      });
+      await b.setCover(0);
+      b.save();
+      final stored = Book(
+        await retrySharingViolation(() => staging.rename(dest)),
+        b.data,
+      );
+      books.insert(0, stored);
+      return stored;
+    } finally {
+      if (await staging.exists()) {
+        await retrySharingViolation(() => staging.delete(recursive: true));
+      }
+    }
+  }
+
+  Future<T> retrySharingViolation<T>(Future<T> Function() operation) async {
+    for (var i = 0; ; i++) {
+      try {
+        return await operation();
+      } on FileSystemException catch (e) {
+        if (!Platform.isWindows || e.osError?.errorCode != 32 || i >= 4) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 50 * (i + 1)));
+      }
+    }
+  }
+}
