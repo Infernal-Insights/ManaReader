@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:xml/xml.dart';
 import 'package:http/http.dart' as http;
+import 'categories.dart';
 
 enum Catalog {
   aniList('AniList'),
@@ -12,7 +13,29 @@ enum Catalog {
   final String label;
 }
 
-typedef MatchEntry = ({String name, String link, String info});
+typedef MatchEntry = ({
+  String name,
+  String link,
+  String info,
+  List<String> genres,
+});
+
+// Consume only genres supplied in the current response. MangaDex also sends
+// format, content and theme tags in the same array.
+List<String> _genres(Catalog catalog, Object? values) {
+  if (values is! List) return const [];
+  return normalizeCategories(
+    values.map(
+      (value) => switch ((catalog, value)) {
+        (Catalog.aniList, String label) => label,
+        (Catalog.mal, {'name': String label}) => label,
+        (Catalog.dex, {'attributes': {'group': 'genre', 'name': Map names}}) =>
+          names['en'] ?? names.values.whereType<String>().firstOrNull,
+        _ => null,
+      },
+    ),
+  );
+}
 
 Future<List<MatchEntry>> readMalExport(File file) async {
   Stream<List<int>> bytes = file.openRead();
@@ -41,6 +64,7 @@ Future<List<MatchEntry>> readMalExport(File file) async {
     entries.add((
       name: name,
       link: 'https://myanimelist.net/manga/$id',
+      genres: const <String>[],
       info:
           "${field('my_status')} · ${field('my_read_chapters')} chapters read",
     ));
@@ -104,6 +128,7 @@ Future<List<MatchEntry>> lookup(
                       row['attributes']['title'].values.first)
                   .toString(),
           link: 'https://mangadex.org/title/${row['id']}',
+          genres: _genres(service, row['attributes']['tags']),
           info:
               '${row['attributes']['status'] ?? ''}  ${row['attributes']['year'] ?? ''}',
         ),
@@ -131,7 +156,9 @@ Future<List<MatchEntry>> lookup(
         'limit': '20',
         'offset': '${(page - 1) * 20}',
         if (!list) 'q': query,
-        'fields': list ? 'list_status,num_chapters' : 'num_chapters,status',
+        'fields': list
+            ? 'list_status,num_chapters,genres'
+            : 'num_chapters,status,genres',
       }),
     );
     return [
@@ -139,6 +166,7 @@ Future<List<MatchEntry>> lookup(
         (
           name: row['node']['title'].toString(),
           link: 'https://myanimelist.net/manga/${row['node']['id']}',
+          genres: _genres(service, row['node']['genres']),
           info: list
               ? '${row['list_status']?['status'] ?? ''} · ${row['list_status']?['num_chapters_read'] ?? 0} chapters read'
               : '${row['node']['status'] ?? ''}',
@@ -160,8 +188,8 @@ Future<List<MatchEntry>> lookup(
   }
   final data = await send(Uri.parse(host), {
     'query': list
-        ? r'query($term:String,$page:Int){Page(page:$page,perPage:20){mediaList(userName:$term,type:MANGA,sort:UPDATED_TIME_DESC){status progress media{id title{english romaji}}}}}'
-        : r'query($term:String,$page:Int){Page(page:$page,perPage:20){media(search:$term,type:MANGA,isAdult:false){id status title{english romaji}}}}',
+        ? r'query($term:String,$page:Int){Page(page:$page,perPage:20){mediaList(userName:$term,type:MANGA,sort:UPDATED_TIME_DESC){status progress media{id genres title{english romaji}}}}}'
+        : r'query($term:String,$page:Int){Page(page:$page,perPage:20){media(search:$term,type:MANGA,isAdult:false){id status genres title{english romaji}}}}',
     'variables': {'term': user, 'page': page},
   });
   if (data['errors'] != null) {
@@ -173,6 +201,7 @@ Future<List<MatchEntry>> lookup(
     entries.add((
       name: (media['title']['english'] ?? media['title']['romaji']).toString(),
       link: 'https://anilist.co/manga/${media['id']}',
+      genres: _genres(service, media['genres']),
       info: list
           ? '${row['status']} · ${row['progress']} chapters read'
           : '${row['status'] ?? ''}',

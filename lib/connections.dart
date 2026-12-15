@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
 import 'catalog.dart';
+import 'categories.dart';
+import 'category_dialogs.dart';
 import 'services.dart';
 import 'remote.dart';
 
@@ -379,6 +381,129 @@ Widget field(
   ),
 );
 
+class CatalogMatchDialog extends StatefulWidget {
+  const CatalogMatchDialog(this.service, this.book, this.hit, {super.key});
+
+  final Catalog service;
+  final Book book;
+  final MatchEntry hit;
+
+  @override
+  State<CatalogMatchDialog> createState() => _CatalogMatchState();
+}
+
+class _CatalogMatchState extends State<CatalogMatchDialog> {
+  late final assigned = widget.book
+      .labels(BookLabelKind.genre)
+      .map(categoryKey)
+      .toSet();
+  late final choices = widget.hit.genres
+      .where((genre) => !assigned.contains(categoryKey(genre)))
+      .toSet();
+  late final selected = choices.take(remaining).toSet();
+  int get remaining => maxCategoriesPerBook - assigned.length;
+
+  Future<void> chooseGenres() async {
+    final picked = await chooseBookLabels(
+      context,
+      kind: BookLabelKind.genre,
+      available: choices.toList(),
+      initial: selected.toList(),
+    );
+    if (!mounted || picked == null) return;
+    final additions = picked.where((g) => !assigned.contains(categoryKey(g)));
+    setState(() {
+      choices.addAll(additions);
+      selected
+        ..clear()
+        ..addAll(additions.take(remaining));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hit = widget.hit;
+    return AlertDialog(
+      scrollable: true,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      title: const Text('Link this edition?'),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Save the ${widget.service.label} link and use “${hit.name}” as the series title. The issue number stays the same.',
+          ),
+          if (remaining > 0) ...[
+            const SizedBox(height: 16),
+            if (choices.isNotEmpty) ...[
+              Text(
+                'Genres to add',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              if (choices.length > remaining)
+                Text('Select up to $remaining more genres.', style: _secondary),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                children: [
+                  for (final genre in choices)
+                    FilterChip(
+                      label: Text(genre, overflow: TextOverflow.ellipsis),
+                      tooltip: genre,
+                      shape: const StadiumBorder(),
+                      selectedColor: peach,
+                      backgroundColor: Colors.white,
+                      selected: selected.contains(genre),
+                      onSelected:
+                          !selected.contains(genre) &&
+                              selected.length >= remaining
+                          ? null
+                          : (add) => setState(() {
+                              if (add) {
+                                selected.add(genre);
+                              } else {
+                                selected.remove(genre);
+                              }
+                            }),
+                    ),
+                ],
+              ),
+            ] else
+              Text(
+                hit.genres.isEmpty
+                    ? 'This result has no genres. You can choose your own.'
+                    : 'These genres are already on this book.',
+                style: _secondary,
+              ),
+            TextButton.icon(
+              onPressed: chooseGenres,
+              icon: Icon(BookLabelKind.genre.icon, size: 18),
+              label: const Text('Choose genres'),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop<MatchEntry>(context, (
+            name: hit.name,
+            link: hit.link,
+            info: hit.info,
+            genres: selected.toList(),
+          )),
+          child: const Text('Link book'),
+        ),
+      ],
+    );
+  }
+}
+
 class SearchCatalog extends StatefulWidget {
   const SearchCatalog(this.service, this.book, {super.key});
   final Catalog service;
@@ -558,28 +683,12 @@ class _SearchState extends State<SearchCatalog> {
       );
       return;
     }
-    final ok = await showDialog<bool>(
+    final linked = await showDialog<MatchEntry>(
       context: context,
-      builder: (c) => AlertDialog(
-        scrollable: true,
-        title: const Text('Link this edition?'),
-        content: Text(
-          'Save the ${widget.service.label} link and use “${hit.name}” as the series title for this book? Its issue number will stay the same.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Link book'),
-          ),
-        ],
-      ),
+      builder: (_) => CatalogMatchDialog(widget.service, widget.book!, hit),
     );
-    if (ok == true && mounted) {
-      Navigator.pop(context, hit);
+    if (linked != null && mounted) {
+      Navigator.pop(context, linked);
     }
   }
 
@@ -642,7 +751,7 @@ class _SearchState extends State<SearchCatalog> {
                         ? 'View progress without changing the list. Use a username for a public list or a token for your account.'
                         : widget.book == null
                         ? 'Select a result to open its page in your browser.'
-                        : 'Choose a result to review the series name before linking this book.',
+                        : 'Choose a result to review its title and genres before linking this book.',
                     style: _secondary,
                   ),
                   const SizedBox(height: 18),
@@ -729,7 +838,14 @@ class _SearchState extends State<SearchCatalog> {
                 for (final hit in hits)
                   ListTile(
                     title: Text(hit.name),
-                    subtitle: Text(hit.info),
+                    subtitle: Text(
+                      [
+                        if (hit.info.trim().isNotEmpty) hit.info.trim(),
+                        ...hit.genres,
+                      ].join(' · '),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: Icon(
                       widget.book == null ? Icons.open_in_new : Icons.link,
                     ),

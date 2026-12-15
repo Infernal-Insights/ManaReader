@@ -7,6 +7,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'brand.dart';
 import 'catalog.dart';
+import 'categories.dart';
+import 'category_dialogs.dart';
 import 'reader.dart';
 import 'transfer.dart';
 import 'manager.dart';
@@ -108,13 +110,38 @@ class _LibraryState extends State<Library> {
       return;
     }
     if (book != null && hit != null) {
+      final previous = Map<String, dynamic>.of(book.data);
       book.data.addAll({
         'series': hit.name,
         'catalogLink': hit.link,
         'customLabels': true,
       });
-      book.save();
-      snack('Linked ${hit.name}');
+      try {
+        book.save();
+      } on FileSystemException {
+        book.data
+          ..clear()
+          ..addAll(previous);
+        snack('Could not link this book. Check library access and try again.');
+        return;
+      }
+      var feedback = 'Linked ${hit.name}';
+      if (hit.genres.isNotEmpty) {
+        const kind = BookLabelKind.genre;
+        final before = book.labels(kind).length;
+        final failed = await shelf.updateLabels(kind, [book], hit.genres);
+        if (!mounted) return;
+        final added = book.labels(kind).length - before;
+        if (failed.isNotEmpty) {
+          feedback += '. Could not save genres. Try again in Book details.';
+        } else if (!hasLabels(book, kind, hit.genres)) {
+          feedback +=
+              '. Genre limit reached ($maxCategoriesPerBook). Review Book details.';
+        } else if (added > 0) {
+          feedback += ' · $added ${added == 1 ? "genre" : "genres"} added';
+        }
+      }
+      snack(feedback);
     }
     setState(reset);
   }
@@ -157,6 +184,7 @@ class _LibraryState extends State<Library> {
 
   String query = '', filter = 'All', sort = 'Recent', progress = '';
   String? series;
+  final labelFilters = <BookLabelKind, LibraryLabelFilter>{};
   bool grouped = true;
   final search = TextEditingController();
   final selected = <Book>{};
@@ -238,6 +266,7 @@ class _LibraryState extends State<Library> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   void reset() {
     series = null;
+    labelFilters.clear();
     query = '';
     search.clear();
     filter = 'All';
@@ -373,13 +402,76 @@ class _LibraryState extends State<Library> {
     return '$action ${books.length} ${books.length == 1 ? "book" : "books"}';
   }
 
-  bool matchesView(Book book) =>
+  bool matchesFields(Book book) =>
       (filter == 'All' || filter == book.status) &&
       (series == null || keyFor(book.series) == series) &&
       (query.isEmpty ||
           '${book.title} ${book.name} ${formatLabel(book.name)}'
               .toLowerCase()
-              .contains(query));
+              .contains(query) ||
+          BookLabelKind.values.any(
+            (kind) => book
+                .labels(kind)
+                .any((value) => value.toLowerCase().contains(query)),
+          ));
+
+  bool matchesView(Book book) =>
+      matchesFields(book) &&
+      labelFilters.values.every((label) => label.matches(book));
+
+  Future<void> browse([BookLabelKind initial = BookLabelKind.genre]) async {
+    final choice = await browseLabels(
+      context,
+      shelf.books.where(matchesFields).toList(),
+      labelFilters,
+      initialKind: initial,
+    );
+    if (mounted && choice != null) {
+      setState(() => labelFilters[choice.kind] = choice);
+    }
+  }
+
+  bool hasLabels(Book book, BookLabelKind kind, List<String> values) => book
+      .labels(kind)
+      .map(categoryKey)
+      .toSet()
+      .containsAll(values.map(categoryKey));
+
+  Future<void> addLabels(BookLabelKind kind) async {
+    final targets = selected.toList(growable: false);
+    if (targets.isEmpty || progress.isNotEmpty) return;
+    final picked = await chooseBookLabels(
+      context,
+      kind: kind,
+      available: shelf.labels(kind),
+      bookCount: targets.length,
+      hiddenCount: targets.where((b) => !matchesView(b)).length,
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    setState(() => progress = 'Adding ${kind.key}…');
+    final failed = await shelf.updateLabels(kind, targets, picked);
+    if (!mounted) return;
+    final incomplete = targets.where((b) => !hasLabels(b, kind, picked)).toSet()
+      ..addAll(failed);
+    setState(() {
+      progress = '';
+      endSelection();
+      if (incomplete.isNotEmpty) {
+        selecting = true;
+        selected.addAll(incomplete);
+      }
+    });
+    if (incomplete.isEmpty) {
+      snack(
+        '${kind.title} saved for ${targets.length} ${targets.length == 1 ? "book" : "books"}.',
+      );
+    } else {
+      snack(
+        'Some ${kind.key} could not be saved. ${incomplete.length} still selected. '
+        '${failed.isEmpty ? "Each book supports $maxCategoriesPerBook ${kind.key}." : "Check library access and try again."}',
+      );
+    }
+  }
 
   Future<void> librarySettings() async {
     final count = shelf.books.length;
@@ -634,6 +726,32 @@ class _LibraryState extends State<Library> {
   Future<void> edit(Book b, {bool finished = false}) async {
     final originalName = b.series, originalIssue = b.issue;
     final format = b.isMana ? 'Mana book' : b.format;
+    String? labelError;
+    Future<void> editLabels(
+      BuildContext c,
+      StateSetter update,
+      BookLabelKind kind,
+    ) async {
+      final picked = await chooseBookLabels(
+        c,
+        kind: kind,
+        initial: b.labels(kind),
+        available: shelf.labels(kind),
+        doneLabel: 'Save ${kind.key}',
+      );
+      if (picked == null || !mounted) return;
+      final failed = await shelf.updateLabels(kind, [b], picked, replace: true);
+      if (!mounted) return;
+      setState(() {});
+      if (c.mounted) {
+        update(
+          () => labelError = failed.isEmpty
+              ? null
+              : 'Could not save ${kind.key}. Check library access and try again.',
+        );
+      }
+    }
+
     var name = b.series,
         issue = b.issue,
         stars = b.stars,
@@ -719,6 +837,33 @@ class _LibraryState extends State<Library> {
                       ),
                       icon: const Icon(Icons.open_in_new),
                       label: const Text('View catalog entry'),
+                    ),
+                  const SizedBox(height: 6),
+                  Material(
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      side: const BorderSide(color: rule),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        for (final kind in BookLabelKind.values) ...[
+                          if (kind.index != 0)
+                            const Divider(height: 1, color: rule),
+                          BookLabelRow(
+                            kind,
+                            b.labels(kind),
+                            onTap: () => editLabels(c, update, kind),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (labelError != null)
+                    Text(
+                      labelError!,
+                      style: TextStyle(color: Theme.of(c).colorScheme.error),
                     ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -1076,6 +1221,7 @@ class _LibraryState extends State<Library> {
 
   Widget selectionToolbar(bool narrow) {
     final canAct = selected.isNotEmpty && progress.isEmpty;
+    final showLabel = MediaQuery.sizeOf(context).width >= 1000 && !narrow;
     final action = FilledButton.icon(
       style: FilledButton.styleFrom(
         backgroundColor: Theme.of(context).colorScheme.error,
@@ -1096,6 +1242,51 @@ class _LibraryState extends State<Library> {
             selected.isEmpty ? 'Choose books' : '${selected.length} selected',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
+        ),
+        PopupMenuButton<BookLabelKind>(
+          tooltip: 'Add labels',
+          enabled: canAct,
+          onSelected: addLabels,
+          icon: showLabel ? null : const Icon(Icons.new_label_outlined),
+          itemBuilder: (_) => [
+            for (final kind in BookLabelKind.values)
+              PopupMenuItem(
+                value: kind,
+                child: Row(
+                  children: [
+                    Icon(kind.icon, color: plum, size: 20),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text('Add ${kind.key}')),
+                  ],
+                ),
+              ),
+          ],
+          child: showLabel
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.new_label_outlined,
+                        color: canAct ? plum : muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Add labels',
+                        style: TextStyle(
+                          color: canAct ? plum : muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Icon(Icons.arrow_drop_down, color: canAct ? plum : muted),
+                    ],
+                  ),
+                )
+              : null,
         ),
         if (narrow)
           IconButton(
@@ -1344,7 +1535,7 @@ class _LibraryState extends State<Library> {
     controller: search,
     hintText: MediaQuery.sizeOf(context).width < 520
         ? 'Search'
-        : 'Search titles and filenames',
+        : 'Search titles, files, genres or categories',
     leading: const Icon(Icons.search_rounded, color: muted),
     constraints: const BoxConstraints(minHeight: 48),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 14)),
@@ -1410,6 +1601,11 @@ class _LibraryState extends State<Library> {
   );
 
   Widget libraryHeader(String heading, int count, bool wide) {
+    final browseButton = TextButton.icon(
+      onPressed: browse,
+      icon: const Icon(Icons.grid_view_rounded, size: 19),
+      label: const Text('Browse'),
+    );
     final controls = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -1442,9 +1638,9 @@ class _LibraryState extends State<Library> {
         children: [
           Row(
             children: [
-              if (series != null) BackButton(onPressed: () => setState(reset)),
-              Flexible(
-                fit: wide ? FlexFit.tight : FlexFit.loose,
+              if (series != null)
+                BackButton(onPressed: () => setState(() => series = null)),
+              Expanded(
                 child: Row(
                   children: [
                     Flexible(
@@ -1477,6 +1673,8 @@ class _LibraryState extends State<Library> {
                     ),
                   ),
                 ),
+              ] else ...[
+                browseButton,
               ],
             ],
           ),
@@ -1493,14 +1691,34 @@ class _LibraryState extends State<Library> {
           Row(
             children: [
               Expanded(child: controls),
-              if (wide)
-                libraryTools(true)
-              else if (!selecting) ...[
+              if (wide) ...[
+                browseButton,
+                const SizedBox(width: 8),
+                libraryTools(true),
+              ] else if (!selecting) ...[
                 const SizedBox(width: 8),
                 selectBooksButton(),
               ],
             ],
           ),
+          if (labelFilters.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final label in labelFilters.values)
+                  InputChip(
+                    backgroundColor: peach,
+                    side: BorderSide.none,
+                    shape: const StadiumBorder(),
+                    label: Text(label.title, overflow: TextOverflow.ellipsis),
+                    onPressed: () => browse(label.kind),
+                    deleteButtonTooltipMessage:
+                        'Clear ${label.kind.name} filter',
+                    onDeleted: () =>
+                        setState(() => labelFilters.remove(label.kind)),
+                  ),
+              ],
+            ),
         ],
       ),
     );
@@ -1521,7 +1739,6 @@ class _LibraryState extends State<Library> {
         toggle(group);
       } else if (stack) {
         setState(() {
-          reset();
           series = keyFor(b.series);
         });
       } else {
@@ -1749,7 +1966,11 @@ class _LibraryState extends State<Library> {
     final wide = screen.width >= 800 && scaling <= 1.2;
     final padding = narrow ? 16.0 : 32.0;
     final reading =
-        !selecting && series == null && query.isEmpty && filter == 'All'
+        !selecting &&
+            series == null &&
+            query.isEmpty &&
+            filter == 'All' &&
+            labelFilters.isEmpty
         ? books
               .where((b) => b.status == 'Reading')
               .sorted((a, b) => b.touched.compareTo(a.touched))
@@ -1782,7 +2003,7 @@ class _LibraryState extends State<Library> {
           series == null && !selecting && !(_removing && progress.isNotEmpty),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !(_removing && progress.isNotEmpty)) {
-          setState(selecting ? endSelection : reset);
+          setState(selecting ? endSelection : () => series = null);
         }
       },
       child: Scaffold(
@@ -1856,6 +2077,7 @@ class _LibraryState extends State<Library> {
                                             TextButton(
                                               onPressed: () => setState(() {
                                                 filter = 'All';
+                                                labelFilters.clear();
                                                 query = '';
                                                 search.clear();
                                               }),

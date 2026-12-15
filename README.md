@@ -66,6 +66,12 @@ To remove one book, use **Delete library copy** or **Remove from library** in **
 
 Open **Library settings → Clear library** to remove all books, including books hidden by a search or filter. Clearing the library deletes its stored copies and clears all book links, reading progress, and ratings. Files in your own folders stay in place.
 
+### Find something to read
+
+Choose **Browse** in the library to explore **Genres**, **Subgenres**, and **Categories**. Combine a genre, subgenre and category to narrow the library. Genres cover broad styles such as Fantasy or Romance. Subgenres narrow the topic, such as Isekai or Mecha. Categories are collections you name, such as Weekend reads.
+
+In **Book details**, choose **Edit genres**, **Edit subgenres**, or **Edit categories**. Pick common choices, reuse labels in the library, or create one. Use **Select → Add labels** to apply the same labels to several books. Labels are saved in this device's library.
+
 ### ZIP and CBZ comics
 
 Open an image ZIP directly. Keep its original name and extension. Mana Reader and ManaShelf show the CBZ badge for both formats. Searching for `cbz` finds both, and searching for `.zip` finds ZIP filenames. The reader uses the declared page order in [Mana and Divina manifests](docs/mana-book-format.md). Ordinary archives sort pages and nested folders in natural order and skip hidden thumbnails. Put images directly in the archive or in its subfolders. ZIP bundles containing only other books need to be unpacked first.
@@ -87,7 +93,7 @@ Use **Disconnect** or go back to end the server session. The app does not change
 - **AniList** searches public manga titles and can display a reading list by username. **MangaDex** searches safe-rated title metadata. Selecting a search result from Connections opens its official page.
 - **MyAnimeList** opens on **Local export** for XML or XML.GZ manga lists. Choose **Find a title** or **Reading list** for online access. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. There is no built-in OAuth sign-in or automatic status update.
 
-To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
+To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. Review the genres supplied by the service and keep the ones you want. When a match has no genres, choose them from the manual picker. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
 
 The library uses local JSON and cover files in application support storage. Linked books keep their source files in the original location. There is no account, sync or export yet. Removing the app can erase local data. The app never changes files in your downloads folder.
 

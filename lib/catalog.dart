@@ -11,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:xml/xml.dart';
+import 'categories.dart';
 import 'formats.dart';
 import 'mana_format.dart';
 
@@ -275,6 +276,29 @@ class Book {
   String get series => data['series'];
   String get issue => data['issue'];
   String get format => p.extension(name).substring(1).toUpperCase();
+  List<String> labels(BookLabelKind kind) {
+    final stored = data[kind.key];
+    return stored is List ? normalizeCategories(stored) : const [];
+  }
+
+  // Use the existing atomic save path and roll back all in-memory changes
+  // (including any saved page ID) if the write fails.
+  void _saveLabels(BookLabelKind kind, List<String> next) {
+    final previous = Map<String, dynamic>.of(data);
+    if (next.isEmpty) {
+      data.remove(kind.key);
+    } else {
+      data[kind.key] = List<String>.of(next);
+    }
+    try {
+      save();
+    } catch (_) {
+      data
+        ..clear()
+        ..addAll(previous);
+      rethrow;
+    }
+  }
 
   // Legacy shelf entries have no manifest and keep their original settings.
   Map<String, dynamic>? get _mana => data['mana'];
@@ -529,6 +553,17 @@ class Shelf {
   final books = <Book>[];
   int failed = 0;
 
+  List<String> labels(BookLabelKind kind) {
+    final labels = <String, String>{};
+    for (final book in books) {
+      for (final label in book.labels(kind)) {
+        labels.putIfAbsent(categoryKey(label), () => label);
+      }
+    }
+    final keys = labels.keys.toList()..sort(compareNatural);
+    return [for (final key in keys) labels[key]!];
+  }
+
   File get _linkIndex => File(p.join(root.path, 'links.json'));
   bool _brokenIndex = false;
   static final _bookId = RegExp(r'^(?:link-)?[a-f0-9]{64}$');
@@ -543,6 +578,52 @@ class Shelf {
     final operation = _mutations.then((_) => action());
     _mutations = operation.then<void>((_) {}, onError: (Object _) {});
     return operation;
+  }
+
+  /// An empty replacement clears only this group. Failed items keep their
+  /// previous metadata and are returned so the caller can report them.
+  Future<List<Book>> updateLabels(
+    BookLabelKind kind,
+    Iterable<Book> targets,
+    Iterable<String> values, {
+    bool replace = false,
+  }) {
+    final selected = targets.toSet();
+    final incoming = normalizeCategories(values);
+    return _mutate(() async {
+      final active = books.toSet();
+      final failures = <Book>[];
+      final slice = Stopwatch()..start();
+      for (final book in selected) {
+        if (slice.elapsedMilliseconds >= 12) {
+          await Future<void>.delayed(Duration.zero);
+          slice.reset();
+        }
+        if (book._removed || !active.contains(book)) {
+          failures.add(book);
+          continue;
+        }
+        final old = book.labels(kind);
+        final next = replace
+            ? incoming
+            : normalizeCategories([...old, ...incoming]);
+        if (const ListEquality<String>().equals(old, next)) continue;
+        try {
+          final id = _ownedId(book);
+          if (_removedIds.contains(id) ||
+              _removalMarker(id).existsSync() ||
+              FileSystemEntity.isLinkSync(book.dir.path)) {
+            failures.add(book);
+            continue;
+          }
+          // Links save locally without opening the source or decoding a cover.
+          book._saveLabels(kind, next);
+        } catch (_) {
+          failures.add(book);
+        }
+      }
+      return failures;
+    });
   }
 
   String _ownedId(Book book) {
@@ -687,6 +768,8 @@ class Shelf {
               'customLabels',
             ])
               k: b.data[k],
+            for (final kind in BookLabelKind.values)
+              if (b.data.containsKey(kind.key)) kind.key: b.labels(kind),
           },
     ];
     final temp = File('${_linkIndex.path}.new');
