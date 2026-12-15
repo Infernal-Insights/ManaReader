@@ -81,24 +81,13 @@ try {
     $encoded = ($dartDefines | ForEach-Object {
         [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_))
     }) -join ','
-
     Push-Location -LiteralPath $repository
     try {
-        & flutter pub get
-        if ($LASTEXITCODE -ne 0) { throw 'Flutter dependency resolution failed.' }
+        # Refresh Gradle's version metadata from pubspec.yaml and provision the wrapper.
+        & flutter build apk --release --config-only
+        if ($LASTEXITCODE -ne 0) { throw 'Android project configuration failed.' }
     } finally {
         Pop-Location
-    }
-
-    if (!(Test-Path -LiteralPath (Join-Path $android 'gradlew.bat') -PathType Leaf)) {
-        Push-Location -LiteralPath $repository
-        try {
-            $flutterDefines = $dartDefines | ForEach-Object { "--dart-define=$_" }
-            & flutter build appbundle --release --no-pub @flutterDefines
-            if ($LASTEXITCODE -ne 0) { throw 'Flutter could not build the initial Android bundle.' }
-        } finally {
-            Pop-Location
-        }
     }
 
     Push-Location -LiteralPath $android
