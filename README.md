@@ -62,6 +62,8 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## Import behavior
 
+To remove one book, use **Delete library copy** or **Remove from library** in **Book details**. To remove a series, use its three-dot menu and review the volumes before confirming. You can also choose **Select** and **Remove selected**. Removing a link clears the library entry and its reading state. If Windows is holding a copied file open, Mana Reader records the removal and retries file cleanup when the library next opens.
+
 ### ZIP and CBZ comics
 
 Open an image ZIP directly. Keep its original name and extension. Mana Reader and ManaShelf show the CBZ badge for both formats. Searching for `cbz` finds both, and searching for `.zip` finds ZIP filenames. The reader uses the declared page order in [Mana and Divina manifests](docs/mana-book-format.md). Ordinary archives sort pages and nested folders in natural order and skip hidden thumbnails. Put images directly in the archive or in its subfolders. ZIP bundles containing only other books need to be unpacked first.

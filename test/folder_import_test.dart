@@ -89,6 +89,7 @@ void main() {
         }
         await reload.remove(b);
       }
+      await reload.waitForRemovals();
       expect((Shelf(shelf.root)..load()).books, isEmpty);
       for (final f in originals) {
         expect(f.existsSync(), isTrue);
@@ -118,6 +119,7 @@ void main() {
     final b = reload.books.single;
     await expectLater(b.prepare(), throwsA(anything));
     await reload.remove(b);
+    await reload.waitForRemovals();
     expect(File('${file.path}.moved').existsSync(), isTrue);
   });
 

@@ -164,6 +164,7 @@ class _LibraryState extends State<Library> {
     selecting = true;
     if (selected.containsAll(group)) {
       selected.removeAll(group);
+      if (selected.isEmpty) selecting = false;
     } else {
       selected.addAll(group);
     }
@@ -365,13 +366,68 @@ class _LibraryState extends State<Library> {
     }
   }
 
-  Future<void> remove(Book b) async {
-    final yes = await showDialog<bool>(
+  bool _removing = false;
+
+  bool matchesView(Book book) =>
+      (filter == 'All' || filter == book.status) &&
+      (series == null || keyFor(book.series) == series) &&
+      (query.isEmpty ||
+          '${book.title} ${book.name} ${formatLabel(book.name)}'
+              .toLowerCase()
+              .contains(query));
+
+  Future<bool?> confirmRemoval(List<Book> books) {
+    final count = books.length;
+    final links = books.where((b) => b.linked).length;
+    final copies = count - links;
+    final hidden = books.where((b) => !matchesView(b)).length;
+    final effects = [
+      if (copies > 0)
+        'delete $copies library ${copies == 1 ? "copy" : "copies"}',
+      if (links > 0) 'remove $links ${links == 1 ? "link" : "links"}',
+    ].join(' and ');
+    return showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(b.linked ? 'Remove from library?' : 'Delete library copy?'),
-        content: Text(
-          '${b.title} and its progress and rating will be removed. Your original file stays where it is.',
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        title: Text(
+          count > 1
+              ? 'Remove $count books?'
+              : links == 1
+              ? 'Remove from library?'
+              : 'Delete library copy?',
+        ),
+        content: SizedBox(
+          width: 440,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: count + 1,
+            itemBuilder: (_, i) {
+              if (i == 0) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'This will $effects and clear reading progress and ratings. Files in your own folders stay where they are.'
+                    '${hidden > 0 ? "\n\nIncludes $hidden selected ${hidden == 1 ? "book" : "books"} hidden by the current view." : ""}',
+                  ),
+                );
+              }
+              final book = books[i - 1];
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  book.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  '${book.linked ? "Linked file" : "Library copy"} · ${book.name}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
+            },
+          ),
         ),
         actions: [
           TextButton(
@@ -379,26 +435,79 @@ class _LibraryState extends State<Library> {
             child: const Text('Keep'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+            ),
             onPressed: () => Navigator.pop(c, true),
-            child: Text(b.linked ? 'Remove' : 'Delete'),
+            child: Text(
+              count == 1
+                  ? (links == 1 ? 'Remove' : 'Delete')
+                  : 'Remove $count books',
+            ),
           ),
         ],
       ),
     );
-    if (yes != true) {
-      return;
-    }
+  }
+
+  Future<void> remove(Iterable<Book> targets) async {
+    if (_removing || progress.isNotEmpty) return;
+    final existing = shelf.books.toSet();
+    final books = targets.where(existing.contains).toList();
+    if (books.isEmpty) return;
+    _removing = true;
     try {
-      await shelf.remove(b);
+      if (await confirmRemoval(books) != true || !mounted) return;
+      final failed = <Book>[];
+      for (final (i, book) in books.indexed) {
+        if (!mounted) return;
+        setState(() => progress = 'Removing ${i + 1} of ${books.length}…');
+        try {
+          await shelf.remove(book);
+        } catch (_) {
+          failed.add(book);
+        }
+      }
+      if (!mounted) return;
       setState(() {
-        if (!shelf.books.any((x) => keyFor(x.series) == series)) {
-          series = null;
+        progress = '';
+        endSelection();
+        if (failed.isNotEmpty) {
+          selecting = true;
+          selected.addAll(failed);
+        }
+        if (shelf.books.isEmpty ||
+            (series != null &&
+                !shelf.books.any((x) => keyFor(x.series) == series))) {
+          reset();
         }
       });
-    } catch (_) {
-      if (mounted) {
-        snack('Unable to remove book');
+      if (failed.isEmpty) {
+        snack(
+          '${books.length} ${books.length == 1 ? "book" : "books"} removed from the library.',
+        );
+      } else {
+        await showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            scrollable: true,
+            title: const Text('Could not update the library'),
+            content: Text(
+              'Removed ${books.length - failed.length} of ${books.length}. The remaining books are still selected. Close other Mana Reader windows, check folder access and try again.\n\n'
+              '${failed.take(6).map((b) => b.name).join("\n")}'
+              '${failed.length > 6 ? "\nand ${failed.length - 6} more" : ""}',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
       }
+    } finally {
+      _removing = false;
     }
   }
 
@@ -599,21 +708,33 @@ class _LibraryState extends State<Library> {
                     'To change the cover, open a page and tap the photo icon.',
                     style: TextStyle(fontSize: 13),
                   ),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: Theme.of(c).colorScheme.error,
-                    ),
-                    onPressed: () => Navigator.pop(c, 'delete'),
-                    label: Text(
-                      b.linked ? 'Remove from library' : 'Delete library copy',
-                    ),
-                    icon: const Icon(Icons.delete_outline),
-                  ),
                 ],
               ),
             ),
           ),
+          actionsPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
           actions: [
+            if (MediaQuery.sizeOf(c).width < 500 ||
+                MediaQuery.textScalerOf(c).scale(14) > 17)
+              IconButton(
+                tooltip: b.linked
+                    ? 'Remove from library'
+                    : 'Delete library copy',
+                color: Theme.of(c).colorScheme.error,
+                onPressed: () => Navigator.pop(c, 'delete'),
+                icon: const Icon(Icons.delete_outline),
+              )
+            else
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(c).colorScheme.error,
+                ),
+                onPressed: () => Navigator.pop(c, 'delete'),
+                label: Text(
+                  b.linked ? 'Remove from library' : 'Delete library copy',
+                ),
+                icon: const Icon(Icons.delete_outline),
+              ),
             TextButton(
               onPressed: () => Navigator.pop(c),
               child: const Text('Cancel'),
@@ -630,7 +751,7 @@ class _LibraryState extends State<Library> {
       await connections(b);
     }
     if (action == 'delete') {
-      await remove(b);
+      if (mounted) await remove([b]);
     }
     if (action == 'save') {
       if (originalIssue != issue) {
@@ -881,11 +1002,12 @@ class _LibraryState extends State<Library> {
 
   Widget toolbar(bool narrow, bool hasBooks) {
     if (selecting) {
+      final canAct = selected.isNotEmpty && progress.isEmpty;
       return Row(
         children: [
           IconButton(
             tooltip: 'Cancel selection',
-            onPressed: () => setState(endSelection),
+            onPressed: progress.isEmpty ? () => setState(endSelection) : null,
             icon: const Icon(Icons.close),
           ),
           Expanded(
@@ -895,13 +1017,38 @@ class _LibraryState extends State<Library> {
             ),
           ),
           const SizedBox(width: 6),
-          Flexible(
-            child: FilledButton.icon(
-              onPressed: selected.isEmpty ? null : organize,
-              icon: const Icon(Icons.library_add_outlined),
-              label: const Text('Group into series'),
+          if (narrow)
+            IconButton(
+              tooltip: 'Remove selected',
+              onPressed: canAct ? () => remove(selected) : null,
+              color: Theme.of(context).colorScheme.error,
+              icon: const Icon(Icons.delete_outline),
+            )
+          else
+            Flexible(
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
+                onPressed: canAct ? () => remove(selected) : null,
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove selected'),
+              ),
             ),
-          ),
+          if (narrow)
+            IconButton(
+              tooltip: 'Group into series',
+              onPressed: canAct ? organize : null,
+              icon: const Icon(Icons.library_add_outlined),
+            )
+          else
+            Flexible(
+              child: FilledButton.icon(
+                onPressed: canAct ? organize : null,
+                icon: const Icon(Icons.library_add_outlined),
+                label: const Text('Group into series'),
+              ),
+            ),
         ],
       );
     }
@@ -1439,16 +1586,41 @@ class _LibraryState extends State<Library> {
                       ],
                     ),
                   ),
-                  if (!stack && !selecting)
+                  if (!selecting)
                     SizedBox(
-                      width: 32,
-                      height: 34,
-                      child: IconButton(
-                        tooltip: 'Book details',
-                        padding: EdgeInsets.zero,
-                        icon: const Icon(Icons.more_horiz_rounded),
-                        onPressed: () => edit(b),
-                      ),
+                      width: 40,
+                      height: 40,
+                      child: stack
+                          ? PopupMenuButton<String>(
+                              tooltip: 'Series options',
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.more_horiz_rounded),
+                              onSelected: (action) {
+                                if (action == 'select') toggle(group);
+                                if (action == 'remove') remove(group);
+                              },
+                              itemBuilder: (c) => [
+                                const PopupMenuItem(
+                                  value: 'select',
+                                  child: Text('Select books in this series'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text(
+                                    'Remove ${group.length} books…',
+                                    style: TextStyle(
+                                      color: Theme.of(c).colorScheme.error,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : IconButton(
+                              tooltip: 'Book details',
+                              padding: EdgeInsets.zero,
+                              icon: const Icon(Icons.more_horiz_rounded),
+                              onPressed: () => edit(b),
+                            ),
                     ),
                 ],
               ),
@@ -1482,15 +1654,7 @@ class _LibraryState extends State<Library> {
               .toList()
         : <Book>[];
     final visible = books
-        .where(
-          (b) =>
-              (filter == 'All' || filter == b.status) &&
-              (series == null || keyFor(b.series) == series) &&
-              (query.isEmpty ||
-                  '${b.title} ${b.name} ${formatLabel(b.name)}'
-                      .toLowerCase()
-                      .contains(query)),
-        )
+        .where(matchesView)
         .sorted(
           series == null ? compare : (a, b) => compareNatural(a.issue, b.issue),
         );
@@ -1503,9 +1667,12 @@ class _LibraryState extends State<Library> {
         : books.firstWhereOrNull((b) => keyFor(b.series) == series)?.series ??
               'Series';
     return PopScope(
-      canPop: series == null && !selecting,
+      canPop:
+          series == null && !selecting && !(_removing && progress.isNotEmpty),
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(selecting ? endSelection : reset);
+        if (!didPop && !(_removing && progress.isNotEmpty)) {
+          setState(selecting ? endSelection : reset);
+        }
       },
       child: Scaffold(
         body: SafeArea(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -294,11 +295,12 @@ class Book {
   String get path => data['linkedPath'] ?? p.join(dir.path, 'source');
   bool get indexed => data['count'] != null;
   Future<void>? _preparing;
+  bool _removed = false;
   // A folder can contain thousands of books. Only inspect a linked book once
   // its cover comes into view, and serialize cover decoding to bound memory.
   static Future<void> _tail = Future<void>.value();
   Future<void> prepare() {
-    if (!linked || indexed) return Future.value();
+    if (_removed || !linked || indexed) return Future.value();
     if (_preparing != null) return _preparing!;
     final work = _tail.then((_) => _prepareLink());
     _tail = work.catchError((Object _) {});
@@ -306,10 +308,13 @@ class Book {
   }
 
   Future<void> _prepareLink() async {
+    if (_removed) return;
     await dir.create(recursive: true);
     final info = await _inspect(dir, name, path, null, linked: true);
+    if (_removed) return;
     final prepared = Book(dir, {...info, ...data});
     await prepared._setInitialCover();
+    if (_removed) return;
     // Keep any edits made while the cover was loading.
     // A linked EPUB or text book should not leave its full text in the cache.
     if (info['externalPages'] == true) info.remove('pages');
@@ -329,6 +334,7 @@ class Book {
 
   Future<void> openLink() async {
     await prepare();
+    if (_removed) throw const FormatException('This book has been removed.');
     if (linked && data['externalPages'] == true) {
       final source = path;
       final plain = format == 'TXT';
@@ -376,6 +382,7 @@ class Book {
   }
 
   void save() {
+    if (_removed) return;
     if (hasManifest && data['index'] != null) {
       final id = pageId(index);
       if (id == null) {
@@ -524,6 +531,138 @@ class Shelf {
 
   File get _linkIndex => File(p.join(root.path, 'links.json'));
   bool _brokenIndex = false;
+  static final _bookId = RegExp(r'^(?:link-)?[a-f0-9]{64}$');
+  Directory get _removals => Directory(p.join(root.path, '.removed'));
+  File _removalMarker(String id) => File(p.join(_removals.path, id));
+  final _removedIds = <String>{};
+  final _cleanups = <String, Future<void>>{};
+  Future<void> _mutations = Future.value();
+
+  // The links registry and book directories can also be written by imports.
+  Future<T> _mutate<T>(Future<T> Function() action) {
+    final operation = _mutations.then((_) => action());
+    _mutations = operation.then<void>((_) {}, onError: (Object _) {});
+    return operation;
+  }
+
+  String _ownedId(Book book) {
+    final id = p.basename(book.dir.path);
+    if (!_bookId.hasMatch(id) ||
+        p.canonicalize(book.dir.parent.path) != p.canonicalize(root.path) ||
+        (book.linked
+            ? id != p.basename(linkDir(book.path).path)
+            : id.startsWith('link-'))) {
+      throw const FormatException(
+        'This book does not have a library-owned location.',
+      );
+    }
+    return id;
+  }
+
+  Future<void> _markRemoved(String id) async {
+    final type = await FileSystemEntity.type(
+      _removals.path,
+      followLinks: false,
+    );
+    if (type == FileSystemEntityType.notFound) {
+      await _removals.create();
+    } else if (type != FileSystemEntityType.directory) {
+      throw const FormatException('The library removal folder is unavailable.');
+    }
+    // Store the marker separately from the book. A partial directory deletion
+    // or a Windows sharing violation must not make the book reappear.
+    await _removalMarker(id).writeAsBytes(const [], flush: true);
+    _removedIds.add(id);
+  }
+
+  Future<void> _purge(String id) async {
+    final path = p.join(root.path, id);
+    final type = await FileSystemEntity.type(path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) return;
+    if (type != FileSystemEntityType.directory) {
+      throw const FormatException('The library copy is not a folder.');
+    }
+    final dir = Directory(path);
+    try {
+      await retrySharingViolation(() async {
+        // Another window may have completed a deliberate re-import while a
+        // sharing violation was being retried. Check for the marker again.
+        if (!_removalMarker(id).existsSync()) return;
+        await dir.delete(recursive: true);
+      });
+    } on FileSystemException {
+      if (await FileSystemEntity.type(path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        rethrow;
+      }
+    }
+  }
+
+  void _queueCleanup(String id, [Book? book]) {
+    // Only the app-owned cache is purged. A slow cover load never blocks the
+    // decision to remove the book or the rest of the user's library.
+    _cleanups.putIfAbsent(
+      id,
+      () =>
+          Future<void>(() async {
+            if (book != null) await book.waitForCover();
+            if (!_removedIds.contains(id)) return;
+            try {
+              await _purge(id);
+            } on FileSystemException {
+              // A later startup or re-import can retry cleanup.
+            } on FormatException {
+              // A non-directory at this location requires manual inspection.
+            }
+          }).whenComplete(() {
+            _cleanups.remove(id);
+          }),
+    );
+  }
+
+  Future<void> waitForRemovals() async {
+    await Future.wait(_cleanups.values.toList());
+  }
+
+  Future<void> _finishCleanup(String id) async {
+    try {
+      await _cleanups[id]?.timeout(const Duration(seconds: 3));
+      await _purge(id);
+    } on TimeoutException {
+      throw const FormatException(
+        'This book is still being removed. Try adding it again shortly.',
+      );
+    } on FileSystemException {
+      throw const FormatException(
+        'The old library copy is in use. Close other apps using it and try again.',
+      );
+    }
+  }
+
+  Future<void> _clearRemoved(String id) async {
+    final marker = _removalMarker(id);
+    if (await marker.exists()) {
+      await retrySharingViolation(marker.delete);
+    }
+    _removedIds.remove(id);
+  }
+
+  void _loadRemoved() {
+    try {
+      if (FileSystemEntity.typeSync(_removals.path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+        return;
+      }
+      for (final file
+          in _removals.listSync(followLinks: false).whereType<File>()) {
+        final id = p.basename(file.path);
+        if (_bookId.hasMatch(id)) _removedIds.add(id);
+      }
+    } on FileSystemException {
+      failed++;
+    }
+  }
+
   // Source files are never inside the directories we remove. Only the
   // app-owned cache and reading state live under this path.
   Directory linkDir(String path) {
@@ -555,28 +694,43 @@ class Shelf {
     await retrySharingViolation(() => temp.rename(_linkIndex.path));
   }
 
-  Future<void> addLinks(List<Book> pending) async {
+  Future<void> addLinks(List<Book> pending) => _mutate(() async {
     if (pending.isEmpty) return;
+    final restored = [
+      for (final book in pending)
+        if (_removedIds.contains(p.basename(book.dir.path))) _ownedId(book),
+    ];
+    if (restored.isNotEmpty) {
+      for (final id in restored) {
+        await _finishCleanup(id);
+      }
+      // A prior link record can still be present on disk. Remove those
+      // records before clearing markers, then publish the newly added links.
+      await _writeLinks(books);
+      for (final id in restored) {
+        await _clearRemoved(id);
+      }
+    }
     await _writeLinks([...books, ...pending]);
     books.insertAll(0, pending);
-  }
+  });
 
-  Future<void> remove(Book b) async {
-    if (b.linked) {
-      await b.waitForCover();
-      await _writeLinks(books.where((x) => x != b));
-    }
-    if (await b.dir.exists()) {
-      await retrySharingViolation(() => b.dir.delete(recursive: true));
-    }
+  Future<void> remove(Book b) => _mutate(() async {
+    if (!books.contains(b)) return;
+    final id = _ownedId(b);
+    await _markRemoved(id);
+    b._removed = true;
     books.remove(b);
-  }
+    _queueCleanup(id, b);
+  });
 
   void load() {
     root.createSync(recursive: true);
+    _loadRemoved();
     final cached = <String, Map<String, dynamic>>{};
     for (final d in root.listSync(followLinks: false).whereType<Directory>()) {
       final id = p.basename(d.path);
+      if (_removedIds.contains(id)) continue;
       if (RegExp(r'^link-[a-f0-9]{64}$').hasMatch(id)) {
         final state = File(p.join(d.path, 'book.json'));
         if (state.existsSync()) {
@@ -609,11 +763,21 @@ class Shelf {
         final entries = jsonDecode(_linkIndex.readAsStringSync()) as List;
         for (final entry in entries) {
           final dir = linkDir(entry['linkedPath']);
+          if (_removedIds.contains(p.basename(dir.path))) continue;
           books.add(Book(dir, cached[p.basename(dir.path)] ?? entry));
         }
       } catch (_) {
         _brokenIndex = true;
         failed++;
+      }
+    }
+    for (final id in _removedIds) {
+      if (FileSystemEntity.typeSync(
+            p.join(root.path, id),
+            followLinks: false,
+          ) ==
+          FileSystemEntityType.directory) {
+        _queueCleanup(id);
       }
     }
   }
@@ -638,21 +802,27 @@ class Shelf {
       }
       final hash = (await sha256.bind(copy.openRead()).first).toString();
       final dest = p.join(root.path, hash);
-      if (Directory(dest).existsSync()) {
-        if (books.any((b) => b.dir.path == dest)) {
-          return null;
-        }
-        throw const FormatException('Existing copy needs recovery');
-      }
+      if (books.any((b) => b.dir.path == dest)) return null;
       final b = Book(staging, await _inspect(staging, name, path, override));
       await b._setInitialCover();
       b.save();
-      final stored = Book(
-        await retrySharingViolation(() => staging.rename(dest)),
-        b.data,
-      );
-      books.insert(0, stored);
-      return stored;
+      return await _mutate(() async {
+        if (books.any((b) => b.dir.path == dest)) return null;
+        if (_removedIds.contains(hash)) {
+          await _finishCleanup(hash);
+          await _clearRemoved(hash);
+        }
+        if (await FileSystemEntity.type(dest, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+          throw const FormatException('Existing copy needs recovery');
+        }
+        final stored = Book(
+          await retrySharingViolation(() => staging.rename(dest)),
+          b.data,
+        );
+        books.insert(0, stored);
+        return stored;
+      });
     } finally {
       if (await staging.exists()) {
         await retrySharingViolation(() => staging.delete(recursive: true));
@@ -665,7 +835,9 @@ class Shelf {
       try {
         return await operation();
       } on FileSystemException catch (e) {
-        if (!Platform.isWindows || e.osError?.errorCode != 32 || i >= 4) {
+        if (!Platform.isWindows ||
+            !const {32, 33}.contains(e.osError?.errorCode) ||
+            i >= 4) {
           rethrow;
         }
         await Future<void>.delayed(Duration(milliseconds: 50 * (i + 1)));
