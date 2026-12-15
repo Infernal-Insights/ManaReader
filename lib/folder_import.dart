@@ -182,6 +182,7 @@ Future<ImportReport> importFolder(
             'added': addedAt,
             'series': labels.series,
             'issue': labels.issue,
+            'customLabels': override != null,
           }),
         );
       } else if (await _copy(shelf, f, override) == null) {

@@ -14,7 +14,7 @@ input,button{box-sizing:border-box;max-width:100%;display:block;padding:12px 18p
 button{margin-top:24px;border:0;background:#5531ad;color:white;font-weight:600;cursor:pointer;border-radius:30px}
 button:disabled{opacity:.6}p{overflow-wrap:anywhere}
 </style>
-<h1>Send to Mana Reader</h1>Enter the code on your tablet and choose comics, PDFs, EPUBs or text files.
+<h1>Send to Mana Reader</h1>Enter the code shown in Mana Reader and choose your books. ZIP comics open just like CBZ files.
 <label for=pin>Transfer code</label><input id=pin inputmode=numeric maxlength=8 autocomplete=off>
 <label for=books>Books to send</label>
 <input type=file multiple id=books accept=".pdf,.cbz,.zip,.epub,.txt,.rar,.cbr,.cb7,.7z,.tar,.cbt">
@@ -166,7 +166,7 @@ class _TransferState extends State<Transfer> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'On your computer, choose Send in ManaShelf or open this address in a browser.',
+                    'Connect both devices to the same Wi-Fi. On your computer, choose Send in ManaShelf or open this address in a browser.',
                   ),
                   const SizedBox(height: 14),
                   Container(

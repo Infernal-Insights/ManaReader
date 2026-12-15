@@ -20,10 +20,20 @@ const bookExtensions = {
 };
 const images = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'};
 const maxPage = 64 << 20;
+// ZIP comics and CBZ files have the same layout. Keep the original name
+// for reading and transfers, and group them under one label in the library.
+String formatLabel(String name) {
+  final ext = p.extension(name).toUpperCase();
+  return ext == '.ZIP' ? 'CBZ' : ext.replaceFirst('.', '');
+}
+
+bool hiddenEntry(String name) => name
+    .replaceAll('\\', '/')
+    .split('/')
+    .any((part) => part == '__MACOSX' || (part.startsWith('.') && part != '.'));
+
 bool isImage(String name) =>
-    images.contains(p.extension(name).toLowerCase()) &&
-    !name.contains('__MACOSX') &&
-    !p.posix.basename(name).startsWith('.');
+    images.contains(p.extension(name).toLowerCase()) && !hiddenEntry(name);
 bool supported(String name) =>
     bookExtensions.contains(p.extension(name).toLowerCase());
 

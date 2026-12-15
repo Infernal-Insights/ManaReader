@@ -6,11 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
+import 'formats.dart';
 import 'catalog.dart';
 import 'manager.dart';
 import 'organizer.dart';
 
 const downloadPage = String.fromEnvironment('DESKTOP_URL');
+const _secondary = TextStyle(color: muted, height: 1.45);
+
 Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
   final url = Uri.tryParse(downloadPage);
   final available = url != null && url.scheme == 'https' && url.host.isNotEmpty;
@@ -54,7 +57,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'In ManaShelf, select a folder or connect qBittorrent. Review titles and select the books you want here.',
+              'On the PC, open ManaShelf from Mana Reader. Choose a folder or connect qBittorrent, then select your books in Files.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -62,7 +65,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Tap Receive here. In ManaShelf, choose Send and enter the address and one-time session code. You can also send from a PC browser.',
+              'Connect both devices to the same trusted Wi-Fi. Tap Receive here and keep the window open. In ManaShelf, choose Send and enter the address and code shown here.',
             ),
           ],
         ),
@@ -89,27 +92,35 @@ Widget input(
   String label, {
   bool secret = false,
   int lines = 1,
+  String? hint,
+  FormFieldValidator<String>? validate,
 }) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 7),
-  child: TextField(
+  child: TextFormField(
     controller: c,
+    validator: validate,
     obscureText: secret,
     autocorrect: false,
     enableSuggestions: false,
     maxLines: lines,
     decoration: InputDecoration(
       labelText: label,
+      hintText: hint,
+      errorMaxLines: 3,
       border: const OutlineInputBorder(),
     ),
   ),
 );
 
 Future<void> _configureCleanup(BuildContext context, Manager m) async {
-  var provider = m.ai?.provider ?? Provider.openai;
+  final current = m.ai;
+  var provider = current?.provider ?? Provider.openai;
   final key = TextEditingController(),
-      model = TextEditingController(text: m.ai?.model ?? provider.model),
+      model = TextEditingController(text: current?.model ?? provider.model),
       prompt = TextEditingController(text: m.prompt);
-  bool auto = false;
+  final form = GlobalKey<FormState>();
+  bool useApi = current != null;
+  bool auto = m.automatic;
   final result = await showDialog<bool>(
     context: context,
     builder: (c) => StatefulBuilder(
@@ -121,41 +132,95 @@ Future<void> _configureCleanup(BuildContext context, Manager m) async {
         content: SizedBox(
           width: 500,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                input(prompt, 'Instructions for title cleanup', lines: 4),
-                const Text(
-                  'The instructions are saved locally. Leave the key empty to use copy and paste only. Never put secrets in the instructions.',
-                ),
-                DropdownButton<Provider>(
-                  value: provider,
-                  isExpanded: true,
-                  items: [
-                    for (final item in Provider.values)
-                      DropdownMenuItem(value: item, child: Text(item.label)),
-                  ],
-                  onChanged: (v) => update(() {
-                    provider = v!;
-                    model.text = provider.model;
-                  }),
-                ),
-                input(model, 'API model'),
-                input(key, 'API key for this session only', secret: true),
-                const Text(
-                  'API usage may be billed separately. Saving replaces the current session settings.',
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Request suggestions on each scan'),
-                  subtitle: Text(
-                    'One request per scan using the prompt and up to $batchSize unreviewed filenames across all selected sources, including existing books. No pages or paths. Suggestions require approval. ${m.interval == 0 ? "Scheduled scans are off." : "Every ${m.interval} minutes while open."}',
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'In Files, select up to $batchSize books and choose Suggest titles. Copy the prompt into your chat app, then paste the reply back. You approve each change in Review.',
                   ),
-                  value: auto,
-                  onChanged: (v) => update(() => auto = v!),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  input(prompt, 'Title instructions', lines: 4),
+                  const Text(
+                    'Saved on this PC and shared with the filenames in each prompt. Keep private details out of these instructions.',
+                    style: _secondary,
+                  ),
+                  const Divider(height: 28),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Use a provider API'),
+                    subtitle: Text(
+                      useApi
+                          ? 'API charges may be separate from your chat subscription. Keys last until you disconnect or quit.'
+                          : current == null
+                          ? 'Optional. Copy and paste works without an API key.'
+                          : 'Saving will disconnect ${current.provider.label} and stop automatic requests.',
+                    ),
+                    value: useApi,
+                    onChanged: (v) => update(() {
+                      useApi = v;
+                      auto = false;
+                    }),
+                  ),
+                  if (useApi) ...[
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<Provider>(
+                      decoration: const InputDecoration(
+                        labelText: 'Provider',
+                        border: OutlineInputBorder(),
+                      ),
+                      initialValue: provider,
+                      isExpanded: true,
+                      items: [
+                        for (final item in Provider.values)
+                          DropdownMenuItem(
+                            value: item,
+                            child: Text(item.label),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v == null || v == provider) return;
+                        update(() {
+                          provider = v;
+                          model.text = provider.model;
+                          key.clear();
+                          auto = false;
+                        });
+                      },
+                    ),
+                    input(
+                      model,
+                      'API model',
+                      validate: (v) =>
+                          RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(v!.trim())
+                          ? null
+                          : 'Enter the model ID without spaces or slashes.',
+                    ),
+                    input(
+                      key,
+                      current?.provider == provider
+                          ? 'New API key (leave blank to keep current key)'
+                          : 'API key for this session',
+                      secret: true,
+                      validate: (v) =>
+                          v!.trim().isEmpty && current?.provider != provider
+                          ? 'Enter a key or turn off the API to use copy and paste.'
+                          : null,
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Request suggestions on each scan'),
+                      subtitle: Text(
+                        'Send up to $batchSize unreviewed filenames and your instructions to ${provider.label} per scan. This includes older books from all sources. Pages and folder paths stay private. ${m.interval == 0 ? "Scheduled scans are off." : "Scans run every ${m.interval} minutes while open."}',
+                      ),
+                      value: auto,
+                      onChanged: (v) => update(() => auto = v!),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -165,7 +230,9 @@ Future<void> _configureCleanup(BuildContext context, Manager m) async {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(c, true),
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(c, true);
+            },
             child: const Text('Save preferences'),
           ),
         ],
@@ -174,37 +241,40 @@ Future<void> _configureCleanup(BuildContext context, Manager m) async {
   );
   if (result != true || !context.mounted) return;
   m.prompt = prompt.text.trim().isEmpty ? defaultPrompt : prompt.text.trim();
-  m.ai?.close();
-  m.ai = key.text.trim().isEmpty
-      ? null
-      : Organizer(provider, model.text.trim(), key.text.trim());
+  current?.close();
+  m.ai = useApi
+      ? Organizer(
+          provider,
+          model.text.trim(),
+          key.text.trim().isEmpty ? current!.key : key.text.trim(),
+        )
+      : null;
   m.automatic = auto && m.ai != null;
   m.save();
-
-  if (auto && m.ai == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('No API key entered. Automatic requests are off.'),
-      ),
-    );
-  }
 }
 
 class DesktopManager extends StatefulWidget {
-  const DesktopManager(this.manager, this.shelf, {super.key});
+  const DesktopManager(
+    this.manager,
+    this.shelf, {
+    super.key,
+    this.startOnSources = false,
+  });
   final Manager manager;
   final Shelf shelf;
+  final bool startOnSources;
   @override
   State<DesktopManager> createState() => _DesktopState();
 }
 
 class _DesktopState extends State<DesktopManager> {
   Manager get m => widget.manager;
-  int tab = 0;
+  late int tab = widget.startOnSources ? 2 : 0;
   final selected = <String>{};
   final query = TextEditingController();
   String work = '';
   bool get locked => m.busy || work.isNotEmpty;
+  bool get aiFailed => m.status.startsWith('AI request failed');
   @override
   void dispose() {
     query.dispose();
@@ -221,16 +291,18 @@ class _DesktopState extends State<DesktopManager> {
 
   Future<void> addFolder() async {
     final folder = await FilePicker.platform.getDirectoryPath();
-    if (!mounted || folder == null || m.roots.contains(folder) || locked) {
+    if (!mounted || folder == null || locked) return;
+    if (m.roots.contains(folder)) {
+      note(
+        'Already watching this folder. Choose Scan now to check for new books.',
+      );
       return;
     }
     m.automatic = false;
     m.roots.add(folder);
     m.save();
     await m.scan();
-    if (mounted && m.status.isEmpty) {
-      setState(() => tab = 0);
-    }
+    if (mounted && (m.status.isEmpty || m.files.isNotEmpty)) switchTab(0);
   }
 
   Future<void> torrent() async {
@@ -238,27 +310,55 @@ class _DesktopState extends State<DesktopManager> {
         user = TextEditingController(),
         password = TextEditingController(),
         category = TextEditingController();
+    final form = GlobalKey<FormState>();
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Completed downloads'),
+        title: Text(
+          'Connect qBittorrent',
+          style: headline.copyWith(fontSize: 22),
+        ),
         content: SizedBox(
-          width: 420,
+          width: 440,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Connect to qBittorrent Web UI on this computer (127.0.0.1). Only complete, supported files are listed. Credentials last until disconnect or exit.',
-                ),
-                input(port, 'Local Web UI port'),
-                input(user, 'Username'),
-                input(password, 'Password', secret: true),
-                input(category, 'Category (optional)'),
-                const Text(
-                  'Prefer a folder? Choose Add folder and select a completed-downloads folder. Keep unfinished downloads outside it.',
-                ),
-              ],
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Find completed books in qBittorrent on this PC. ManaShelf reads the download list without changing your torrents.',
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Enable the Web UI in qBittorrent settings. Enter its port and sign-in details for this PC (127.0.0.1).',
+                    style: _secondary,
+                  ),
+                  const SizedBox(height: 8),
+                  input(
+                    port,
+                    'Local Web UI port',
+                    validate: (value) {
+                      final number = int.tryParse(value!.trim());
+                      return number == null || number < 1 || number > 65535
+                          ? 'Use a port from 1 to 65535.'
+                          : null;
+                    },
+                  ),
+                  input(user, 'Web UI username'),
+                  input(password, 'Web UI password', secret: true),
+                  input(
+                    category,
+                    'Category (optional)',
+                    hint: 'All categories',
+                  ),
+                  const Text(
+                    'Credentials last until you disconnect or quit. You can also watch a completed-downloads folder without signing in.',
+                    style: _secondary,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -268,29 +368,24 @@ class _DesktopState extends State<DesktopManager> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(c, true),
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(c, true);
+            },
             child: const Text('Connect'),
           ),
         ],
       ),
     );
     if (ok != true || !mounted || locked) return;
-    final number = int.tryParse(port.text);
-    if (number == null || number < 1 || number > 65535) {
-      note('Check the port number.');
-      return;
-    }
     m.automatic = false;
     m.downloads = CompletedDownloads(
-      number,
+      int.parse(port.text.trim()),
       user.text,
       password.text,
       category.text.trim(),
     );
     await m.scan();
-    if (mounted && m.downloads != null) {
-      setState(() => tab = 0);
-    }
+    if (mounted) switchTab(m.downloads == null ? 2 : 0);
   }
 
   Future<void> adjust(DesktopFile file) async {
@@ -357,22 +452,55 @@ class _DesktopState extends State<DesktopManager> {
       return;
     }
     final address = TextEditingController(), code = TextEditingController();
+    final form = GlobalKey<FormState>();
     final go = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Send ${books.length} to a reader'),
+        title: Text(
+          'Send ${books.length} ${books.length == 1 ? "book" : "books"} over Wi-Fi',
+          style: headline.copyWith(fontSize: 22),
+        ),
         content: SizedBox(
           width: 430,
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Open Wi-Fi transfer on the receiving tablet. Keep that window open. Transfers are unencrypted, so use trusted home Wi-Fi only.',
-                ),
-                input(address, 'Address, including http:// and port'),
-                input(code, '8-digit transfer code'),
-              ],
+            child: Form(
+              key: form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'On the receiving device, open Wi-Fi transfer in Mana Reader. Keep it open and enter the details shown there.',
+                  ),
+                  const SizedBox(height: 12),
+                  input(
+                    address,
+                    'Device address',
+                    hint: 'http://192.168.1.10:8080',
+                    validate: (v) {
+                      final uri = Uri.tryParse(v!.trim());
+                      return uri == null ||
+                              uri.scheme != 'http' ||
+                              !uri.hasPort ||
+                              uri.host.isEmpty
+                          ? 'Enter the full address including http:// and the port.'
+                          : null;
+                    },
+                  ),
+                  input(
+                    code,
+                    'Transfer code',
+                    hint: '8 digits',
+                    validate: (v) => RegExp(r'^\d{8}$').hasMatch(v!.trim())
+                        ? null
+                        : 'Enter the eight digits shown on your device.',
+                  ),
+                  const Text(
+                    'Use the same trusted Wi-Fi network. Transfers are unencrypted and limited to 1 GiB per book.',
+                    style: _secondary,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -382,7 +510,9 @@ class _DesktopState extends State<DesktopManager> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(c, true),
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(c, true);
+            },
             child: const Text('Send'),
           ),
         ],
@@ -453,85 +583,128 @@ class _DesktopState extends State<DesktopManager> {
   Future<void> assistant(List<DesktopFile> batch) async {
     final prompt = makePrompt(m.prompt, batch.map((f) => f.filename).toList());
     final reply = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool copied = false;
     final result = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Suggest cleaner titles'),
-        content: SizedBox(
-          width: 540,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Use a chat subscription by copying the prompt into ChatGPT, Claude, Grok or Gemini. Paste the JSON reply below. Check the filenames before sharing.',
+      builder: (c) => StatefulBuilder(
+        builder: (c, update) => AlertDialog(
+          title: Text(
+            'Suggest cleaner titles',
+            style: headline.copyWith(fontSize: 22),
+          ),
+          content: SizedBox(
+            width: 540,
+            child: SingleChildScrollView(
+              child: Form(
+                key: form,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Copy the prompt into ChatGPT, Claude, Grok or Gemini. Paste its full JSON reply below to review changes.',
+                    ),
+                    const SizedBox(height: 12),
+                    ExpansionTile(
+                      tilePadding: EdgeInsets.zero,
+                      title: const Text('Preview prompt'),
+                      subtitle: Text(
+                        '${batch.length} ${batch.length == 1 ? "filename" : "filenames"} and your instructions. No pages or folder paths.',
+                      ),
+                      children: [
+                        SelectableText(
+                          prompt,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: prompt));
+                        if (c.mounted) update(() => copied = true);
+                      },
+                      icon: Icon(copied ? Icons.check : Icons.copy),
+                      label: Text(copied ? 'Copied' : 'Copy prompt'),
+                    ),
+                    input(
+                      reply,
+                      'Paste JSON reply',
+                      lines: 4,
+                      validate: (v) {
+                        try {
+                          parseSuggestions(v!, batch.length);
+                          return null;
+                        } on FormatException {
+                          return 'Paste just the JSON array for these books, including the square brackets.';
+                        }
+                      },
+                    ),
+                    if (m.ai != null)
+                      Text(
+                        'You can also send this prompt directly to ${m.ai!.provider.label}. API charges may apply.',
+                        style: _secondary,
+                      ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                SelectableText(prompt, style: const TextStyle(fontSize: 13)),
-                TextButton.icon(
-                  onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: prompt)),
-                  icon: const Icon(Icons.copy),
-                  label: const Text('Copy prompt'),
-                ),
-                input(reply, 'Paste JSON reply', lines: 4),
-                if (m.ai != null)
-                  Text(
-                    'Send this prompt to ${m.ai!.provider.label} via API instead. Usage may cost money.',
-                  ),
-              ],
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            if (m.ai != null)
+              OutlinedButton(
+                onPressed: () => Navigator.pop(c, 'api'),
+                child: const Text('Send via API'),
+              ),
+            FilledButton(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(c, 'paste');
+              },
+              child: const Text('Review reply'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          if (m.ai != null)
-            OutlinedButton(
-              onPressed: () => Navigator.pop(c, 'api'),
-              child: const Text('Send via API'),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, 'paste'),
-            child: const Text('Review reply'),
-          ),
-        ],
       ),
     );
     if (result == null || !mounted) return;
     try {
       if (result == 'api') {
         setState(() => work = 'Requesting suggestions…');
+        if (aiFailed) m.status = '';
         await m.ask(batch);
+        if (!mounted || aiFailed) return;
       } else {
         m.applyReply(batch, reply.text);
       }
-      if (mounted) {
-        setState(() {
-          tab = 1;
-          query.clear();
-          selected.clear();
-        });
+      if (!mounted) return;
+      if (batch.any((file) => m.pending.containsKey(file.stamp))) {
+        switchTab(1);
+      } else {
+        note('No title changes suggested for these books.');
       }
-    } catch (_) {
-      note('Invalid reply. Paste just the JSON array for this selection.');
+    } on FileSystemException {
+      note('Could not save suggestions. Check folder access and try again.');
     } finally {
-      if (mounted) {
-        setState(() => work = '');
-      }
+      if (mounted) setState(() => work = '');
     }
   }
 
   Future<void> configure() async {
+    final previous = m.ai;
     await _configureCleanup(context, m);
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {
+        if (aiFailed && m.ai != previous) m.status = '';
+      });
+    }
   }
 
   static const _line = Color(0xffe7e1dd);
-  static const _secondary = TextStyle(color: Color(0xff655e6c), height: 1.45);
 
   Widget _section(IconData icon, String heading, String detail, Widget child) =>
       Container(
@@ -566,7 +739,7 @@ class _DesktopState extends State<DesktopManager> {
     final schedule = _section(
       Icons.schedule_rounded,
       'Scan schedule',
-      'Check for new books while Mana Reader is open.',
+      'Refresh Files while Mana Reader is open. You choose which books to import or send.',
       DropdownButtonFormField<int>(
         key: ValueKey(m.interval),
         initialValue: m.interval,
@@ -598,8 +771,8 @@ class _DesktopState extends State<DesktopManager> {
       Icons.auto_awesome_outlined,
       'Optional AI cleanup',
       m.ai == null
-          ? 'Copy prompts into a chat or use an API key for this session.'
-          : '${m.ai!.provider.label} · ${m.automatic ? "Automatic suggestions enabled" : "Manual requests only"}',
+          ? 'Select books in Files and choose Suggest titles. Use a chat app or connect a provider API.'
+          : '${m.ai!.provider.label} API · ${m.automatic ? "Suggestions on each scan" : "Manual requests only"}. Approve title changes in Review.',
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -617,6 +790,7 @@ class _DesktopState extends State<DesktopManager> {
                       m.ai?.close();
                       m.ai = null;
                       m.automatic = false;
+                      if (aiFailed) m.status = '';
                       setState(() {});
                     },
               child: const Text('Disconnect AI'),
@@ -631,7 +805,7 @@ class _DesktopState extends State<DesktopManager> {
         _section(
           Icons.folder_open_rounded,
           'Watch folders',
-          'Scan folders and subfolders without moving your books. For downloads, choose a folder with completed files only.',
+          'Scan a folder and all its subfolders, or list completed qBittorrent downloads. Scans leave the originals in place and show results in Files.',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -648,7 +822,7 @@ class _DesktopState extends State<DesktopManager> {
                     ),
                   ),
                   trailing: IconButton(
-                    tooltip: 'Stop watching',
+                    tooltip: 'Stop watching this folder. Books stay on disk.',
                     onPressed: locked
                         ? null
                         : () {
@@ -660,7 +834,18 @@ class _DesktopState extends State<DesktopManager> {
                     icon: const Icon(Icons.remove_circle_outline),
                   ),
                 ),
-              if (m.roots.isNotEmpty) const SizedBox(height: 12),
+              if (m.downloads case final source?)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.link_rounded, color: plum),
+                  title: Text(
+                    m.busy ? 'Checking qBittorrent…' : 'qBittorrent connected',
+                  ),
+                  subtitle: Text(
+                    'Local port ${source.port} · ${source.category.isEmpty ? "All categories" : source.category} · This session only',
+                  ),
+                ),
+              if (configured) const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
                 runSpacing: 10,
@@ -720,13 +905,14 @@ class _DesktopState extends State<DesktopManager> {
             );
           },
         ),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
-          child: Text(
-            'Changing folders or the schedule pauses automatic AI requests until you turn them back on.',
-            style: _secondary,
+        if (m.ai != null)
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
+            child: Text(
+              'Changing sources or the schedule pauses automatic requests. Turn them back on in Cleanup preferences.',
+              style: _secondary,
+            ),
           ),
-        ),
       ],
     );
   }
@@ -863,6 +1049,56 @@ class _DesktopState extends State<DesktopManager> {
     icon: const Icon(Icons.refresh_rounded),
   );
 
+  Widget statusBar() {
+    final message = work.isEmpty ? m.status : work;
+    if (locked) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(message, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+    }
+    final reconnect =
+        m.status.contains('qBittorrent is unavailable') && m.downloads == null;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xffffedd9),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline_rounded, color: Color(0xff85431a)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Tooltip(
+                message: message,
+                child: Text(
+                  message,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (aiFailed)
+              TextButton(onPressed: configure, child: const Text('AI setup'))
+            else if (reconnect)
+              TextButton(onPressed: torrent, child: const Text('Reconnect'))
+            else if (tab != 2)
+              TextButton(
+                onPressed: () => switchTab(2),
+                child: const Text('Sources'),
+              )
+            else if (configured)
+              TextButton(onPressed: m.scan, child: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget sidebar() => Container(
     width: 254,
     decoration: const BoxDecoration(
@@ -959,10 +1195,10 @@ class _DesktopState extends State<DesktopManager> {
             constraints: const BoxConstraints(maxWidth: 470),
             child: Text(
               review
-                  ? 'Select books in Files and choose Suggest titles. You can edit or approve each suggestion here.'
+                  ? 'In Files, select up to $batchSize books and choose Suggest titles. Edit, approve or dismiss each suggestion here.'
                   : configured
-                  ? 'Check your sources or add a folder that contains supported books.'
-                  : 'Choose a folder to organize books without moving them. Read on this PC or send a selection to your tablet.',
+                  ? 'Check your folders and completed downloads. Image ZIPs work just like CBZ comics.'
+                  : 'Find books in a folder and its subfolders without copying them. Choose what to read on this PC or send to a tablet.',
               textAlign: TextAlign.center,
               style: const TextStyle(height: 1.55, fontSize: 16),
             ),
@@ -1009,6 +1245,10 @@ class _DesktopState extends State<DesktopManager> {
 
   Widget _selectionBar(List<DesktopFile> batch, bool compact) {
     final suggest = !locked && batch.length <= batchSize;
+    const suggestionHint = 'Suggest titles for up to $batchSize books';
+    const importHint =
+        'Import here · Read in place or copy to Mana Reader on this PC';
+    const sendHint = 'Send to another device over Wi-Fi';
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(
@@ -1026,38 +1266,48 @@ class _DesktopState extends State<DesktopManager> {
           ),
           if (compact) ...[
             IconButton(
-              tooltip: 'Suggest titles · max $batchSize',
+              tooltip: suggestionHint,
               onPressed: suggest ? () => assistant(batch) : null,
               icon: const Icon(Icons.auto_awesome_outlined),
             ),
             IconButton(
-              tooltip: 'Import here',
+              tooltip: importHint,
               onPressed: locked ? null : () => deliver(batch, false),
               icon: const Icon(Icons.library_add_outlined),
             ),
             IconButton.filled(
-              tooltip: 'Send',
+              tooltip: sendHint,
               onPressed: locked ? null : () => deliver(batch, true),
               icon: const Icon(Icons.send_outlined),
             ),
           ] else ...[
-            TextButton.icon(
-              onPressed: suggest ? () => assistant(batch) : null,
-              icon: const Icon(Icons.auto_awesome_outlined),
-              label: const Text('Suggest titles · max $batchSize'),
+            Tooltip(
+              message: suggestionHint,
+              child: TextButton.icon(
+                onPressed: suggest ? () => assistant(batch) : null,
+                icon: const Icon(Icons.auto_awesome_outlined),
+                label: const Text('Suggest titles'),
+              ),
             ),
             const SizedBox(width: 8),
-            OutlinedButton(
-              style: actionStyle,
-              onPressed: locked ? null : () => deliver(batch, false),
-              child: const Text('Import here'),
+            Tooltip(
+              message: importHint,
+              child: OutlinedButton.icon(
+                style: actionStyle,
+                onPressed: locked ? null : () => deliver(batch, false),
+                icon: const Icon(Icons.library_add_outlined),
+                label: const Text('Import here'),
+              ),
             ),
             const SizedBox(width: 8),
-            FilledButton.icon(
-              style: actionStyle,
-              onPressed: locked ? null : () => deliver(batch, true),
-              icon: const Icon(Icons.send_outlined),
-              label: const Text('Send'),
+            Tooltip(
+              message: sendHint,
+              child: FilledButton.icon(
+                style: actionStyle,
+                onPressed: locked ? null : () => deliver(batch, true),
+                icon: const Icon(Icons.send_outlined),
+                label: const Text('Send'),
+              ),
             ),
           ],
         ],
@@ -1144,7 +1394,7 @@ class _DesktopState extends State<DesktopManager> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      f.filename.split('.').last.toUpperCase(),
+                      formatLabel(f.filename),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -1219,6 +1469,19 @@ class _DesktopState extends State<DesktopManager> {
                   ),
               ],
             ),
+            if (space.maxHeight >= 440 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 18)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  tab == 1
+                      ? 'Approvals apply to future imports and transfers. Original filenames stay the same.'
+                      : batch.length > batchSize
+                      ? 'To suggest titles, select up to $batchSize books at a time.'
+                      : 'Select books to import into Mana Reader on this PC or send over Wi-Fi.',
+                  style: _secondary,
+                ),
+              ),
             const SizedBox(height: 12),
           ],
           TextField(
@@ -1300,6 +1563,7 @@ class _DesktopState extends State<DesktopManager> {
               final label = m.label(f);
               return [
                 f.filename,
+                formatLabel(f.filename),
                 label.series,
                 label.issue,
                 if (proposal != null) ...[proposal.series, proposal.issue],
@@ -1326,11 +1590,7 @@ class _DesktopState extends State<DesktopManager> {
               children: [
                 if (!wide) ...[navigation(false), const SizedBox(height: 12)],
                 if (locked) const LinearProgressIndicator(),
-                if (work.isNotEmpty || m.status.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(work.isEmpty ? m.status : work, maxLines: 3),
-                  ),
+                if (work.isNotEmpty || m.status.isNotEmpty) statusBar(),
                 if (tab == 2)
                   Expanded(child: sources())
                 else if ((tab == 0 && m.files.isEmpty) ||

@@ -5,7 +5,7 @@ import 'brand.dart';
 import 'catalog.dart';
 import 'folder_import.dart';
 
-enum AddSource { folder, files, images }
+enum AddSource { folder, files, images, remote }
 
 Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
   context: context,
@@ -24,13 +24,19 @@ Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
           AddSource.files,
           Icons.library_add_outlined,
           'Choose files',
-          'Pick individual books or a set of image pages.',
+          'Pick books or a set of image pages.',
         ),
         (
           AddSource.images,
           Icons.photo_library_outlined,
           'Import image folder',
           'Turn loose images in one folder into a single comic.',
+        ),
+        (
+          AddSource.remote,
+          Icons.cloud_download_outlined,
+          'Wi-Fi or server',
+          'Receive books or browse a remote library.',
         ),
       ])
         SizedBox(
@@ -49,6 +55,14 @@ Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
             onTap: () => Navigator.pop(c, choice),
           ),
         ),
+      const Divider(indent: 24, endIndent: 24),
+      const Padding(
+        padding: EdgeInsets.fromLTRB(24, 8, 24, 8),
+        child: Text(
+          'ZIP and CBZ comics open directly, including images in subfolders.',
+          style: TextStyle(color: muted),
+        ),
+      ),
       Align(
         alignment: Alignment.centerRight,
         child: Padding(

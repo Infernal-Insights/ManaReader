@@ -17,7 +17,7 @@ ManaShelf is built into Mana Reader for Windows. Use it to organize books and se
 
 ### New downloads
 
-Open **Sources & schedule**. Add a completed-download folder with unfinished downloads kept elsewhere, or choose **Connect qBittorrent**. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
+Open **Sources & schedule** in ManaShelf, or choose **Connections → ManaShelf** from the Windows library. Add a completed-download folder with unfinished downloads kept elsewhere, or choose **Connect qBittorrent**. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
 
 Scans can run manually, every 15 minutes, hourly, every six hours or daily while the app stays open. The refresh button scans immediately. AI requests are off by default. Changing the interval or adding a source pauses automatic AI requests.
 
@@ -25,7 +25,7 @@ Scans can run manually, every 15 minutes, hourly, every six hours or daily while
 
 Select up to 12 files and choose **Suggest titles**. Read the prompt, copy it into your preferred chat app and paste the JSON reply into ManaShelf. Open **Review** to approve, edit or dismiss each suggestion. To customize the prompt, open **AI cleanup** in the ManaShelf sidebar or **AI** in its compact header.
 
-For automatic suggestions, enter an API key and a model available to your provider account. This can incur separate charges. Enabling requests on each scan sends one batch of up to 12 unreviewed filenames, including older items, and your instructions to the chosen provider. Filenames can disclose sensitive information. Check all selected sources and exclude private folders before enabling it. The app does not send book pages, file contents or folder paths to AI. Requests do not change the originals. Only approved suggestions affect future transfers.
+For automatic suggestions, turn on **Use a provider API** and enter an API key and a model available to your provider account. This can incur separate charges. Enabling requests on each scan sends one batch of up to 12 unreviewed filenames, including older items, and your instructions to the chosen provider. Filenames can disclose sensitive information. Check all selected sources and exclude private folders before enabling it. The app does not send book pages, file contents or folder paths to AI. Requests do not change the originals. Only approved suggestions affect future transfers.
 
 Keys and qBittorrent credentials stay in memory until disconnected or the app exits. Folder paths, schedule, custom prompt, review history and approved names are stored in local app storage. Never put passwords or keys in the prompt.
 
@@ -53,20 +53,26 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## Import behavior
 
-In CBZ and ZIP files, ComicInfo.xml Series and Number take precedence over filename guesses. For example, [Team] Moon_River_v02_c003.5 (Digital).cbz becomes Moon River, Vol. 2 · Ch. 3.5. Filenames containing meaningful bracketed text or numbers can need corrections. Covers default to the first page. Image formats include JPG, PNG, WebP, BMP and GIF. Each archive page must be at most 64 MiB uncompressed. Use unencrypted, single-volume files.
+### ZIP and CBZ comics
+
+Open an image ZIP directly. Keep its original name and extension. Mana Reader and ManaShelf show the CBZ badge for both formats. Searching for `cbz` finds both, and searching for `.zip` finds ZIP filenames. The reader sorts pages and nested folders in natural order and skips hidden thumbnails. Put images directly in the archive or in its subfolders. ZIP bundles containing only other books need to be unpacked first.
+
+In CBZ and ZIP files, ComicInfo.xml Series and Number take precedence over filename guesses. For linked files, this happens as the cover loads. Manually edited or approved labels take priority. For example, [Team] Moon_River_v02_c003.5 (Digital).cbz becomes Moon River, Vol. 2 · Ch. 3.5. Filenames containing meaningful bracketed text or numbers can need corrections. Covers default to the first page. Image formats include JPG, PNG, WebP, BMP and GIF. Each archive page must be at most 64 MiB uncompressed. Use unencrypted, single-volume files.
 
 The EPUB reader follows the spine and displays text and supported inline images in sequence. It uses simplified formatting and does not reproduce complex layouts, scripts, video or publisher fonts. Scroll vertically on text pages. Text is split into reading sections, so page numbers may differ from other apps. Use UTF-8 TXT files up to 16 MiB. EPUB markup is limited to 32 MiB.
 
 ## Connections
 
-Open **Connections** from the cloud icon or the **More tools** menu. Connections are optional. Remote books are copied into your library when you tap the download icon. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
+Open **Connections** from the toolbar, **More tools** or **Add books → Wi-Fi or server**. Choose **Wi-Fi transfer** for a computer on your network. In a narrow window, switch between **Servers** and **Catalogs**. Servers let you browse your own files. Tap **Import** to save a book on this device. Catalogs let you look up titles and view reading lists. They do not download books.
 
-- **Komga** accepts an HTTPS server base address, including any base path. Use a username and password, or leave the username blank and enter an API key. The server account needs book download permission.
+Use **Disconnect** or go back to end the server session. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
+
+- **Komga** accepts an HTTPS server base address, including any base path. Choose **Account** for a username and password or **API key** for a Komga key. The server account needs book download permission.
 - **WebDAV** accepts an HTTPS collection URL and Basic authentication. Select a folder to browse it. The server must support PROPFIND.
 - **SMB** accepts an address such as `smb://computer/share/Comics` and a username or `DOMAIN\user`. Use a trusted network. Signing is requested, transport encryption is not required.
 - **SFTP** accepts `sftp://server:22/books` and a username and password. Compare the displayed SHA-256 host key fingerprint with a known value before connecting.
 - **AniList** searches public manga titles and can display a reading list by username. **MangaDex** searches safe-rated title metadata. Selecting a search result from Connections opens its official page.
-- **MyAnimeList** can open a local manga list export in XML or XML.GZ. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. There is no built-in OAuth sign-in or automatic status update.
+- **MyAnimeList** opens on **Local export** for XML or XML.GZ manga lists. Choose **Find a title** or **Reading list** for online access. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. There is no built-in OAuth sign-in or automatic status update.
 
 To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
 

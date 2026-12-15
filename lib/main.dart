@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
@@ -74,14 +75,17 @@ class _LibraryState extends State<Library> {
     manager = Platform.isWindows ? Manager(shelf.root) : null;
   }
 
-  Future<void> openManager() async {
+  Future<void> openManager({bool startOnSources = false}) async {
     if (manager == null) {
       await companionGuide(context, wifi);
       return;
     }
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => DesktopManager(manager!, shelf)),
+      MaterialPageRoute(
+        builder: (_) =>
+            DesktopManager(manager!, shelf, startOnSources: startOnSources),
+      ),
     );
     if (mounted) {
       setState(reset);
@@ -91,13 +95,24 @@ class _LibraryState extends State<Library> {
   Future<void> connections([Book? book]) async {
     final hit = await Navigator.push<MatchEntry>(
       context,
-      MaterialPageRoute(builder: (_) => Connections(shelf, book: book)),
+      MaterialPageRoute(
+        builder: (_) => Connections(
+          shelf,
+          book: book,
+          onReceive: wifi,
+          onSources: () => openManager(startOnSources: true),
+        ),
+      ),
     );
     if (!mounted) {
       return;
     }
     if (book != null && hit != null) {
-      book.data.addAll({'series': hit.name, 'catalogLink': hit.link});
+      book.data.addAll({
+        'series': hit.name,
+        'catalogLink': hit.link,
+        'customLabels': true,
+      });
       book.save();
       snack('Linked ${hit.name}');
     }
@@ -199,6 +214,7 @@ class _LibraryState extends State<Library> {
       return;
     }
     for (final b in selected) {
+      b.data['customLabels'] = true;
       b.data['series'] = name;
       b.save();
     }
@@ -212,6 +228,7 @@ class _LibraryState extends State<Library> {
 
   @override
   void dispose() {
+    _refreshLabels?.cancel();
     manager?.dispose();
     search.dispose();
     super.dispose();
@@ -236,6 +253,8 @@ class _LibraryState extends State<Library> {
         await imageFolder();
       case AddSource.files:
         await pickFiles();
+      case AddSource.remote:
+        await connections();
       case null:
         return;
     }
@@ -396,6 +415,15 @@ class _LibraryState extends State<Library> {
           return;
         }
         await b.openLink();
+      } on FormatException catch (e) {
+        if (mounted) {
+          snack(
+            e.message == 'No image pages found'
+                ? 'No pages found. A ZIP or CBZ comic needs images inside the archive.'
+                : 'Could not open this book. ${e.message}',
+          );
+        }
+        return;
       } catch (_) {
         if (mounted) {
           snack('Could not open this book. Check the file and its location.');
@@ -421,6 +449,7 @@ class _LibraryState extends State<Library> {
   }
 
   Future<void> edit(Book b, {bool finished = false}) async {
+    final originalName = b.series, originalIssue = b.issue;
     var name = b.series,
         issue = b.issue,
         stars = b.stars,
@@ -603,14 +632,21 @@ class _LibraryState extends State<Library> {
       await remove(b);
     }
     if (action == 'save') {
-      b.data.addAll({'issue': issue, 'stars': stars, 'done': done, 'rtl': rtl});
+      if (originalIssue != issue) {
+        b.data['customLabels'] = true;
+        b.data['issue'] = issue;
+      }
+      b.data.addAll({'stars': stars, 'done': done, 'rtl': rtl});
       for (final x in all ? related : [b]) {
-        x.data['series'] = name;
+        if (name != originalName || all) {
+          x.data['customLabels'] = true;
+          x.data['series'] = name;
+        }
         x.save();
       }
       setState(() {
         if (series != null) {
-          series = keyFor(name);
+          series = keyFor(b.series);
         }
       });
     }
@@ -623,10 +659,35 @@ class _LibraryState extends State<Library> {
     selecting = false;
   }
 
+  Timer? _refreshLabels;
+  final _loading = <Book, Future<void>>{};
+
+  // Cover decoding can discover better titles. Batch the resulting changes
+  // so large libraries aren't sorted once for each cover in the viewport.
+  Future<void> _loadCover(Book b) async {
+    final before = b.title;
+    try {
+      await b.prepare();
+      if (!mounted || before == b.title) return;
+      _refreshLabels?.cancel();
+      _refreshLabels = Timer(const Duration(milliseconds: 250), () {
+        if (!mounted) return;
+        setState(() {
+          if (series != null &&
+              !shelf.books.any((book) => keyFor(book.series) == series)) {
+            series = null;
+          }
+        });
+      });
+    } finally {
+      _loading.remove(b);
+    }
+  }
+
   Widget cover(Book b) {
     if (b.linked && !b.indexed) {
       return FutureBuilder<void>(
-        future: b.prepare(),
+        future: _loading.putIfAbsent(b, () => _loadCover(b)),
         builder: (_, snapshot) {
           if (snapshot.connectionState == ConnectionState.done &&
               !snapshot.hasError) {
@@ -774,7 +835,7 @@ class _LibraryState extends State<Library> {
                 for (final format in [
                   'PDF',
                   'EPUB',
-                  'CBZ',
+                  'CBZ / ZIP',
                   'CBR',
                   'CB7',
                   'CBT',
@@ -845,7 +906,7 @@ class _LibraryState extends State<Library> {
     }
     final shelfLabel = manager == null ? 'Get the Windows app' : 'ManaShelf';
     final labels =
-        MediaQuery.sizeOf(context).width > 980 &&
+        MediaQuery.sizeOf(context).width >= (hasBooks ? 980 : 700) &&
         MediaQuery.textScalerOf(context).scale(14) <= 17;
     return Row(
       children: [
@@ -898,7 +959,7 @@ class _LibraryState extends State<Library> {
                 onPressed: openManager,
                 icon: const BrandMark('manashelf', 26),
               ),
-          if (labels && !hasBooks) ...[
+          if (labels) ...[
             Tooltip(
               message: 'Add book folder',
               child: TextButton.icon(
@@ -1284,7 +1345,9 @@ class _LibraryState extends State<Library> {
                               vertical: 4,
                             ),
                             child: Text(
-                              stack ? '${group.length} books' : b.format,
+                              stack
+                                  ? '${group.length} books'
+                                  : formatLabel(b.name),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
@@ -1423,9 +1486,9 @@ class _LibraryState extends State<Library> {
               (filter == 'All' || filter == b.status) &&
               (series == null || keyFor(b.series) == series) &&
               (query.isEmpty ||
-                  '${b.title} ${b.name} ${b.format}'.toLowerCase().contains(
-                    query,
-                  )),
+                  '${b.title} ${b.name} ${formatLabel(b.name)}'
+                      .toLowerCase()
+                      .contains(query)),
         )
         .sorted(
           series == null ? compare : (a, b) => compareNatural(a.issue, b.issue),

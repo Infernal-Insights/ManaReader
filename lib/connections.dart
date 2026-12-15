@@ -10,6 +10,16 @@ import 'remote.dart';
 
 extension ServerName on Server {
   String get label => ['Komga', 'WebDAV', 'SMB', 'SFTP'][index];
+  String get instructions => switch (this) {
+    Server.komga =>
+      'Use the HTTPS address of your Komga library, including any base path. Your account needs permission to download books.',
+    Server.webdav =>
+      'Copy the HTTPS folder address from your provider’s WebDAV settings. Use the account or app password for that folder.',
+    Server.smb =>
+      'Enter the computer name and shared folder on your trusted network. Use a Windows account with read access to the share.',
+    Server.sftp =>
+      'Use the host and folder path from your server administrator. You’ll verify the host key before sending your password.',
+  };
   String get example => [
     'https://books.example.com',
     'https://server.example.com/dav/',
@@ -27,42 +37,55 @@ const _secondary = TextStyle(
 );
 
 class Connections extends StatelessWidget {
-  const Connections(this.shelf, {super.key, this.book});
+  const Connections(
+    this.shelf, {
+    super.key,
+    this.book,
+    required this.onReceive,
+    required this.onSources,
+  });
+  final VoidCallback onReceive, onSources;
   final Shelf shelf;
   final Book? book;
 
-  Widget _libraries(BuildContext context) =>
-      _section('Remote libraries', 'Import books to read offline.', [
-        for (final server in Server.values)
-          _entry(
-            server.label,
-            switch (server) {
-              Server.komga => (
-                Icons.library_books_outlined,
-                'Browse a comic server',
-              ),
-              Server.webdav => (Icons.cloud_outlined, 'Open a web folder'),
-              Server.smb => (
-                Icons.folder_shared_outlined,
-                'Browse a shared network drive',
-              ),
-              Server.sftp => (
-                Icons.folder_special_outlined,
-                'Open a folder over SSH',
-              ),
-            },
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => Browse(server, shelf)),
+  Widget _libraries(BuildContext context) => _section(
+    'Import from a server',
+    'Choose books to copy here for offline reading.',
+    [
+      for (final server in Server.values)
+        _entry(
+          server.label,
+          switch (server) {
+            Server.komga => (
+              Icons.library_books_outlined,
+              'Browse a personal comic server',
             ),
-            remote: true,
+            Server.webdav => (
+              Icons.cloud_outlined,
+              'A web folder on your cloud server',
+            ),
+            Server.smb => (
+              Icons.folder_shared_outlined,
+              'A shared Windows folder or network drive',
+            ),
+            Server.sftp => (
+              Icons.folder_special_outlined,
+              'Files on a server with SSH access',
+            ),
+          },
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Browse(server, shelf)),
           ),
-      ]);
+          remote: true,
+        ),
+    ],
+  );
 
   Widget _catalogs(BuildContext context) => _section(
-    'Manga catalogs',
+    book == null ? 'Explore manga catalogs' : 'Choose a catalog',
     book == null
-        ? 'Find a title or browse a reading list.'
+        ? 'Browse titles and lists. No books are downloaded.'
         : 'Search for “${book!.series}” and confirm a match. Your title stays on this device until you search.',
     [
       for (final service in Catalog.values)
@@ -71,13 +94,16 @@ class Connections extends StatelessWidget {
           switch (service) {
             Catalog.aniList => (
               Icons.bookmarks_outlined,
-              'Title search and reading lists',
+              'Search by title or view a list by username',
             ),
             Catalog.mal => (
               Icons.list_alt_rounded,
-              'Title search, reading lists and local exports',
+              'Open a list export or look up titles online',
             ),
-            Catalog.dex => (Icons.manage_search_rounded, 'Title search'),
+            Catalog.dex => (
+              Icons.manage_search_rounded,
+              'Search titles and check publication status',
+            ),
           },
           () async {
             final match = await Navigator.push<MatchEntry>(
@@ -91,7 +117,7 @@ class Connections extends StatelessWidget {
         ),
     ],
     footer: book == null
-        ? 'To link a book, open Book details and choose Match a title.'
+        ? 'To link a book, open its menu in your library and choose Match a title.'
         : null,
   );
 
@@ -140,17 +166,20 @@ class Connections extends StatelessWidget {
     (IconData, String) detail,
     VoidCallback open, {
     bool remote = false,
+    Widget? leading,
   }) => ListTile(
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-    leading: Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: remote ? const Color(0xffe2f4ef) : peach,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(detail.$1, color: remote ? _teal : plum, size: 22),
-    ),
+    leading:
+        leading ??
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: remote ? const Color(0xffe2f4ef) : peach,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(detail.$1, color: remote ? _teal : plum, size: 22),
+        ),
     title: Text(
       label,
       style: const TextStyle(fontWeight: FontWeight.w600, color: ink),
@@ -160,6 +189,50 @@ class Connections extends StatelessWidget {
     onTap: open,
   );
 
+  Widget _devices(BuildContext context, bool wide) {
+    final wifi = _entry('Wi-Fi transfer', (
+      Icons.wifi_rounded,
+      'Receive books on this device',
+    ), onReceive);
+    final desktop = _entry(
+      Platform.isWindows ? 'ManaShelf' : 'Get Mana Reader for Windows',
+      (
+        Icons.computer,
+        Platform.isWindows
+            ? 'Watch folders and connect qBittorrent'
+            : 'Organize books on your PC and send them here',
+      ),
+      () {
+        Navigator.pop(context);
+        onSources();
+      },
+      leading: const BrandMark('manashelf', 40),
+    );
+    return Material(
+      color: const Color(0xfff1ebfd),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: wide
+          ? Row(
+              children: [
+                Expanded(child: wifi),
+                const SizedBox(
+                  height: 40,
+                  child: VerticalDivider(color: Color(0xffd3c6ef)),
+                ),
+                Expanded(child: desktop),
+              ],
+            )
+          : Column(
+              children: [
+                wifi,
+                const Divider(height: 1, indent: 72, color: Color(0xffd3c6ef)),
+                desktop,
+              ],
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(book == null ? 'Connections' : 'Match a title')),
@@ -168,7 +241,7 @@ class Connections extends StatelessWidget {
         builder: (context, box) {
           final wide =
               book == null &&
-              box.maxWidth >= 860 &&
+              box.maxWidth >= 800 &&
               MediaQuery.textScalerOf(context).scale(14) <= 18;
           return Center(
             child: ConstrainedBox(
@@ -176,6 +249,10 @@ class Connections extends StatelessWidget {
               child: ListView(
                 padding: EdgeInsets.all(wide ? 28 : 18),
                 children: [
+                  if (book == null) ...[
+                    _devices(context, wide),
+                    const SizedBox(height: 24),
+                  ],
                   if (wide)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,13 +262,13 @@ class Connections extends StatelessWidget {
                         Expanded(child: _catalogs(context)),
                       ],
                     )
-                  else ...[
-                    if (book == null) ...[
-                      _libraries(context),
-                      const SizedBox(height: 28),
-                    ],
-                    _catalogs(context),
-                  ],
+                  else if (book != null)
+                    _catalogs(context)
+                  else
+                    _NarrowGroups(
+                      servers: _libraries(context),
+                      catalogs: _catalogs(context),
+                    ),
                   const SizedBox(height: 20),
                   const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,7 +277,7 @@ class Connections extends StatelessWidget {
                       SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Credentials stay in memory for this session. Remote files and reading lists are read-only.',
+                          'Passwords and tokens stay in memory for this session. Your remote files and lists are read-only.',
                           style: _secondary,
                         ),
                       ),
@@ -216,15 +293,75 @@ class Connections extends StatelessWidget {
   );
 }
 
+class _NarrowGroups extends StatefulWidget {
+  const _NarrowGroups({required this.servers, required this.catalogs});
+  final Widget servers, catalogs;
+  @override
+  State<_NarrowGroups> createState() => _NarrowGroupsState();
+}
+
+class _NarrowGroupsState extends State<_NarrowGroups> {
+  bool catalogs = false;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(value: false, label: Text('Servers')),
+          ButtonSegment(value: true, label: Text('Catalogs')),
+        ],
+        selected: {catalogs},
+        onSelectionChanged: (v) => setState(() => catalogs = v.first),
+      ),
+      const SizedBox(height: 20),
+      catalogs ? widget.catalogs : widget.servers,
+    ],
+  );
+}
+
+Widget _choices<T>(
+  Map<T, String> options,
+  T current,
+  ValueChanged<T>? choose,
+) => Wrap(
+  spacing: 8,
+  runSpacing: 4,
+  children: [
+    for (final option in options.entries)
+      ChoiceChip(
+        label: Text(option.value),
+        showCheckmark: false,
+        selectedColor: peach,
+        selected: current == option.key,
+        onSelected: choose == null
+            ? null
+            : (yes) {
+                if (yes) choose(option.key);
+              },
+      ),
+  ],
+);
+
 Widget field(
   TextEditingController controller,
   String label, {
   String? hint,
   bool secret = false,
+  bool enabled = true,
+  VoidCallback? submit,
+  VoidCallback? edited,
 }) => Padding(
   padding: const EdgeInsets.only(bottom: 16),
   child: TextField(
     controller: controller,
+    enabled: enabled,
+    onChanged: edited == null ? null : (_) => edited(),
+    textInputAction: submit == null
+        ? TextInputAction.next
+        : TextInputAction.done,
+    onSubmitted: submit == null ? null : (_) => submit(),
     autocorrect: false,
     enableSuggestions: false,
     obscureText: secret,
@@ -250,6 +387,8 @@ class SearchCatalog extends StatefulWidget {
   State<SearchCatalog> createState() => _SearchState();
 }
 
+enum _Mode { title, list, export }
+
 class _SearchState extends State<SearchCatalog> {
   final client = http.Client();
   late final title = TextEditingController(text: widget.book?.series);
@@ -259,31 +398,22 @@ class _SearchState extends State<SearchCatalog> {
   List<MatchEntry> hits = [];
   List<MatchEntry>? offline;
   Future<void> openList() async {
-    final result = await FilePicker.platform.pickFiles();
-    if (result == null || !mounted) {
-      return;
-    }
-    setState(() {
-      busy = true;
-      message = '';
-      hits = [];
-      page = 1;
-    });
+    setState(() => busy = true);
     try {
+      final result = await FilePicker.platform.pickFiles();
+      if (result == null || !mounted) return;
       final entries = await readMalExport(File(result.files.single.path!));
       if (!mounted) {
         return;
       }
-      setState(() {
-        offline = entries;
-        hits = entries.take(20).toList();
-      });
+      offline = entries;
+      await search(1);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => message =
-              'Choose a MyAnimeList manga XML or XML.GZ export under 32 MiB.',
-        );
+        setState(() {
+          message =
+              'Choose a MyAnimeList manga XML or XML.GZ export under 32 MiB.';
+        });
       }
     } finally {
       if (mounted) {
@@ -292,7 +422,49 @@ class _SearchState extends State<SearchCatalog> {
     }
   }
 
-  bool list = false, busy = false;
+  late _Mode mode = widget.service == Catalog.mal ? _Mode.export : _Mode.title;
+  bool get list => mode == _Mode.list;
+  bool busy = false;
+  bool useToken = false;
+  void resetResults() {
+    hits = [];
+    page = 1;
+    message = '';
+  }
+
+  void changeMode(_Mode value) => setState(() {
+    mode = value;
+    token.clear();
+    useToken = false;
+    keyField.clear();
+    offline = null;
+    resetResults();
+  });
+  void changeAuth(bool value) => setState(() {
+    useToken = value;
+    token.clear();
+    keyField.clear();
+    resetResults();
+  });
+  Widget input(
+    TextEditingController controller,
+    String label, {
+    bool secret = false,
+    String? hint,
+  }) => field(
+    controller,
+    label,
+    secret: secret,
+    hint: hint,
+    enabled: !busy,
+    submit: () => search(1),
+    edited: () {
+      if (hits.isNotEmpty || page > 1 || message.isNotEmpty) {
+        setState(resetResults);
+      }
+    },
+  );
+
   int page = 1;
   String message = '';
   @override
@@ -305,6 +477,7 @@ class _SearchState extends State<SearchCatalog> {
   }
 
   Future<void> search(int next) async {
+    if (busy && offline == null) return;
     if (offline != null) {
       final filter = title.text.toLowerCase().trim();
       setState(() {
@@ -314,7 +487,9 @@ class _SearchState extends State<SearchCatalog> {
             .skip((page - 1) * 20)
             .take(20)
             .toList();
-        message = hits.isEmpty ? 'No more matching entries.' : '';
+        message = hits.isEmpty
+            ? 'No matches in this list. Clear the title to see all entries.'
+            : '';
       });
       return;
     }
@@ -324,9 +499,20 @@ class _SearchState extends State<SearchCatalog> {
       return;
     }
     if (list && q.isNotEmpty && !RegExp(r'^[\w-]+$').hasMatch(q)) {
-      setState(() => message = 'Use a username, not a profile address.');
+      setState(() => message = 'Enter just the username.');
       return;
     }
+    if (useToken && token.text.trim().isEmpty) {
+      setState(
+        () => message = 'Enter an access token or change the sign-in method.',
+      );
+      return;
+    }
+    if (list && q.isEmpty && !useToken) {
+      setState(() => message = 'Enter a username to view a public list.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
     setState(() {
       busy = true;
       message = '';
@@ -337,8 +523,8 @@ class _SearchState extends State<SearchCatalog> {
         client,
         widget.service,
         q,
-        clientId: keyField.text.trim(),
-        token: token.text.trim(),
+        clientId: useToken ? '' : keyField.text.trim(),
+        token: useToken ? token.text.trim() : '',
         list: list,
         page: next,
       );
@@ -409,90 +595,136 @@ class _SearchState extends State<SearchCatalog> {
             child: ListView(
               padding: const EdgeInsets.all(18),
               children: [
-                if (service == Catalog.mal)
+                if (service != Catalog.dex) ...[
+                  _choices(
+                    {
+                      if (service == Catalog.mal) _Mode.export: 'Local export',
+                      _Mode.title: 'Find a title',
+                      _Mode.list: 'Reading list',
+                    },
+                    mode,
+                    busy ? null : changeMode,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (mode == _Mode.export) ...[
+                  Text(
+                    'Open a MyAnimeList export',
+                    style: headline.copyWith(fontSize: 23),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Choose your manga list as an XML or XML.GZ file. It stays on this device and needs no sign-in.',
+                    style: _secondary,
+                  ),
+                  const SizedBox(height: 16),
                   OutlinedButton.icon(
-                    onPressed: busy
-                        ? null
-                        : offline == null
-                        ? openList
-                        : () => setState(() {
-                            offline = null;
-                            hits = [];
-                            page = 1;
-                            message = '';
-                          }),
-                    icon: const Icon(Icons.list_alt),
+                    onPressed: busy ? null : openList,
+                    icon: const Icon(Icons.folder_open_outlined),
                     label: Text(
                       offline == null
-                          ? 'Open local manga list (.xml or .xml.gz)'
-                          : 'Close local list · ${offline!.length} titles',
+                          ? 'Choose list file'
+                          : 'Change file · ${offline!.length} titles',
                     ),
                   ),
-                if (service == Catalog.mal && offline != null)
-                  const SizedBox(height: 16),
-                if (offline == null && service != Catalog.dex) ...[
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Browse a reading list'),
-                    value: list,
-                    onChanged: busy
-                        ? null
-                        : (v) => setState(() {
-                            list = v;
-                            hits = [];
-                            page = 1;
-                            message = '';
-                          }),
+                  if (offline != null) ...[
+                    const SizedBox(height: 20),
+                    input(title, 'Filter by title'),
+                  ],
+                ] else ...[
+                  Text(
+                    list ? 'View a reading list' : 'Search the catalog',
+                    style: headline.copyWith(fontSize: 23),
                   ),
-                  const SizedBox(height: 12),
-                  if (service == Catalog.mal)
-                    field(
-                      keyField,
-                      'MyAnimeList API client ID',
-                      hint: 'Required without a token',
+                  const SizedBox(height: 8),
+                  Text(
+                    list
+                        ? 'View progress without changing the list. Use a username for a public list or a token for your account.'
+                        : widget.book == null
+                        ? 'Select a result to open its page in your browser.'
+                        : 'Choose a result to review the series name before linking this book.',
+                    style: _secondary,
+                  ),
+                  const SizedBox(height: 18),
+                  if (list)
+                    input(
+                      user,
+                      useToken ? 'Username (optional)' : 'Username',
+                      hint: useToken ? 'Leave blank for your account' : null,
+                    )
+                  else
+                    input(title, 'Manga title'),
+                  if (service == Catalog.mal || list) ...[
+                    if (service == Catalog.mal)
+                      const Text(
+                        'Online access requires a MyAnimeList client ID or OAuth token. Use Local export to skip this step.',
+                        style: _secondary,
+                      ),
+                    _choices(
+                      {
+                        false: service == Catalog.mal
+                            ? 'Client ID'
+                            : 'Public list',
+                        true: 'Access token',
+                      },
+                      useToken,
+                      busy ? null : changeAuth,
                     ),
-                  if (list || service == Catalog.mal)
-                    field(token, 'Optional OAuth access token', secret: true),
+                    if (useToken || service == Catalog.mal) ...[
+                      const SizedBox(height: 10),
+                      if (useToken)
+                        input(token, 'OAuth access token', secret: true)
+                      else
+                        input(keyField, 'MyAnimeList client ID'),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 16),
+                        child: Text(
+                          'Used for this session only.',
+                          style: _secondary,
+                        ),
+                      ),
+                    ] else
+                      const SizedBox(height: 12),
+                  ],
                 ],
-                if (offline == null && list)
-                  field(
-                    user,
-                    'Username',
-                    hint: 'Leave blank for your token’s account',
-                  )
-                else
-                  field(title, 'Manga title'),
-                if (offline == null && service == Catalog.mal && !list)
-                  TextButton(
-                    onPressed: () => launchUrl(
-                      Uri.https('myanimelist.net', '/manga.php', {
-                        'q': title.text.trim(),
-                      }),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    child: const Text(
-                      'Search on MyAnimeList without an API key ↗',
+                if (mode != _Mode.export || offline != null)
+                  FilledButton.icon(
+                    onPressed: busy ? null : () => search(1),
+                    icon: Icon(list ? Icons.list_alt : Icons.search),
+                    label: Text(
+                      offline != null
+                          ? 'Filter local list'
+                          : list
+                          ? 'View list'
+                          : 'Search ${service.label}',
                     ),
                   ),
-                FilledButton.icon(
-                  onPressed: busy ? null : () => search(1),
-                  icon: Icon(
-                    offline == null && list ? Icons.list_alt : Icons.search,
+                if (service == Catalog.mal && mode == _Mode.title)
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => launchUrl(
+                            Uri.https('myanimelist.net', '/manga.php', {
+                              'q': title.text.trim(),
+                            }),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const Text('Search the website without a key'),
                   ),
-                  label: Text(
-                    offline != null
-                        ? 'Filter local list'
-                        : list
-                        ? 'View list'
-                        : 'Search ${service.label}',
-                  ),
-                ),
                 const SizedBox(height: 12),
                 if (busy) const LinearProgressIndicator(),
                 if (message.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Semantics(liveRegion: true, child: Text(message)),
+                  ),
+                if (hits.isNotEmpty && mode != _Mode.title)
+                  Text(
+                    widget.book == null
+                        ? 'Select a title to open its page in your browser.'
+                        : 'Select a title to review the match.',
+                    style: _secondary,
                   ),
                 for (final hit in hits)
                   ListTile(
@@ -546,7 +778,7 @@ class _BrowseState extends State<Browse> {
   List<Item> items = [];
   final history = <String>[];
   String message = '';
-  bool busy = false;
+  bool busy = false, apiKey = false;
   @override
   void dispose() {
     remote?.close();
@@ -583,22 +815,52 @@ class _BrowseState extends State<Browse> {
         false;
   }
 
+  Future<void> disconnect() async {
+    final session = remote;
+    setState(() {
+      remote = null;
+      history.clear();
+      items = [];
+      secret.clear();
+      message = '';
+    });
+    await session?.close();
+  }
+
   Future<void> navigate({
     String? path,
     bool back = false,
     Item? download,
   }) async {
+    if (busy) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       message = '';
       busy = true;
     });
     try {
       if (remote == null) {
+        final uri = Uri.tryParse(address.text.trim());
+        if (uri == null || uri.host.isEmpty) {
+          throw FormatException(
+            'Enter the full server address, for example ${widget.server.example}',
+          );
+        }
+        if (apiKey && secret.text.trim().isEmpty) {
+          throw const FormatException('Enter your Komga API key.');
+        }
+        if (!apiKey &&
+            user.text.trim().isEmpty &&
+            (secret.text.isNotEmpty ||
+                widget.server == Server.sftp ||
+                widget.server == Server.smb)) {
+          throw const FormatException('Enter a username for this server.');
+        }
         remote = Remote(
           widget.server,
-          Uri.parse(address.text.trim()),
-          user.text.trim(),
-          secret.text,
+          uri,
+          apiKey ? '' : user.text.trim(),
+          apiKey ? secret.text.trim() : secret.text,
         );
         await remote!.connect(verify);
       }
@@ -612,13 +874,15 @@ class _BrowseState extends State<Browse> {
       } else {
         final key = back ? history[history.length - 2] : path ?? remote!.root;
         items = await remote!.list(key);
+        if (!mounted) return;
+        secret.clear();
         if (back) {
           history.removeLast();
         } else {
           history.add(key);
         }
         if (items.isEmpty) {
-          message = 'No supported books here.';
+          message = 'No supported books in this location.';
         }
       }
     } catch (e) {
@@ -655,6 +919,37 @@ class _BrowseState extends State<Browse> {
               ),
             ),
           if (history.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    color: _teal,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Connected to ${remote!.base.host}',
+                      overflow: TextOverflow.ellipsis,
+                      style: _secondary,
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : disconnect,
+                    child: const Text('Disconnect'),
+                  ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Import saves a copy on this device. The server keeps the original.',
+                style: _secondary,
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: Row(
@@ -697,28 +992,65 @@ class _BrowseState extends State<Browse> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          field(address, 'Server address', hint: kind.example),
-          field(
-            user,
-            kind == Server.komga ? 'Username (blank for API key)' : 'Username',
+          Text(
+            'Connect to ${kind.label}',
+            style: headline.copyWith(fontSize: 24),
           ),
+          const SizedBox(height: 8),
+          Text(kind.instructions, style: _secondary),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.link, color: _teal, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: SelectableText(
+                  kind.example,
+                  style: const TextStyle(color: _teal),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          field(address, 'Server address', enabled: !busy),
+          if (kind == Server.komga) ...[
+            _choices<bool>(
+              const {false: 'Account', true: 'API key'},
+              apiKey,
+              busy
+                  ? null
+                  : (value) => setState(() {
+                      apiKey = value;
+                      secret.clear();
+                      message = '';
+                    }),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (!apiKey)
+            field(
+              user,
+              'Username',
+              enabled: !busy,
+              hint: kind == Server.smb ? r'DOMAIN\user' : null,
+            ),
           field(
             secret,
-            kind == Server.komga ? 'Password or API key' : 'Password',
+            apiKey ? 'Komga API key' : 'Password',
             secret: true,
+            enabled: !busy,
+            submit: () => navigate(),
           ),
-          Text(switch (kind) {
-            Server.smb =>
-              'Use a trusted network and a signed SMB share. Domain accounts can use DOMAIN\\user.',
-            Server.sftp =>
-              'You will be asked to verify the host key before password authentication.',
-            _ => 'Use HTTPS. Include the server base path, without a filename.',
-          }, style: _secondary),
-          const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: busy ? null : () => navigate(),
             icon: const Icon(Icons.link_rounded),
-            label: const Text('Connect'),
+            label: Text(busy ? 'Connecting…' : 'Connect'),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Your credentials are used for this session only. Choose which books to import after connecting.',
+            style: _secondary,
           ),
         ],
       ),
@@ -730,14 +1062,17 @@ class _BrowseState extends State<Browse> {
     itemBuilder: (_, i) {
       final item = items[i];
       return ListTile(
-        title: Text(item.name),
+        title: Text(item.name, maxLines: 3, overflow: TextOverflow.ellipsis),
         leading: Icon(
           item.folder ? Icons.folder_outlined : Icons.menu_book,
           color: _teal,
         ),
-        trailing: Icon(
-          item.folder ? Icons.chevron_right : Icons.download_outlined,
-        ),
+        trailing: item.folder
+            ? const Icon(Icons.chevron_right)
+            : const Text(
+                'Import',
+                style: TextStyle(color: plum, fontWeight: FontWeight.w600),
+              ),
         onTap: busy
             ? null
             : () => item.folder

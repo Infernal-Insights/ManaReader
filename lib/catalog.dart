@@ -105,25 +105,21 @@ Scan scan(String path) => withZip(path, (zip) {
   String? info;
   for (final entry in zip) {
     final name = entry.filename;
-    if (name.contains('__MACOSX') || p.posix.basename(name).startsWith('.')) {
-      continue;
-    }
-    if (p.posix.basename(name).toLowerCase() == 'comicinfo.xml' &&
+    if (hiddenEntry(name)) continue;
+    final file = p.posix.basename(name.replaceAll('\\', '/'));
+    if (file.toLowerCase() == 'comicinfo.xml' &&
         entry.uncompressedSize < 512000) {
-      info = utf8.decode(
-        entry.file!.getStream().toUint8List(),
-        allowMalformed: true,
-      );
+      try {
+        info = utf8.decode(
+          entry.file!.getStream().toUint8List(),
+          allowMalformed: true,
+        );
+      } catch (_) {
+        // An unreadable optional metadata file should not hide the pages.
+      }
     }
-    if ([
-      '.jpeg',
-      '.jpg',
-      '.png',
-      '.webp',
-      '.gif',
-      '.bmp',
-    ].contains(p.extension(name).toLowerCase())) {
-      if (entry.uncompressedSize > 64 * 1024 * 1024) {
+    if (images.contains(p.posix.extension(file).toLowerCase())) {
+      if (entry.uncompressedSize > maxPage) {
         throw const FormatException('Page larger than 64 MB');
       }
       names.add(name);
@@ -229,7 +225,17 @@ class Book {
     // Keep any edits made while the cover was loading.
     // A linked EPUB or text book should not leave its full text in the cache.
     if (info['externalPages'] == true) info.remove('pages');
-    data.addAll({...info, ...data});
+    // Old links lack the flag. Preserve an edited or approved label even if
+    // the reader was opened before its cover finished loading.
+    final custom =
+        data['customLabels'] ??
+        ((series: series, issue: issue) != identify(name));
+    data.addAll({
+      ...info,
+      ...data,
+      if (!custom) 'series': info['series'],
+      if (!custom) 'issue': info['issue'],
+    });
     save();
   }
 
@@ -388,7 +394,14 @@ class Shelf {
       for (final b in entries)
         if (b.linked)
           {
-            for (final k in ['linkedPath', 'name', 'series', 'issue', 'added'])
+            for (final k in [
+              'linkedPath',
+              'name',
+              'series',
+              'issue',
+              'added',
+              'customLabels',
+            ])
               k: b.data[k],
           },
     ];
