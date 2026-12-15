@@ -10,6 +10,7 @@ import 'formats.dart';
 import 'catalog.dart';
 import 'manager.dart';
 import 'organizer.dart';
+import 'tablet_optimization_dialog.dart';
 
 const downloadPage = String.fromEnvironment('DESKTOP_URL');
 const _secondary = TextStyle(color: muted, height: 1.45);
@@ -430,7 +431,23 @@ class _DesktopState extends State<DesktopManager> {
     }
   }
 
-  Future<void> deliver(List<DesktopFile> books, bool send) async {
+  Future<void> optimize(DesktopFile source) async {
+    final approved = m.approved[source.stamp];
+    final copy = await showDialog<DesktopFile>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => TabletOptimizationDialog(source, approved: approved),
+    );
+    if (mounted && copy != null) {
+      await deliver([copy], true, original: source);
+    }
+  }
+
+  Future<void> deliver(
+    List<DesktopFile> books,
+    bool send, {
+    DesktopFile? original,
+  }) async {
     if (!send) {
       final files = FolderScan([
         for (final f in books)
@@ -536,7 +553,7 @@ class _DesktopState extends State<DesktopManager> {
           code.text.trim(),
           file,
           f.filename,
-          m.approved[f.stamp],
+          m.approved[original?.stamp ?? f.stamp],
         )).startsWith('Already');
         if (duplicate) {
           skipped++;
@@ -566,7 +583,7 @@ class _DesktopState extends State<DesktopManager> {
           title: Text(summary),
           content: SingleChildScrollView(
             child: Text(
-              'Unsent books stay selected.\n\n${failed.join("\n\n")}',
+              '${original == null ? "Unsent books stay selected." : "Your exported copy is saved on this PC."}\n\n${failed.join("\n\n")}',
             ),
           ),
           actions: [
@@ -1245,10 +1262,18 @@ class _DesktopState extends State<DesktopManager> {
 
   Widget _selectionBar(List<DesktopFile> batch, bool compact) {
     final suggest = !locked && batch.length <= batchSize;
+    final canOptimize =
+        batch.length == 1 && formatLabel(batch.single.filename) == 'CBZ';
     const suggestionHint = 'Suggest titles for up to $batchSize books';
+    final tabletHint = canOptimize
+        ? 'Optimize for tablet'
+        : 'Select one CBZ or image ZIP to optimize for tablet';
     const importHint =
         'Import here · Read in place or copy to Mana Reader on this PC';
     const sendHint = 'Send to another device over Wi-Fi';
+    final onOptimize = !locked && canOptimize
+        ? () => optimize(batch.single)
+        : null;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Row(
@@ -1270,6 +1295,12 @@ class _DesktopState extends State<DesktopManager> {
               onPressed: suggest ? () => assistant(batch) : null,
               icon: const Icon(Icons.auto_awesome_outlined),
             ),
+            if (Platform.isWindows)
+              IconButton(
+                tooltip: tabletHint,
+                onPressed: onOptimize,
+                icon: const Icon(Icons.tablet_android_rounded),
+              ),
             IconButton(
               tooltip: importHint,
               onPressed: locked ? null : () => deliver(batch, false),
@@ -1280,36 +1311,54 @@ class _DesktopState extends State<DesktopManager> {
               onPressed: locked ? null : () => deliver(batch, true),
               icon: const Icon(Icons.send_outlined),
             ),
-          ] else ...[
-            Tooltip(
-              message: suggestionHint,
-              child: TextButton.icon(
-                onPressed: suggest ? () => assistant(batch) : null,
-                icon: const Icon(Icons.auto_awesome_outlined),
-                label: const Text('Suggest titles'),
+          ] else
+            Expanded(
+              flex: 5,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  Tooltip(
+                    message: suggestionHint,
+                    child: TextButton.icon(
+                      style: actionStyle,
+                      onPressed: suggest ? () => assistant(batch) : null,
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text('Suggest titles'),
+                    ),
+                  ),
+                  if (Platform.isWindows)
+                    Tooltip(
+                      message: tabletHint,
+                      child: TextButton.icon(
+                        style: actionStyle,
+                        onPressed: onOptimize,
+                        icon: const Icon(Icons.tablet_android_rounded),
+                        label: const Text('Optimize for tablet'),
+                      ),
+                    ),
+                  Tooltip(
+                    message: importHint,
+                    child: OutlinedButton.icon(
+                      style: actionStyle,
+                      onPressed: locked ? null : () => deliver(batch, false),
+                      icon: const Icon(Icons.library_add_outlined),
+                      label: const Text('Import here'),
+                    ),
+                  ),
+                  Tooltip(
+                    message: sendHint,
+                    child: FilledButton.icon(
+                      style: actionStyle,
+                      onPressed: locked ? null : () => deliver(batch, true),
+                      icon: const Icon(Icons.send_outlined),
+                      label: const Text('Send'),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            Tooltip(
-              message: importHint,
-              child: OutlinedButton.icon(
-                style: actionStyle,
-                onPressed: locked ? null : () => deliver(batch, false),
-                icon: const Icon(Icons.library_add_outlined),
-                label: const Text('Import here'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Tooltip(
-              message: sendHint,
-              child: FilledButton.icon(
-                style: actionStyle,
-                onPressed: locked ? null : () => deliver(batch, true),
-                icon: const Icon(Icons.send_outlined),
-                label: const Text('Send'),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -1320,9 +1369,7 @@ class _DesktopState extends State<DesktopManager> {
     final chosen = selected.contains(stamp);
     final label = m.label(f);
     final proposed = tab == 1 ? m.pending[stamp] : null;
-    final size = f.size < 1048576
-        ? '${(f.size / 1024).ceil()} KB'
-        : '${(f.size / 1048576).toStringAsFixed(1)} MB';
+    final size = bookSizeLabel(f.size);
     String title(Labels value) =>
         [value.series, if (value.issue.isNotEmpty) value.issue].join('  ·  ');
     void toggle() => setState(() {
@@ -1478,6 +1525,10 @@ class _DesktopState extends State<DesktopManager> {
                       ? 'Approvals apply to future imports and transfers. Original filenames stay the same.'
                       : batch.length > batchSize
                       ? 'To suggest titles, select up to $batchSize books at a time.'
+                      : Platform.isWindows &&
+                            batch.length == 1 &&
+                            formatLabel(batch.single.filename) == 'CBZ'
+                      ? 'Choose the tablet icon to preview a smaller copy, or send the original over Wi-Fi.'
                       : 'Select books to import into Mana Reader on this PC or send over Wi-Fi.',
                   style: _secondary,
                 ),

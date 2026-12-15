@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:xml/xml.dart';
 import 'formats.dart';
+import 'mana_format.dart';
 
 typedef Labels = ({String series, String issue});
 String clean(String s) => s
@@ -18,7 +19,7 @@ String clean(String s) => s
     .replaceAll(RegExp(r'^[ .-]+|[ .-]+$'), '')
     .trim();
 String keyFor(String s) => s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'), '');
-Labels identify(String file, [String? info]) {
+Labels identify(String file, [String? info, ManaManifest? manifest]) {
   final base = p.basenameWithoutExtension(file);
   final cleaned = clean(
     base
@@ -62,6 +63,16 @@ Labels identify(String file, [String? info]) {
       issue += ' · ${tail[2]!.toUpperCase()}';
     }
   }
+  // Keep the punctuation and numbers in the publication title verbatim.
+  // ComicInfo can still refine series and issue.
+  if (manifest != null) {
+    final declared = manifest.series ?? manifest.title;
+    if (declared.isNotEmpty) {
+      series = declared;
+      issue = '';
+    }
+    issue = manifest.issue ?? issue;
+  }
   if (info != null) {
     try {
       final root = XmlDocument.parse(info).rootElement;
@@ -72,7 +83,7 @@ Labels identify(String file, [String? info]) {
       if (field('Number').isNotEmpty) {
         issue = '#${field('Number')}';
       }
-      if (issue.isEmpty) {
+      if (issue.isEmpty && (manifest == null || field('Title') != series)) {
         issue = field('Title');
       }
     } on XmlException {
@@ -100,7 +111,16 @@ T withZip<T>(String path, T Function(List<ZipFileHeader> zip) read) {
   }
 }
 
-Scan scan(String path) => withZip(path, (zip) {
+Scan scan(String path) => scanComic(path).scan;
+
+// Keep scan()'s record compatible with callers that only need the page list
+// and ComicInfo. Import additionally needs the validated publication metadata.
+typedef ComicScan = ({Scan scan, ManaManifest? manifest});
+
+ComicScan scanComic(String path) => withZip(path, (zip) {
+  // A declared but malformed profile must propagate the validation error. Only
+  // an unrecognized archive can fall back to a naturally sorted image list.
+  final manifest = readManaManifest(zip);
   final names = <String>{};
   String? info;
   for (final entry in zip) {
@@ -110,33 +130,49 @@ Scan scan(String path) => withZip(path, (zip) {
     if (file.toLowerCase() == 'comicinfo.xml' &&
         entry.uncompressedSize < 512000) {
       try {
-        info = utf8.decode(
-          entry.file!.getStream().toUint8List(),
-          allowMalformed: true,
-        );
+        final bytes = manifest == null
+            ? entry.file!.getStream().toUint8List()
+            : readManaEntry(entry, 512000);
+        info = utf8.decode(bytes, allowMalformed: true);
       } catch (_) {
         // An unreadable optional metadata file should not hide the pages.
       }
     }
-    if (images.contains(p.posix.extension(file).toLowerCase())) {
+    if (manifest == null &&
+        images.contains(p.posix.extension(file).toLowerCase())) {
       if (entry.uncompressedSize > maxPage) {
         throw const FormatException('Page larger than 64 MB');
       }
       names.add(name);
     }
   }
-  final pages = names.toList()
-    ..sort((a, b) => compareNatural(a.toLowerCase(), b.toLowerCase()));
+  final pages = manifest == null
+      ? (names.toList()
+          ..sort((a, b) => compareNatural(a.toLowerCase(), b.toLowerCase())))
+      : [for (final page in manifest.pages) page.path];
   if (pages.isEmpty) {
     throw const FormatException('No image pages found');
   }
-  return (pages: pages, metadata: info);
+  return (scan: (pages: pages, metadata: info), manifest: manifest);
 });
-Uint8List extract(String path, String page) => withZip(
-  path,
-  (zip) =>
-      zip.lastWhere((e) => e.filename == page).file!.getStream().toUint8List(),
-);
+
+Uint8List extract(String path, String page, {bool bounded = false}) =>
+    withZip(path, (zip) {
+      if (bounded) {
+        final entry = zip.where((e) => e.filename == page).singleOrNull;
+        if (entry == null) {
+          throw const FormatException(
+            'A declared page is missing or duplicated.',
+          );
+        }
+        return readManaEntry(entry, maxPage);
+      }
+      return zip
+          .lastWhere((e) => e.filename == page)
+          .file!
+          .getStream()
+          .toUint8List();
+    });
 
 // Inspect in the same way for a copied file and a Windows library link.
 // Keep the isolate closures outside Book to avoid capturing listeners or futures.
@@ -149,6 +185,7 @@ Future<Map<String, dynamic>> _inspect(
 }) async {
   final ext = p.extension(name).toLowerCase();
   Scan? result;
+  ManaManifest? manifest;
   Publication? pub;
   int count;
   if (ext == '.pdf') {
@@ -166,14 +203,17 @@ Future<Map<String, dynamic>> _inspect(
     result = (pages: pages, metadata: null);
     count = pages.length;
   } else {
-    result = await Isolate.run(() => scan(path));
-    count = result!.pages.length;
+    final comic = await Isolate.run(() => scanComic(path));
+    result = comic.scan;
+    manifest = comic.manifest;
+    count = result.pages.length;
   }
   final label =
       override ??
       identify(
         pub?.title?.isNotEmpty == true ? '${pub!.title}.epub' : name,
         result?.metadata,
+        manifest,
       );
   if (pub != null && !linked) {
     await File(
@@ -188,19 +228,67 @@ Future<Map<String, dynamic>> _inspect(
     'pages': result?.pages ?? (linked ? pub?.pages : null),
     'externalPages': pub != null,
     'archive': otherArchives.contains(ext),
-    'rtl': pub?.rtl ?? false,
+    'rtl': manifest?.rtl ?? pub?.rtl ?? false,
+    if (manifest != null)
+      'mana': {
+        'title': manifest.title,
+        'editionId': ?manifest.editionId,
+        'versioned': manifest.versioned,
+        'scrolled': manifest.scrolled,
+        'coverPath': ?manifest.coverPath,
+        'coverIndex': ?manifest.coverIndex,
+        // Paths already live in the standard pages list above.
+        'pages': [
+          for (final (i, page) in manifest.pages.indexed)
+            {
+              'id': ?page.id,
+              'type': ?page.mediaType,
+              'width': ?page.width,
+              'height': ?page.height,
+              'placement': ?page.placement,
+              if (page.isCover || i == manifest.coverIndex) 'isCover': true,
+            },
+        ],
+      },
     'added': DateTime.now().millisecondsSinceEpoch,
   };
 }
 
 class Book {
-  Book(this.dir, this.data);
+  Book(this.dir, this.data) {
+    // Resolve a saved page ID once when opening this specific book's state.
+    // Other editions, even with matching page IDs, have independent progress.
+    if (hasManifest && indexed) {
+      final saved = data['lastPageId'];
+      if (saved is String) {
+        final pages = _mana!['pages'] as List;
+        final match = pages.indexWhere((page) => page['id'] == saved);
+        if (match >= 0) data['index'] = match;
+      }
+      if (index < 0 || index >= count) data['index'] = 0;
+    }
+  }
   final Directory dir;
   final Map<String, dynamic> data;
   String get name => data['name'];
   String get series => data['series'];
   String get issue => data['issue'];
   String get format => p.extension(name).substring(1).toUpperCase();
+
+  // Legacy shelf entries have no manifest and keep their original settings.
+  Map<String, dynamic>? get _mana => data['mana'];
+  bool get hasManifest => _mana != null;
+  bool get isMana => _mana?['versioned'] ?? false;
+  String? get editionId => _mana?['editionId'];
+  String? get manifestTitle => _mana?['title'];
+  bool get scrolled => _mana?['scrolled'] ?? false;
+  String? get coverPath => _mana?['coverPath'];
+  int? get coverIndex => _mana?['coverIndex'];
+  String? pageId(int i) => _mana?['pages'][i]['id'];
+  Map<String, dynamic>? pageInfo(int i) {
+    if (!hasManifest) return null;
+    return {'path': _pages![i], ..._mana!['pages'][i] as Map<String, dynamic>};
+  }
 
   bool get linked => data['linkedPath'] != null;
   String get path => data['linkedPath'] ?? p.join(dir.path, 'source');
@@ -221,7 +309,7 @@ class Book {
     await dir.create(recursive: true);
     final info = await _inspect(dir, name, path, null, linked: true);
     final prepared = Book(dir, {...info, ...data});
-    await prepared.setCover(0);
+    await prepared._setInitialCover();
     // Keep any edits made while the cover was loading.
     // A linked EPUB or text book should not leave its full text in the cache.
     if (info['externalPages'] == true) info.remove('pages');
@@ -288,6 +376,14 @@ class Book {
   }
 
   void save() {
+    if (hasManifest && data['index'] != null) {
+      final id = pageId(index);
+      if (id == null) {
+        data.remove('lastPageId');
+      } else {
+        data['lastPageId'] = id;
+      }
+    }
     if (linked) dir.createSync(recursive: true);
     final temp = File(p.join(dir.path, 'new.json'));
     temp.writeAsStringSync(jsonEncode(data), flush: true);
@@ -343,15 +439,47 @@ class Book {
     final String filename = _pages![i];
     final source = path;
     final other = data['archive'] == true;
+    final bounded = hasManifest;
     final bytes = other
         ? await Isolate.run(() => archivePage(source, filename))
-        : await Isolate.run(() => extract(source, filename));
+        : await Isolate.run(() => extract(source, filename, bounded: bounded));
+    return _decodeImage(bytes, width, bounded: bounded);
+  }
+
+  static Future<ui.Image> _decodeImage(
+    Uint8List bytes,
+    int width, {
+    required bool bounded,
+  }) async {
     final codec = await ui.instantiateImageCodecWithSize(
       await ui.ImmutableBuffer.fromUint8List(bytes),
-      getTargetSize: (w, h) => ui.TargetImageSize(
-        width: math.max(1, math.min(math.min(width, w), 4096 * w ~/ h)),
-        height: null,
-      ),
+      getTargetSize: (w, h) {
+        if (bounded) {
+          // Inspect the actual image header, not potentially inaccurate
+          // dimensions supplied by the manifest. Limit both output axes.
+          if (w < 1 ||
+              h < 1 ||
+              w > 65535 ||
+              h > 65535 ||
+              w * h > manaMaxPixels) {
+            throw const FormatException(
+              'Image dimensions exceed the reading limit.',
+            );
+          }
+          final scale = math.min(
+            1.0,
+            math.min(width / w, 4096 / math.max(w, h)),
+          );
+          return ui.TargetImageSize(
+            width: math.max(1, (w * scale).round()),
+            height: math.max(1, (h * scale).round()),
+          );
+        }
+        return ui.TargetImageSize(
+          width: math.max(1, math.min(math.min(width, w), 4096 * w ~/ h)),
+          height: null,
+        );
+      },
     );
     try {
       return (await codec.getNextFrame()).image;
@@ -360,8 +488,25 @@ class Book {
     }
   }
 
+  // The cover may be an independent resource, not a readable page. Never
+  // insert it into the page list, which would change every saved position.
+  Future<void> _setInitialCover() async {
+    final resource = coverPath;
+    if (resource == null || coverIndex != null) {
+      return setCover(coverIndex ?? 0);
+    }
+    final source = path;
+    final bytes = await Isolate.run(
+      () => extract(source, resource, bounded: true),
+    );
+    await _saveCover(await _decodeImage(bytes, 420, bounded: true));
+  }
+
   Future<void> setCover(int i) async {
-    final img = await page(i, 420);
+    await _saveCover(await page(i, 420));
+  }
+
+  Future<void> _saveCover(ui.Image img) async {
     try {
       final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
       await cover.writeAsBytes(bytes!.buffer.asUint8List());
@@ -500,7 +645,7 @@ class Shelf {
         throw const FormatException('Existing copy needs recovery');
       }
       final b = Book(staging, await _inspect(staging, name, path, override));
-      await b.setCover(0);
+      await b._setInitialCover();
       b.save();
       final stored = Book(
         await retrySharingViolation(() => staging.rename(dest)),

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'brand.dart';
@@ -24,6 +25,7 @@ class Reader extends StatefulWidget {
 class _ReaderState extends State<Reader> {
   Book get book => widget.book;
   late final controller = PageController(initialPage: book.index);
+  final stripKey = GlobalKey<_ContinuousPagesState>();
   bool bars = true, zoom = false;
   double? preview;
   Offset? start;
@@ -42,7 +44,7 @@ class _ReaderState extends State<Reader> {
 
   @override
   void dispose() {
-    controller.dispose();
+    if (!book.scrolled) controller.dispose();
     super.dispose();
   }
 
@@ -62,7 +64,12 @@ class _ReaderState extends State<Reader> {
   // Keep the controls open when navigating with the toolbar. Only decode the
   // page the reader lands on, even when dragging through a very long book.
   void jump(int page) {
-    controller.jumpToPage(page);
+    if (book.scrolled) {
+      stripKey.currentState?.jump(page);
+      remember(page);
+    } else {
+      controller.jumpToPage(page);
+    }
     setState(() {
       preview = null;
       bars = true;
@@ -129,31 +136,32 @@ class _ReaderState extends State<Reader> {
               onPressed: cover,
               icon: const Icon(Icons.photo_outlined),
             ),
-            Tooltip(
-              message: book.rtl
-                  ? 'Switch to left-to-right reading'
-                  : 'Switch to right-to-left reading',
-              child: TextButton.icon(
-                onPressed: changeDirection,
-                style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xff393047),
-                  foregroundColor: peach,
-                ),
-                icon: Icon(
-                  book.rtl
-                      ? Icons.arrow_back_rounded
-                      : Icons.arrow_forward_rounded,
-                  size: 18,
-                ),
-                label: Text(
-                  wide
-                      ? direction
-                      : book.rtl
-                      ? 'RTL'
-                      : 'LTR',
+            if (!book.scrolled)
+              Tooltip(
+                message: book.rtl
+                    ? 'Switch to left-to-right reading'
+                    : 'Switch to right-to-left reading',
+                child: TextButton.icon(
+                  onPressed: changeDirection,
+                  style: TextButton.styleFrom(
+                    backgroundColor: const Color(0xff393047),
+                    foregroundColor: peach,
+                  ),
+                  icon: Icon(
+                    book.rtl
+                        ? Icons.arrow_back_rounded
+                        : Icons.arrow_forward_rounded,
+                    size: 18,
+                  ),
+                  label: Text(
+                    wide
+                        ? direction
+                        : book.rtl
+                        ? 'RTL'
+                        : 'LTR',
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -193,7 +201,7 @@ class _ReaderState extends State<Reader> {
             else
               Expanded(
                 child: Directionality(
-                  textDirection: book.rtl
+                  textDirection: book.rtl && !book.scrolled
                       ? TextDirection.rtl
                       : TextDirection.ltr,
                   child: Row(
@@ -253,6 +261,10 @@ class _ReaderState extends State<Reader> {
               Positioned.fill(
                 child: GestureDetector(
                   onTapUp: (d) {
+                    if (book.scrolled) {
+                      setState(() => bars = !bars);
+                      return;
+                    }
                     final fraction =
                         d.localPosition.dx / MediaQuery.sizeOf(context).width;
                     if (!zoom && (fraction < .25 || fraction > .75)) {
@@ -261,43 +273,52 @@ class _ReaderState extends State<Reader> {
                       setState(() => bars = !bars);
                     }
                   },
-                  child: Listener(
-                    onPointerDown: (e) {
-                      start = ++fingers == 1 && !zoom ? e.position : null;
-                    },
-                    onPointerCancel: (_) {
-                      fingers--;
-                      start = null;
-                    },
-                    onPointerUp: (e) {
-                      fingers--;
-                      if (start == null || zoom) {
-                        return;
-                      }
-                      final delta = e.position - start!;
-                      start = null;
-                      if (delta.dx.abs() > 48 &&
-                          delta.dx.abs() > delta.dy.abs()) {
-                        turn(delta.dx < 0 ? 1 : -1);
-                      }
-                    },
-                    child: PageView.builder(
-                      controller: controller,
-                      reverse: book.rtl,
-                      itemCount: book.count,
-                      physics: const NeverScrollableScrollPhysics(),
-                      onPageChanged: (i) => setState(() {
-                        zoom = false;
-                        remember(i);
-                        bars = i == book.count - 1;
-                      }),
-                      itemBuilder: (_, i) => Sheet(book, i, (z) {
-                        if (mounted && i == book.index && zoom != z) {
-                          setState(() => zoom = z);
-                        }
-                      }),
-                    ),
-                  ),
+                  child: book.scrolled
+                      ? _ContinuousPages(
+                          key: stripKey,
+                          book: book,
+                          changed: (i) => setState(() {
+                            remember(i);
+                            if (i == book.count - 1) bars = true;
+                          }),
+                        )
+                      : Listener(
+                          onPointerDown: (e) {
+                            start = ++fingers == 1 && !zoom ? e.position : null;
+                          },
+                          onPointerCancel: (_) {
+                            fingers--;
+                            start = null;
+                          },
+                          onPointerUp: (e) {
+                            fingers--;
+                            if (start == null || zoom) {
+                              return;
+                            }
+                            final delta = e.position - start!;
+                            start = null;
+                            if (delta.dx.abs() > 48 &&
+                                delta.dx.abs() > delta.dy.abs()) {
+                              turn(delta.dx < 0 ? 1 : -1);
+                            }
+                          },
+                          child: PageView.builder(
+                            controller: controller,
+                            reverse: book.rtl,
+                            itemCount: book.count,
+                            physics: const NeverScrollableScrollPhysics(),
+                            onPageChanged: (i) => setState(() {
+                              zoom = false;
+                              remember(i);
+                              bars = i == book.count - 1;
+                            }),
+                            itemBuilder: (_, i) => Sheet(book, i, (z) {
+                              if (mounted && i == book.index && zoom != z) {
+                                setState(() => zoom = z);
+                              }
+                            }),
+                          ),
+                        ),
                 ),
               ),
               if (bars) ...[
@@ -312,8 +333,116 @@ class _ReaderState extends State<Reader> {
   }
 }
 
+class _ContinuousPages extends StatefulWidget {
+  const _ContinuousPages({
+    super.key,
+    required this.book,
+    required this.changed,
+  });
+  final Book book;
+  final ValueChanged<int> changed;
+
+  @override
+  State<_ContinuousPages> createState() => _ContinuousPagesState();
+}
+
+class _ContinuousPagesState extends State<_ContinuousPages> {
+  ScrollController? _scroll;
+  double _width = 0;
+  bool _aligning = false;
+  late List<double> _offsets;
+
+  void _reportPage() {
+    if (_aligning) return;
+    final position = _scroll!.offset + 1;
+    var low = 0, high = widget.book.count;
+    while (low + 1 < high) {
+      final middle = (low + high) ~/ 2;
+      if (_offsets[middle] <= position) {
+        low = middle;
+      } else {
+        high = middle;
+      }
+    }
+    if (widget.book.index != low) widget.changed(low);
+  }
+
+  void jump(int page) {
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) return;
+    _aligning = true;
+    scroll.jumpTo(_offsets[page].clamp(0, scroll.position.maxScrollExtent));
+    _aligning = false;
+  }
+
+  void _layout(double width) {
+    if (_width == width) return;
+    _width = width;
+    _offsets = [0];
+    for (var i = 0; i < widget.book.count; i++) {
+      final info = widget.book.pageInfo(i);
+      final horizontal = info?['width'];
+      final vertical = info?['height'];
+      final ratio = horizontal is num && horizontal > 0 && vertical is num
+          ? (vertical / horizontal).clamp(.1, 40.0)
+          : 1.45;
+      _offsets.add(_offsets.last + width * ratio);
+    }
+    if (_scroll == null) {
+      _scroll = ScrollController(
+        initialScrollOffset: _offsets[widget.book.index],
+      )..addListener(_reportPage);
+    } else {
+      _aligning = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        jump(widget.book.index);
+        _aligning = false;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, viewport) {
+      final width = math.min(viewport.maxWidth, 1000.0);
+      if (width <= 0) return const SizedBox.shrink();
+      _layout(width);
+      final decodeWidth = math
+          .min(1600, (width * MediaQuery.devicePixelRatioOf(context)).round())
+          .clamp(1, 1600);
+      return Center(
+        child: SizedBox(
+          width: width,
+          child: ListView.builder(
+            controller: _scroll,
+            padding: EdgeInsets.only(
+              bottom: math.max(
+                0,
+                viewport.maxHeight -
+                    (_offsets.last - _offsets[widget.book.count - 1]),
+              ),
+            ),
+            itemCount: widget.book.count,
+            itemExtentBuilder: (i, _) => _offsets[i + 1] - _offsets[i],
+            itemBuilder: (_, i) =>
+                Sheet(widget.book, i, (_) {}, scrollWidth: decodeWidth),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class Sheet extends StatefulWidget {
-  const Sheet(this.book, this.i, this.zoom, {super.key});
+  const Sheet(this.book, this.i, this.zoom, {super.key, this.scrollWidth});
+  final int? scrollWidth;
   final Book book;
   final int i;
   final ValueChanged<bool> zoom;
@@ -339,7 +468,7 @@ class _SheetState extends State<Sheet> {
       return;
     }
     try {
-      final img = await widget.book.page(widget.i, 1800);
+      final img = await widget.book.page(widget.i, widget.scrollWidth ?? 1800);
       if (!mounted) {
         img.dispose();
         return;
@@ -402,6 +531,8 @@ class _SheetState extends State<Sheet> {
         )
       : image == null
       ? const Center(child: CircularProgressIndicator())
+      : widget.scrollWidth != null
+      ? RawImage(image: image, fit: BoxFit.contain)
       : GestureDetector(
           onDoubleTap: () {
             transform.value = Matrix4.identity();

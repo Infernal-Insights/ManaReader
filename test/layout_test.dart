@@ -78,6 +78,43 @@ void main() {
     },
   );
 
+  testWidgets('Divina strips scroll vertically and save the visible page', (
+    t,
+  ) async {
+    resize(t, const Size(900, 620));
+    final book = volume(1);
+    book.data['mana'] = {
+      'scrolled': true,
+      'pages': [
+        for (var n = 0; n < book.count; n++)
+          {'width': 900, 'height': 300, 'id': 'page-$n'},
+      ],
+    };
+    await t.pumpWidget(MaterialApp(home: Reader(book)));
+    await t.pumpAndSettle();
+    expect(find.byType(PageView), findsNothing);
+    final scroll = t.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    scroll.position.jumpTo(610);
+    await t.pumpAndSettle();
+    expect(book.index, 2);
+    expect(book.data['lastPageId'], 'page-2');
+    await t.tap(find.byTooltip('Next page'));
+    await t.pumpAndSettle();
+    expect(book.index, 3);
+    expect(scroll.position.pixels, closeTo(900, 1));
+    t.view.physicalSize = const Size(620, 580);
+    await t.pumpAndSettle();
+    expect(book.index, 3);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'Reader keeps controls while dragging and mirrors navigation for manga',
     (t) async {

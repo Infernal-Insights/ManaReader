@@ -450,6 +450,7 @@ class _LibraryState extends State<Library> {
 
   Future<void> edit(Book b, {bool finished = false}) async {
     final originalName = b.series, originalIssue = b.issue;
+    final format = b.isMana ? 'Mana book' : b.format;
     var name = b.series,
         issue = b.issue,
         stars = b.stars,
@@ -501,8 +502,8 @@ class _LibraryState extends State<Library> {
                             const SizedBox(height: 4),
                             Text(
                               b.indexed
-                                  ? '${b.format}  ·  Page ${b.index + 1} of ${b.count}'
-                                  : b.format,
+                                  ? '$format  ·  Page ${b.index + 1} of ${b.count}'
+                                  : format,
                               style: const TextStyle(
                                 color: muted,
                                 fontSize: 13,

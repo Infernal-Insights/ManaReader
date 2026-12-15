@@ -15,6 +15,15 @@ ManaShelf is built into Mana Reader for Windows. Use it to organize books and se
 3. Select one or more files. Choose **Import here** to link or copy them into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
 4. On your tablet, open **Wi-Fi transfer** on the same home network. In the Windows **Send** dialog, enter the full address and eight-digit code from the tablet. Keep the receiver open. Transfers are unencrypted and limited to 1 GiB per file. Use a trusted network. Reading progress stays on each device.
 
+### Optimize a comic for a tablet
+
+In **ManaShelf → Files**, select one ZIP or CBZ and choose **Optimize for tablet**. Compare the original and optimized sample with linked zoom. Use the sample-based estimate to choose a quality and optional width limit. The final size is shown after the new file has been written and verified.
+
+- **Mana book** adds explicit page order, cover, and reading metadata using the [Mana book format](docs/mana-book-format.md).
+- **Standard CBZ** exports image pages and ComicInfo for other compatible readers. Check that the target reader supports WebP before sharing.
+
+Choose a new filename to save or send the verified copy. The optimizer preserves the source archive. It keeps the original page whenever a conversion would take more space and skips conversions that could change an embedded color profile or orientation. WebP reading copies use lossy compression.
+
 ### New downloads
 
 Open **Sources & schedule** in ManaShelf, or choose **Connections → ManaShelf** from the Windows library. Add a completed-download folder with unfinished downloads kept elsewhere, or choose **Connect qBittorrent**. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
@@ -55,7 +64,7 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ### ZIP and CBZ comics
 
-Open an image ZIP directly. Keep its original name and extension. Mana Reader and ManaShelf show the CBZ badge for both formats. Searching for `cbz` finds both, and searching for `.zip` finds ZIP filenames. The reader sorts pages and nested folders in natural order and skips hidden thumbnails. Put images directly in the archive or in its subfolders. ZIP bundles containing only other books need to be unpacked first.
+Open an image ZIP directly. Keep its original name and extension. Mana Reader and ManaShelf show the CBZ badge for both formats. Searching for `cbz` finds both, and searching for `.zip` finds ZIP filenames. The reader uses the declared page order in [Mana and Divina manifests](docs/mana-book-format.md). Ordinary archives sort pages and nested folders in natural order and skip hidden thumbnails. Put images directly in the archive or in its subfolders. ZIP bundles containing only other books need to be unpacked first.
 
 In CBZ and ZIP files, ComicInfo.xml Series and Number take precedence over filename guesses. For linked files, this happens as the cover loads. Manually edited or approved labels take priority. For example, [Team] Moon_River_v02_c003.5 (Digital).cbz becomes Moon River, Vol. 2 · Ch. 3.5. Filenames containing meaningful bracketed text or numbers can need corrections. Covers default to the first page. Image formats include JPG, PNG, WebP, BMP and GIF. Each archive page must be at most 64 MiB uncompressed. Use unencrypted, single-volume files.
 
