@@ -62,7 +62,9 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## Import behavior
 
-To remove one book, use **Delete library copy** or **Remove from library** in **Book details**. To remove a series, use its three-dot menu and review the volumes before confirming. You can also choose **Select** and **Remove selected**. Removing a link clears the library entry and its reading state. If Windows is holding a copied file open, Mana Reader records the removal and retries file cleanup when the library next opens.
+To remove one book, use **Delete library copy** or **Remove from library** in **Book details**. To remove a series, use its three-dot menu and review the volumes before confirming. Choose **Select** to pick individual books, then use the counted **Delete books** or **Remove books** button and confirm once for the batch. Removing a link clears the library entry and its reading state. If Windows is holding a copied file open, Mana Reader records the removal and retries file cleanup when the library next opens.
+
+Open **Library settings → Clear library** to remove all books, including books hidden by a search or filter. Clearing the library deletes its stored copies and clears all book links, reading progress, and ratings. Files in your own folders stay in place.
 
 ### ZIP and CBZ comics
 

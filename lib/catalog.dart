@@ -715,14 +715,41 @@ class Shelf {
     books.insertAll(0, pending);
   });
 
-  Future<void> remove(Book b) => _mutate(() async {
-    if (!books.contains(b)) return;
-    final id = _ownedId(b);
-    await _markRemoved(id);
-    b._removed = true;
-    books.remove(b);
-    _queueCleanup(id, b);
+  Future<void> remove(Book book) => _mutate(() async {
+    final failed = await _applyRemovals({book});
+    if (failed[book] case (final error, final stack)) {
+      Error.throwWithStackTrace(error, stack);
+    }
   });
+
+  /// Records one selection's removals together and returns the books that
+  /// could not be removed. Cleanup of the library-owned files runs afterward.
+  Future<List<Book>> removeBooks(Iterable<Book> targets) {
+    final requested = targets.toSet();
+    return _mutate(() async => (await _applyRemovals(requested)).keys.toList());
+  }
+
+  Future<Map<Book, (Object, StackTrace)>> _applyRemovals(
+    Set<Book> requested,
+  ) async {
+    final removed = <Book, String>{};
+    final failed = <Book, (Object, StackTrace)>{};
+    for (final book in books.where(requested.contains)) {
+      try {
+        final id = _ownedId(book);
+        await _markRemoved(id);
+        book._removed = true;
+        removed[book] = id;
+      } catch (error, stack) {
+        failed[book] = (error, stack);
+      }
+    }
+    books.removeWhere(removed.containsKey);
+    for (final entry in removed.entries) {
+      _queueCleanup(entry.value, entry.key);
+    }
+    return failed;
+  }
 
   void load() {
     root.createSync(recursive: true);

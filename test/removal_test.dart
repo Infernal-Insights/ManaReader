@@ -149,6 +149,56 @@ void main() {
   );
 
   test(
+    'one removal batch persists every selected book that can be removed',
+    () async {
+      final first = (await shelf.add('First.txt', original.openRead()))!;
+      final second = (await shelf.add(
+        'Second.txt',
+        Stream.value(utf8.encode('Another library copy')),
+      ))!;
+      final link = Book(shelf.linkDir(original.path), linkedRecord());
+      await shelf.addLinks([link]);
+      final unsafe = Book(temp.createTempSync('outside-shelf-'), {
+        'name': 'Outside.txt',
+        'series': 'Outside',
+        'issue': '',
+        'added': 0,
+      });
+      shelf.books.add(unsafe);
+      final checked = {first, link, unsafe};
+
+      final operation = shelf.removeBooks(checked);
+      checked
+        ..clear()
+        ..add(second);
+
+      expect(await operation, [unsafe]);
+      expect(shelf.books, unorderedEquals([second, unsafe]));
+      expect(reopen().books.single.name, 'Second.txt');
+      expect(original.readAsStringSync(), text);
+      expect(unsafe.dir.existsSync(), isTrue);
+    },
+  );
+
+  test(
+    'clearing all copies and links leaves the source files readable',
+    () async {
+      final copy = (await shelf.add('Stored.txt', original.openRead()))!;
+      final linked = Book(shelf.linkDir(original.path), linkedRecord());
+      await shelf.addLinks([linked]);
+      await linked.prepare();
+
+      expect(await shelf.removeBooks(shelf.books), isEmpty);
+      expect(shelf.books, isEmpty);
+      expect(reopen().books, isEmpty);
+      await shelf.waitForRemovals();
+      expect(copy.dir.existsSync(), isFalse);
+      expect(linked.dir.existsSync(), isFalse);
+      expect(original.readAsStringSync(), text);
+    },
+  );
+
+  test(
     'if the removal record cannot be saved the book stays visible',
     () async {
       final book = (await shelf.add('Example.txt', original.openRead()))!;
