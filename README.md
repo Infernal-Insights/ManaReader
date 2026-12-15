@@ -17,12 +17,12 @@ ManaShelf is built into Mana Reader for Windows. Use it to organize books and se
 
 ### Optimize a comic for a tablet
 
-In **ManaShelf → Files**, select one ZIP or CBZ and choose **Optimize for tablet**. Compare the original and optimized sample with linked zoom. Use the sample-based estimate to choose a quality and optional width limit. The final size is shown after the new file has been written and verified.
+In **ManaShelf → Files**, select one ZIP or CBZ and choose **Optimize for tablet**. The default **Same image quality** mode verifies that every converted page has identical decoded pixels at its original dimensions. Switch to **More savings** to use lossy WebP and optionally resize eligible pages. Use linked zoom to compare fine details. The preview estimates savings from the sample page, and the verified export shows the final size.
 
 - **Mana book** adds explicit page order, cover, and reading metadata using the [Mana book format](docs/mana-book-format.md).
 - **Standard CBZ** exports image pages and ComicInfo for other compatible readers. Check that the target reader supports WebP before sharing.
 
-Choose a new filename to save or send the verified copy. The optimizer preserves the source archive. It keeps the original page whenever a conversion would take more space and skips conversions that could change an embedded color profile or orientation. WebP reading copies use lossy compression.
+Choose a new filename to save or send the verified copy. The optimizer keeps the original page whenever a conversion would take more space and skips conversions that could change an embedded color profile or orientation. Savings vary with the images already in the archive.
 
 ### New downloads
 

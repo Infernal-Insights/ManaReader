@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,23 @@ import 'package:mana_reader/mana_format.dart';
 import 'package:mana_reader/tablet_export.dart';
 import 'package:mana_reader/tablet_optimizer.dart';
 import 'package:path/path.dart' as p;
+
+Future<Uint8List> _fullPixels(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  try {
+    final frame = await codec.getNextFrame();
+    try {
+      final data = await frame.image.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      );
+      return Uint8List.sublistView(data!);
+    } finally {
+      frame.image.dispose();
+    }
+  } finally {
+    codec.dispose();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -50,9 +68,70 @@ void main() {
     expect(root.listSync(), hasLength(1));
   });
 
+  test(
+    'Lossless preview and export reject resizing before any writes',
+    () async {
+      await expectLater(
+        previewForTablet(source, maxWidth: 256, lossless: true),
+        throwsFormatException,
+      );
+      await expectLater(
+        optimizeForTablet(source, output, maxWidth: 256, lossless: true),
+        throwsFormatException,
+      );
+      expect(root.listSync(), hasLength(1));
+    },
+  );
+
   group(
     'Packaged WebP encoder',
     () {
+      test(
+        'Lossless output matches every source pixel and the preview',
+        () async {
+          final opaque = File('assets/manareader.png').readAsBytesSync();
+          source.writeAsBytesSync(
+            ZipEncoder().encode(
+              Archive()
+                ..addFile(ArchiveFile.bytes('0.png', image))
+                ..addFile(ArchiveFile.bytes('1.png', opaque))
+                ..addFile(ArchiveFile.bytes('2.png', image)),
+            ),
+          );
+          final preview = await previewForTablet(
+            source,
+            lossless: true,
+            pageIndex: 1,
+            quality: 1,
+          );
+          expect(preview.outputBytes, lessThan(preview.originalBytes));
+          final result = await optimizeForTablet(
+            source,
+            output,
+            lossless: true,
+            extraEntries: (book, pages) =>
+                tabletExportEntries(book, pages, includeManifest: true),
+          );
+          expect(result.converted, 1);
+          final pages = scanComic(output.path).manifest!.pages;
+          expect(pages[1].width, 1024);
+          expect(pages[1].height, 1024);
+          final encoded = extract(output.path, pages[1].path);
+          expect(encoded, preview.optimized);
+          expect(ascii.decode(encoded.sublist(12, 16)), 'VP8L');
+          final original = await _fullPixels(opaque);
+          final actual = await _fullPixels(encoded);
+          expect(actual.length, 1024 * 1024 * 4);
+          expect(actual.length, original.length);
+          expect(
+            actual.indexed.every((pair) => pair.$2 == original[pair.$1]),
+            isTrue,
+          );
+          // Flutter premultiplies alpha. A transparent source stays intact.
+          expect(extract(output.path, pages[2].path), image);
+          expect(extract(output.path, pages.first.path), image);
+        },
+      );
       test(
         'Preview matches verified export and preserves cover, order and metadata',
         () async {

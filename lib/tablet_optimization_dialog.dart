@@ -34,21 +34,23 @@ class TabletOptimizationDialog extends StatefulWidget {
 
 class _OptimizationState extends State<TabletOptimizationDialog> {
   final settingsKey = GlobalKey();
-  static const formatNote = Text(
-    'Both formats can use lossy WebP compression. Your original stays unchanged.',
-    style: TextStyle(color: muted),
+  Widget get formatNote => Text(
+    lossless
+        ? 'Lossless WebP keeps every pixel. Your original file stays unchanged.'
+        : 'Lossy WebP can soften fine details. Your original file stays unchanged.',
+    style: const TextStyle(color: muted),
   );
   TabletPreview? sample;
   TabletResult? result;
   DesktopFile? copy;
   int width = 0, quality = 90;
   int done = 0, total = 0;
-  bool enhanced = true, loading = false, choosing = false;
+  bool enhanced = true, lossless = true, loading = false, choosing = false;
   bool exporting = false, stopping = false;
   String? error;
 
   bool get locked => loading || choosing || exporting;
-  int? get maxWidth => width == 0 ? null : width;
+  int? get maxWidth => lossless || width == 0 ? null : width;
 
   @override
   void initState() {
@@ -80,6 +82,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
       if (!mounted) return;
       sample = await previewForTablet(
         source,
+        lossless: lossless,
         maxWidth: maxWidth,
         quality: quality,
         pageIndex: page,
@@ -131,6 +134,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
       final finished = await optimizeForTablet(
         source,
         destination,
+        lossless: lossless,
         maxWidth: maxWidth,
         quality: quality,
         keepSeparateCover: includeManifest,
@@ -195,7 +199,10 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
     ),
     items: [
       for (final entry in options.entries)
-        DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+        DropdownMenuItem(
+          value: entry.key,
+          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+        ),
     ],
     onChanged: locked
         ? null
@@ -207,7 +214,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
   );
 
   Widget summary(int before, int after, {bool estimated = false}) => Container(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     decoration: BoxDecoration(
       color: peach,
       borderRadius: BorderRadius.circular(16),
@@ -217,15 +224,32 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
       children: [
         Text(
           estimated ? 'Estimated book size' : 'Verified copy',
-          style: const TextStyle(color: plum, fontWeight: FontWeight.w600),
+          style: const TextStyle(color: muted, fontWeight: FontWeight.w600),
+        ),
+        Text(
+          !lossless
+              ? 'Some detail may be lost.'
+              : after >= before
+              ? 'Same image quality.'
+              : estimated
+              ? 'Same quality. Smaller file expected.'
+              : 'Smaller file. Same image quality.',
+          style: const TextStyle(
+            color: plum,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
         ),
         const SizedBox(height: 4),
-        Text(
-          '${bookSizeLabel(before)} → ${bookSizeLabel(after)}',
-          style: const TextStyle(
-            color: ink,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
+        Tooltip(
+          message: '$before bytes → $after bytes',
+          child: Text(
+            '${bookSizeLabel(before)} → ${bookSizeLabel(after)}',
+            style: const TextStyle(
+              color: ink,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+            ),
           ),
         ),
         Text(_difference(before, after)),
@@ -241,29 +265,86 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
     ),
   );
 
-  Widget estimate() => Opacity(
-    opacity: loading ? .45 : 1,
-    child: summary(widget.source.size, sample!.estimatedBytes, estimated: true),
-  );
+  Widget estimate() => loading
+      ? const SizedBox(
+          height: 144,
+          child: Center(child: Text('Updating estimate…')),
+        )
+      : summary(widget.source.size, sample!.estimatedBytes, estimated: true);
 
   Widget settings({bool showEstimate = true}) => Column(
     key: settingsKey,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (showEstimate) ...[estimate(), const SizedBox(height: 20)],
-      setting('Page quality', quality, const {
-        95: 'High detail · 95',
-        90: 'Balanced · 90',
-        80: 'Smaller file · 80',
-      }, (v) => quality = v),
-      const SizedBox(height: 14),
-      setting('Max width for eligible pages', width, const {
-        0: 'No resize',
-        2048: '2,048 px',
-        1800: '1,800 px',
-        1600: '1,600 px',
-        1200: '1,200 px',
-      }, (v) => width = v),
+      if (showEstimate) ...[estimate(), const SizedBox(height: 12)],
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        style: SegmentedButton.styleFrom(
+          selectedBackgroundColor: plum,
+          selectedForegroundColor: Colors.white,
+        ),
+        segments: const [
+          ButtonSegment(
+            value: true,
+            label: Text('Same image quality', textAlign: TextAlign.center),
+          ),
+          ButtonSegment(
+            value: false,
+            label: Text('More savings', textAlign: TextAlign.center),
+          ),
+        ],
+        selected: {lossless},
+        onSelectionChanged: locked
+            ? null
+            : (v) {
+                lossless = v.single;
+                preview(sample?.pageIndex);
+              },
+      ),
+      if (lossless)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'Pages keep their original dimensions. We check every optimized page pixel by pixel.',
+            style: TextStyle(color: muted),
+          ),
+        )
+      else ...[
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final qualityField = setting('Page quality', quality, const {
+              95: 'High · 95',
+              90: 'Balanced · 90',
+              80: 'Small · 80',
+            }, (v) => quality = v);
+            final widthField = setting('Max width', width, const {
+              0: 'No resize',
+              2048: '2,048 px',
+              1800: '1,800 px',
+              1600: '1,600 px',
+              1200: '1,200 px',
+            }, (v) => width = v);
+            if (bounds.maxWidth < 310 ||
+                MediaQuery.textScalerOf(context).scale(14) > 15) {
+              return Column(
+                children: [
+                  qualityField,
+                  const SizedBox(height: 14),
+                  widthField,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(flex: 11, child: qualityField),
+                const SizedBox(width: 10),
+                Expanded(flex: 10, child: widthField),
+              ],
+            );
+          },
+        ),
+      ],
       const SizedBox(height: 12),
       const Text(
         'Export format',
@@ -464,7 +545,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
                   if (result == null && !exporting && sample != null)
                     if (MediaQuery.sizeOf(context).width >= 900 &&
                         MediaQuery.textScalerOf(context).scale(14) <= 17)
-                      const Expanded(child: formatNote)
+                      Expanded(child: formatNote)
                     else
                       IconButton(
                         tooltip: 'Quality and format',

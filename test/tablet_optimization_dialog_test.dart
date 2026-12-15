@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
@@ -48,16 +49,39 @@ Future<void> _until(WidgetTester t, Finder target) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Uint8List page;
   late Directory root;
   late Manager manager;
   late Shelf shelf;
   late File original;
+  setUpAll(() async {
+    // Lossless mode leaves pages with transparent pixels untouched. Draw the
+    // bundled artwork on an opaque page to exercise the conversion path.
+    final codec = await ui.instantiateImageCodec(
+      File('assets/storybook.png').readAsBytesSync(),
+      targetWidth: 640,
+    );
+    final art = (await codec.getNextFrame()).image;
+    final recorder = ui.PictureRecorder();
+    ui.Canvas(recorder)
+      ..drawColor(const ui.Color(0xfffffaf2), ui.BlendMode.src)
+      ..drawImage(art, ui.Offset.zero, ui.Paint());
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(art.width, art.height);
+    page = Uint8List.sublistView(
+      (await image.toByteData(format: ui.ImageByteFormat.png))!,
+    );
+    image.dispose();
+    picture.dispose();
+    art.dispose();
+    codec.dispose();
+  });
   setUp(() {
     root = Directory.systemTemp.createTempSync('mana-preview-');
     manager = Manager(root.createTempSync('sources'));
     shelf = Shelf(root.createTempSync('shelf'))..load();
     original = File(p.join(root.path, 'Book.ZIP'));
-    final page = File('assets/storybook.png').readAsBytesSync();
     original.writeAsBytesSync(
       ZipEncoder().encode(
         Archive()
@@ -98,6 +122,41 @@ void main() {
   });
 
   const encoder = String.fromEnvironment('MANA_TEST_CWEBP');
+  testWidgets(
+    'A cover-only book shows equal or higher size without claiming savings',
+    (t) async {
+      original.writeAsBytesSync(
+        ZipEncoder().encode(
+          Archive()..addFile(
+            ArchiveFile.bytes(
+              'cover.png',
+              File('assets/manareader.png').readAsBytesSync(),
+            ),
+          ),
+        ),
+      );
+      final source = DesktopFile(
+        original.path,
+        original.lengthSync(),
+        original.lastModifiedSync().millisecondsSinceEpoch,
+        root.path,
+      );
+      final destination = File(p.join(root.path, 'Cover.cbz'));
+      FilePicker.platform = _Picker(destination.path);
+      await t.pumpWidget(MaterialApp(home: TabletOptimizationDialog(source)));
+      await _until(t, find.text('Estimated book size'));
+      expect(find.text('No change in size'), findsOneWidget);
+      expect(find.textContaining('Smaller file'), findsNothing);
+      await t.tap(find.text('Export copy…'));
+      await _until(t, find.text('Verified copy'));
+      expect(destination.lengthSync(), greaterThan(source.size));
+      expect(find.textContaining('larger'), findsOneWidget);
+      expect(find.textContaining('Smaller file'), findsNothing);
+      expect(find.text('Same image quality.'), findsOneWidget);
+    },
+    skip: !Platform.isWindows || encoder.isEmpty,
+  );
+
   for (final enhanced in [true, false]) {
     testWidgets(
       'Preview, compare and export a ${enhanced ? "Mana" : "standard"} CBZ',
@@ -118,6 +177,17 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.text('Optimize for tablet'));
         await _until(t, find.text('Estimated book size'));
+        final choice = t.widget<SegmentedButton<bool>>(
+          find.byType(SegmentedButton<bool>),
+        );
+        expect(choice.selected, {true});
+        expect(find.text('Same image quality'), findsOneWidget);
+        expect(find.text('Page quality'), findsNothing);
+        expect(find.text('Max width'), findsNothing);
+        expect(
+          find.text('Same quality. Smaller file expected.'),
+          findsOneWidget,
+        );
         final views = t
             .widgetList<InteractiveViewer>(find.byType(InteractiveViewer))
             .toList();
@@ -132,6 +202,12 @@ void main() {
         expect(transform.value.getMaxScaleOnAxis(), 1);
 
         if (!enhanced) {
+          await t.tap(find.text('More savings'));
+          await t.pump();
+          await _until(t, find.text('Estimated book size'));
+          expect(find.text('Some detail may be lost.'), findsOneWidget);
+          expect(find.text('Page quality'), findsOneWidget);
+          expect(find.text('Max width'), findsOneWidget);
           t.view.physicalSize = const Size(480, 600);
           await t.pumpAndSettle();
           expect(find.byType(InteractiveViewer), findsOneWidget);
@@ -150,6 +226,11 @@ void main() {
         picker.path = destination.path;
         await t.tap(find.text('Export copy…'));
         await _until(t, find.text('Verified copy'));
+        expect(
+          find.text('Smaller file. Same image quality.'),
+          enhanced ? findsOneWidget : findsNothing,
+        );
+        expect(destination.lengthSync(), lessThan(before.length));
         expect(original.readAsBytesSync(), before);
         final archive = ZipDecoder().decodeBytes(destination.readAsBytesSync());
         expect(archive.findFile(manaMarker) != null, enhanced);

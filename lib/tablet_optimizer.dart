@@ -70,11 +70,18 @@ Future<TabletPreview> previewForTablet(
   File source, {
   int? maxWidth,
   int quality = 90,
+  bool lossless = false,
   int? coverIndex,
   int? pageIndex,
   bool Function()? cancelled,
 }) async {
-  final job = _Job(source.absolute.path, maxWidth, quality, coverIndex);
+  final job = _Job(
+    source.absolute.path,
+    maxWidth,
+    quality,
+    coverIndex,
+    lossless,
+  );
   final port = _controller(cancelled: cancelled);
   try {
     return await job.preview(port.sendPort, pageIndex);
@@ -90,13 +97,20 @@ Future<TabletResult> optimizeForTablet(
   File destination, {
   int? maxWidth,
   int quality = 90,
+  bool lossless = false,
   int? coverIndex,
   bool keepSeparateCover = false,
   TabletEntries? extraEntries,
   void Function(int done, int total)? progress,
   bool Function()? cancelled,
 }) async {
-  final job = _Job(source.absolute.path, maxWidth, quality, coverIndex);
+  final job = _Job(
+    source.absolute.path,
+    maxWidth,
+    quality,
+    coverIndex,
+    lossless,
+  );
   final path = destination.absolute.path;
   if (p.extension(path).toLowerCase() != '.cbz') {
     throw const FormatException('Choose a new file ending in .cbz.');
@@ -123,6 +137,60 @@ Future<TabletResult> optimizeForTablet(
 }
 
 typedef _Size = ({int width, int height, bool animated});
+
+// At most 48 MiB per full RGBA buffer. Both images have already passed
+// _inspect at matching dimensions before either is decoded at full size.
+const _verificationPixels = 12 * 1024 * 1024;
+
+Future<TransferableTypedData?> _rgba(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodec(bytes);
+  try {
+    if (codec.frameCount != 1) return null;
+    final frame = await codec.getNextFrame();
+    try {
+      final pixels = await frame.image.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      );
+      return pixels == null ? null : TransferableTypedData.fromList([pixels]);
+    } finally {
+      frame.image.dispose();
+    }
+  } finally {
+    codec.dispose();
+  }
+}
+
+// Run the byte comparison off the UI isolate. A premultiplied decoder can
+// lose the original RGB values under transparency. Retain such source pages.
+Future<bool> _samePixels(
+  SendPort port,
+  Uint8List source,
+  Uint8List encoded,
+  _Size size,
+) async {
+  Future<Uint8List?> decode(Uint8List bytes) async {
+    final data = await _request<TransferableTypedData?>(port, (
+      rgba: TransferableTypedData.fromList([bytes]),
+    ));
+    return data?.materialize().asUint8List();
+  }
+
+  final original = await decode(source);
+  if (original == null || original.length != size.width * size.height * 4) {
+    return false;
+  }
+  for (var i = 3; i < original.length; i += 4) {
+    if (original[i] != 255) return false;
+  }
+  final candidate = await decode(encoded);
+  if (candidate == null || candidate.length != original.length) return false;
+  final a = original.buffer.asUint32List();
+  final b = candidate.buffer.asUint32List();
+  for (var i = 0; i < a.length; ++i) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
 
 // Flutter's decoder registry is available only on the root isolate. Validate
 // that the reader can actually decode an image, retaining only a tiny frame.
@@ -166,8 +234,10 @@ ReceivePort _controller({
     final (reply, request) = message as (SendPort, Object);
     try {
       if (cancelled?.call() == true) throw const TabletCancelled();
-      final Object response;
+      final Object? response;
       switch (request) {
+        case (rgba: TransferableTypedData data):
+          response = await _rgba(data.materialize().asUint8List());
         case TransferableTypedData data:
           response = await _inspect(data.materialize().asUint8List());
         case (TabletBook book, List<TabletPage> pages):
@@ -291,13 +361,19 @@ Future<Uint8List> _encode(
   Uint8List bytes,
   int quality,
   int? width,
+  bool lossless,
 ) async {
   // All image I/O goes over pipes, never a user-controlled archive path.
   final process = await Process.start(tool, [
     '-quiet',
-    '-q',
-    '$quality',
-    '-sharp_yuv',
+    if (lossless) ...[
+      '-lossless',
+      '-exact',
+    ] else ...[
+      '-q',
+      '$quality',
+      '-sharp_yuv',
+    ],
     if (width != null) ...['-resize', '$width', '0'],
     '-o',
     '-',
@@ -352,9 +428,14 @@ int? _frontCover(String? metadata, int count) {
 }
 
 class _Job {
-  _Job(this.path, this.width, this.quality, this.coverIndex) {
+  _Job(this.path, this.width, this.quality, this.coverIndex, this.lossless) {
     if (!const {'.zip', '.cbz'}.contains(p.extension(path).toLowerCase())) {
       throw const FormatException('Select a ZIP or CBZ comic.');
+    }
+    if (lossless && width != null) {
+      throw const FormatException(
+        'Lossless copies must use the original page dimensions.',
+      );
     }
     if (quality < 1 ||
         quality > 100 ||
@@ -366,6 +447,7 @@ class _Job {
   final String path;
   final int? width, coverIndex;
   final int quality;
+  final bool lossless;
 
   Future<TabletPreview> preview(SendPort port, int? index) =>
       Isolate.run(() => _open(port, (comic) => comic.preview(index)));
@@ -516,12 +598,14 @@ class _Comic {
         (type != 'image/webp' || resize) &&
         size.width <= 16383 &&
         size.height <= 16383 &&
+        (!job.lossless || size.width * size.height <= _verificationPixels) &&
         !_sensitive(original, type)) {
       final encoded = await _encode(
         tool,
         original,
         job.quality,
         resize ? limit : null,
+        job.lossless,
       );
       if (encoded.length < math.min(original.length, entry.compressedSize)) {
         final actual = await _dimensions(port, encoded);
@@ -529,15 +613,21 @@ class _Comic {
         final h = resize
             ? (size.height * limit / size.width).round()
             : size.height;
-        if (actual.width != w ||
+        if (job.lossless) {
+          if (actual == size &&
+              await _samePixels(port, original, encoded, size)) {
+            output = encoded;
+          }
+        } else if (actual.width != w ||
             (actual.height - h).abs() > 1 ||
             actual.animated) {
           throw const FormatException(
             'The encoder produced an invalid page size.',
           );
+        } else {
+          output = encoded;
+          size = actual;
         }
-        output = encoded;
-        size = actual;
       }
     }
     final converted = !identical(original, output);
