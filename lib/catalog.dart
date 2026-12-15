@@ -142,6 +142,61 @@ Uint8List extract(String path, String page) => withZip(
       zip.lastWhere((e) => e.filename == page).file!.getStream().toUint8List(),
 );
 
+// Inspect in the same way for a copied file and a Windows library link.
+// Keep the isolate closures outside Book to avoid capturing listeners or futures.
+Future<Map<String, dynamic>> _inspect(
+  Directory dir,
+  String name,
+  String path,
+  Labels? override, {
+  bool linked = false,
+}) async {
+  final ext = p.extension(name).toLowerCase();
+  Scan? result;
+  Publication? pub;
+  int count;
+  if (ext == '.pdf') {
+    final pdf = await PdfDocument.openFile(path);
+    try {
+      count = pdf.pages.length;
+    } finally {
+      await pdf.dispose();
+    }
+  } else if (ext == '.epub' || ext == '.txt') {
+    pub = await Isolate.run(() => publication(path, ext == '.txt'));
+    count = pub!.pages.length;
+  } else if (otherArchives.contains(ext)) {
+    final pages = await Isolate.run(() => archivePages(path));
+    result = (pages: pages, metadata: null);
+    count = pages.length;
+  } else {
+    result = await Isolate.run(() => scan(path));
+    count = result!.pages.length;
+  }
+  final label =
+      override ??
+      identify(
+        pub?.title?.isNotEmpty == true ? '${pub!.title}.epub' : name,
+        result?.metadata,
+      );
+  if (pub != null && !linked) {
+    await File(
+      p.join(dir.path, 'pages.json'),
+    ).writeAsString(jsonEncode(pub.pages));
+  }
+  return {
+    'name': name,
+    'count': count,
+    'series': label.series,
+    'issue': label.issue,
+    'pages': result?.pages ?? (linked ? pub?.pages : null),
+    'externalPages': pub != null,
+    'archive': otherArchives.contains(ext),
+    'rtl': pub?.rtl ?? false,
+    'added': DateTime.now().millisecondsSinceEpoch,
+  };
+}
+
 class Book {
   Book(this.dir, this.data);
   final Directory dir;
@@ -150,7 +205,56 @@ class Book {
   String get series => data['series'];
   String get issue => data['issue'];
   String get format => p.extension(name).substring(1).toUpperCase();
-  String get path => p.join(dir.path, 'source');
+
+  bool get linked => data['linkedPath'] != null;
+  String get path => data['linkedPath'] ?? p.join(dir.path, 'source');
+  bool get indexed => data['count'] != null;
+  Future<void>? _preparing;
+  // A folder can contain thousands of books. Only inspect a linked book once
+  // its cover comes into view, and serialize cover decoding to bound memory.
+  static Future<void> _tail = Future<void>.value();
+  Future<void> prepare() {
+    if (!linked || indexed) return Future.value();
+    if (_preparing != null) return _preparing!;
+    final work = _tail.then((_) => _prepareLink());
+    _tail = work.catchError((Object _) {});
+    return _preparing = work.whenComplete(() => _preparing = null);
+  }
+
+  Future<void> _prepareLink() async {
+    await dir.create(recursive: true);
+    final info = await _inspect(dir, name, path, null, linked: true);
+    final prepared = Book(dir, {...info, ...data});
+    await prepared.setCover(0);
+    // Keep any edits made while the cover was loading.
+    // A linked EPUB or text book should not leave its full text in the cache.
+    if (info['externalPages'] == true) info.remove('pages');
+    data.addAll({...info, ...data});
+    save();
+  }
+
+  Future<void> openLink() async {
+    await prepare();
+    if (linked && data['externalPages'] == true) {
+      final source = path;
+      final plain = format == 'TXT';
+      final text = await Isolate.run(() => publication(source, plain));
+      _linkedPages = text.pages;
+      data['count'] = text.pages.length;
+      data['index'] = index.clamp(0, count - 1);
+    }
+  }
+
+  void releaseText() => _linkedPages = null;
+
+  Future<void> waitForCover() async {
+    try {
+      await _preparing;
+    } catch (_) {
+      /* Unreadable links can still be removed. */
+    }
+  }
+
   File get cover => File(p.join(dir.path, 'cover.png'));
   int get count => data['count'];
   int get index => data['index'] ?? 0;
@@ -164,7 +268,9 @@ class Book {
       ? 'Unread'
       : 'Reading';
   String get title => issue.isEmpty ? series : '$series  $issue';
-  late final List? _pages = data['externalPages'] == true
+  List? _linkedPages;
+  List? get _pages => linked ? (_linkedPages ?? data['pages']) : _savedPages;
+  late final List? _savedPages = data['externalPages'] == true
       ? jsonDecode(File(p.join(dir.path, 'pages.json')).readAsStringSync())
             as List
       : data['pages'];
@@ -176,6 +282,7 @@ class Book {
   }
 
   void save() {
+    if (linked) dir.createSync(recursive: true);
     final temp = File(p.join(dir.path, 'new.json'));
     temp.writeAsStringSync(jsonEncode(data), flush: true);
     temp.renameSync(p.join(dir.path, 'book.json'));
@@ -263,10 +370,67 @@ class Shelf {
   final Directory root;
   final books = <Book>[];
   int failed = 0;
+
+  File get _linkIndex => File(p.join(root.path, 'links.json'));
+  bool _brokenIndex = false;
+  // Source files are never inside the directories we remove. Only the
+  // app-owned cache and reading state live under this path.
+  Directory linkDir(String path) {
+    final id = sha256.convert(utf8.encode(p.canonicalize(path)));
+    return Directory(p.join(root.path, 'link-$id'));
+  }
+
+  Future<void> _writeLinks(Iterable<Book> entries) async {
+    if (_brokenIndex) {
+      throw const FormatException('Cannot update the damaged folder index.');
+    }
+    final records = [
+      for (final b in entries)
+        if (b.linked)
+          {
+            for (final k in ['linkedPath', 'name', 'series', 'issue', 'added'])
+              k: b.data[k],
+          },
+    ];
+    final temp = File('${_linkIndex.path}.new');
+    await temp.writeAsString(jsonEncode(records), flush: true);
+    await retrySharingViolation(() => temp.rename(_linkIndex.path));
+  }
+
+  Future<void> addLinks(List<Book> pending) async {
+    if (pending.isEmpty) return;
+    await _writeLinks([...books, ...pending]);
+    books.insertAll(0, pending);
+  }
+
+  Future<void> remove(Book b) async {
+    if (b.linked) {
+      await b.waitForCover();
+      await _writeLinks(books.where((x) => x != b));
+    }
+    if (await b.dir.exists()) {
+      await retrySharingViolation(() => b.dir.delete(recursive: true));
+    }
+    books.remove(b);
+  }
+
   void load() {
     root.createSync(recursive: true);
+    final cached = <String, Map<String, dynamic>>{};
     for (final d in root.listSync(followLinks: false).whereType<Directory>()) {
-      if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(p.basename(d.path))) {
+      final id = p.basename(d.path);
+      if (RegExp(r'^link-[a-f0-9]{64}$').hasMatch(id)) {
+        final state = File(p.join(d.path, 'book.json'));
+        if (state.existsSync()) {
+          try {
+            cached[id] = jsonDecode(state.readAsStringSync());
+          } catch (_) {
+            failed++;
+          }
+        }
+        continue;
+      }
+      if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(id)) {
         continue;
       }
       try {
@@ -282,6 +446,18 @@ class Shelf {
         failed++;
       }
     }
+    if (_linkIndex.existsSync()) {
+      try {
+        final entries = jsonDecode(_linkIndex.readAsStringSync()) as List;
+        for (final entry in entries) {
+          final dir = linkDir(entry['linkedPath']);
+          books.add(Book(dir, cached[p.basename(dir.path)] ?? entry));
+        }
+      } catch (_) {
+        _brokenIndex = true;
+        failed++;
+      }
+    }
   }
 
   Future<Book?> add(
@@ -289,7 +465,6 @@ class Shelf {
     Stream<List<int>> stream, {
     Labels? override,
   }) async {
-    final ext = p.extension(name).toLowerCase();
     if (!supported(name)) {
       throw const FormatException('Unsupported file type');
     }
@@ -311,49 +486,7 @@ class Shelf {
         }
         throw const FormatException('Existing copy needs recovery');
       }
-      Scan? result;
-      Publication? pub;
-      int count;
-      if (ext == '.pdf') {
-        final pdf = await PdfDocument.openFile(path);
-        try {
-          count = pdf.pages.length;
-        } finally {
-          await pdf.dispose();
-        }
-      } else if (ext == '.epub' || ext == '.txt') {
-        pub = await Isolate.run(() => publication(path, ext == '.txt'));
-        count = pub!.pages.length;
-      } else if (otherArchives.contains(ext)) {
-        final pages = await Isolate.run(() => archivePages(path));
-        result = (pages: pages, metadata: null);
-        count = pages.length;
-      } else {
-        result = await Isolate.run(() => scan(path));
-        count = result!.pages.length;
-      }
-      final label =
-          override ??
-          identify(
-            pub?.title?.isNotEmpty == true ? '${pub!.title}.epub' : name,
-            result?.metadata,
-          );
-      if (pub != null) {
-        await File(
-          p.join(staging.path, 'pages.json'),
-        ).writeAsString(jsonEncode(pub.pages));
-      }
-      final b = Book(staging, {
-        'name': name,
-        'count': count,
-        'series': label.series,
-        'issue': label.issue,
-        'pages': result?.pages,
-        'externalPages': pub != null,
-        'archive': otherArchives.contains(ext),
-        'rtl': pub?.rtl ?? false,
-        'added': DateTime.now().millisecondsSinceEpoch,
-      });
+      final b = Book(staging, await _inspect(staging, name, path, override));
       await b.setCover(0);
       b.save();
       final stored = Book(

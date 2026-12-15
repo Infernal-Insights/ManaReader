@@ -19,7 +19,10 @@ class DesktopFile {
 }
 
 // Scan metadata only. No page decoding or library copies on discovery.
-({List<DesktopFile> files, List<String> skipped}) discover(List<String> roots) {
+({List<DesktopFile> files, List<String> skipped}) discover(
+  List<String> roots, {
+  String? exclude,
+}) {
   final result = <DesktopFile>[];
   final skipped = <String>[];
   for (final path in roots) {
@@ -27,6 +30,7 @@ class DesktopFile {
     final directories = [root];
     while (directories.isNotEmpty) {
       final dir = directories.removeLast();
+      if (exclude != null && p.equals(dir.path, exclude)) continue;
       List<FileSystemEntity> entries;
       try {
         entries = dir.listSync(followLinks: false);

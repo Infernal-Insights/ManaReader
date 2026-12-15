@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
+import 'folder_dialog.dart';
+import 'folder_import.dart';
 import 'catalog.dart';
 import 'manager.dart';
 import 'organizer.dart';
@@ -334,41 +336,59 @@ class _DesktopState extends State<DesktopManager> {
   }
 
   Future<void> deliver(List<DesktopFile> books, bool send) async {
-    final address = TextEditingController(), code = TextEditingController();
-    if (send) {
-      final go = await showDialog<bool>(
+    if (!send) {
+      final files = FolderScan([
+        for (final f in books)
+          (
+            path: f.path,
+            relative: f.filename,
+            name: f.filename,
+            size: f.size,
+            labels: f.guess,
+          ),
+      ], []);
+      final added = await showDialog<int>(
         context: context,
-        builder: (c) => AlertDialog(
-          title: Text('Send ${books.length} to a reader'),
-          content: SizedBox(
-            width: 430,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Open Wi-Fi transfer on the receiving tablet. Keep that window open. Transfers are unencrypted, so use trusted home Wi-Fi only.',
-                  ),
-                  input(address, 'Address, including http:// and port'),
-                  input(code, '8-digit transfer code'),
-                ],
-              ),
+        barrierDismissible: false,
+        builder: (_) =>
+            FolderDialog(widget.shelf, null, m.approved, selection: files),
+      );
+      if (mounted && added == books.length) setState(selected.clear);
+      return;
+    }
+    final address = TextEditingController(), code = TextEditingController();
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Send ${books.length} to a reader'),
+        content: SizedBox(
+          width: 430,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Open Wi-Fi transfer on the receiving tablet. Keep that window open. Transfers are unencrypted, so use trusted home Wi-Fi only.',
+                ),
+                input(address, 'Address, including http:// and port'),
+                input(code, '8-digit transfer code'),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Send'),
-            ),
-          ],
         ),
-      );
-      if (go != true || !mounted) return;
-    }
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
     int success = 0, skipped = 0;
     final failed = <String>[];
     for (final (i, f) in books.indexed) {
@@ -381,20 +401,13 @@ class _DesktopState extends State<DesktopManager> {
             info.modified.millisecondsSinceEpoch != f.modified) {
           throw const FormatException('File changed. Scan again.');
         }
-        final duplicate = send
-            ? (await sendBook(
-                Uri.parse(address.text.trim()),
-                code.text.trim(),
-                file,
-                f.filename,
-                m.approved[f.stamp],
-              )).startsWith('Already')
-            : (await widget.shelf.add(
-                    f.filename,
-                    file.openRead(),
-                    override: m.approved[f.stamp],
-                  )) ==
-                  null;
+        final duplicate = (await sendBook(
+          Uri.parse(address.text.trim()),
+          code.text.trim(),
+          file,
+          f.filename,
+          m.approved[f.stamp],
+        )).startsWith('Already');
         if (duplicate) {
           skipped++;
         } else {
@@ -405,17 +418,15 @@ class _DesktopState extends State<DesktopManager> {
         failed.add(
           '${f.filename} — ${e is FormatException ? e.message : "Could not read or transfer file"}',
         );
-        if (send &&
-            (e is SocketException ||
-                e is FormatException && e.message.contains('code'))) {
+        if (e is SocketException ||
+            e is FormatException && e.message.contains('code')) {
           break;
         }
       }
     }
     if (!mounted) return;
     setState(() => work = '');
-    final summary =
-        '$success ${send ? "sent" : "imported"} · $skipped already in library';
+    final summary = '$success sent · $skipped already in library';
     if (failed.isEmpty) {
       note(summary);
     } else {

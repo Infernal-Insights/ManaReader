@@ -12,6 +12,8 @@ import 'manager.dart';
 import 'desktop.dart';
 import 'connections.dart';
 import 'formats.dart';
+import 'folder_dialog.dart';
+import 'folder_import.dart';
 import 'services.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
@@ -225,6 +227,43 @@ class _LibraryState extends State<Library> {
   }
 
   Future<void> pick() async {
+    final choice = await chooseSource(context);
+    if (!mounted) return;
+    switch (choice) {
+      case AddSource.folder:
+        await bookFolder();
+      case AddSource.images:
+        await imageFolder();
+      case AddSource.files:
+        await pickFiles();
+      case null:
+        return;
+    }
+  }
+
+  Future<void> bookFolder() async {
+    try {
+      final folder = await pickBookFolder();
+      if (folder == null || !mounted) return;
+      final added = await showDialog<int>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) =>
+            FolderDialog(shelf, folder, manager?.approved ?? const {}),
+      );
+      if (mounted) {
+        setState(() {
+          if ((added ?? 0) > 0) reset();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        snack('Could not open the folder picker. Try Choose files instead.');
+      }
+    }
+  }
+
+  Future<void> pickFiles() async {
     setState(() => progress = 'Choosing files…');
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true);
@@ -261,49 +300,34 @@ class _LibraryState extends State<Library> {
       if (imports.isEmpty) {
         return;
       }
-      final errors = <String>[];
-      int added = 0, duplicates = 0, n = 0;
+      final picked = <FolderFile>[];
+      final unavailable = <String>[];
       for (final f in imports) {
-        setState(
-          () => progress =
-              'Importing ${++n} of ${imports.length}   ·   ${f.name}',
-        );
-        try {
-          final b = await shelf.add(f.name, File(f.path!).openRead());
-          if (b == null) {
-            duplicates++;
-          } else {
-            added++;
-          }
-        } catch (e) {
-          errors.add(
-            '${f.name} — ${e is FormatException ? e.message : "Could not read file"}',
-          );
+        if (f.path == null || !supported(f.name) || f.size == 0) {
+          unavailable.add(f.name);
+          continue;
         }
+        picked.add((
+          path: f.path!,
+          relative: f.name,
+          name: f.name,
+          size: f.size,
+          labels: null,
+        ));
       }
-      if (!mounted) {
-        return;
-      }
-      setState(reset);
-      final msg =
-          '$added added  ·  $duplicates duplicates  ·  ${errors.length} failed';
-      if (errors.isEmpty) {
-        snack(msg);
-      } else {
-        await showDialog(
-          context: context,
-          builder: (c) => AlertDialog(
-            title: Text(msg),
-            content: SingleChildScrollView(child: Text(errors.join('\n\n'))),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
-        );
-      }
+      if (!mounted) return;
+      setState(() => progress = '');
+      await showDialog<int>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => FolderDialog(
+          shelf,
+          null,
+          manager?.approved ?? const {},
+          selection: FolderScan(picked, unavailable),
+        ),
+      );
+      if (mounted) setState(reset);
     } catch (_) {
       if (mounted) {
         snack('Could not open files');
@@ -326,7 +350,7 @@ class _LibraryState extends State<Library> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Delete library copy?'),
+        title: Text(b.linked ? 'Remove from library?' : 'Delete library copy?'),
         content: Text(
           '${b.title} and its progress and rating will be removed. Your original file stays where it is.',
         ),
@@ -337,7 +361,7 @@ class _LibraryState extends State<Library> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
+            child: Text(b.linked ? 'Remove' : 'Delete'),
           ),
         ],
       ),
@@ -346,25 +370,47 @@ class _LibraryState extends State<Library> {
       return;
     }
     try {
-      await shelf.retrySharingViolation(() => b.dir.delete(recursive: true));
+      await shelf.remove(b);
       setState(() {
-        shelf.books.remove(b);
         if (!shelf.books.any((x) => keyFor(x.series) == series)) {
           series = null;
         }
       });
     } catch (_) {
       if (mounted) {
-        snack('Unable to remove copy');
+        snack('Unable to remove book');
       }
     }
   }
 
   Future<void> read(Book b) async {
+    if (b.linked) {
+      setState(() => progress = 'Opening book…');
+      try {
+        if (!await File(b.path).exists()) {
+          if (mounted) {
+            snack(
+              'File unavailable. Reconnect the drive or restore the original file.',
+            );
+          }
+          return;
+        }
+        await b.openLink();
+      } catch (_) {
+        if (mounted) {
+          snack('Could not open this book. Check the file and its location.');
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => progress = '');
+      }
+      if (!mounted) return;
+    }
     final finished = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => Reader(b)),
     );
+    b.releaseText();
     if (!mounted) {
       return;
     }
@@ -425,7 +471,9 @@ class _LibraryState extends State<Library> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${b.format}  ·  Page ${b.index + 1} of ${b.count}',
+                              b.indexed
+                                  ? '${b.format}  ·  Page ${b.index + 1} of ${b.count}'
+                                  : b.format,
                               style: const TextStyle(
                                 color: muted,
                                 fontSize: 13,
@@ -436,6 +484,14 @@ class _LibraryState extends State<Library> {
                       ),
                     ],
                   ),
+                  if (b.linked)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: SelectableText(
+                        b.path,
+                        style: const TextStyle(color: muted, fontSize: 12),
+                      ),
+                    ),
                   const SizedBox(height: 6),
                   TextButton.icon(
                     onPressed: () => Navigator.pop(c, 'link'),
@@ -518,7 +574,9 @@ class _LibraryState extends State<Library> {
                       foregroundColor: Theme.of(c).colorScheme.error,
                     ),
                     onPressed: () => Navigator.pop(c, 'delete'),
-                    label: const Text('Delete library copy'),
+                    label: Text(
+                      b.linked ? 'Remove from library' : 'Delete library copy',
+                    ),
                     icon: const Icon(Icons.delete_outline),
                   ),
                 ],
@@ -565,7 +623,34 @@ class _LibraryState extends State<Library> {
     selecting = false;
   }
 
-  Widget cover(Book b) => ColoredBox(
+  Widget cover(Book b) {
+    if (b.linked && !b.indexed) {
+      return FutureBuilder<void>(
+        future: b.prepare(),
+        builder: (_, snapshot) {
+          if (snapshot.connectionState == ConnectionState.done &&
+              !snapshot.hasError) {
+            return cachedCover(b);
+          }
+          return ColoredBox(
+            color: peach,
+            child: Center(
+              child: Icon(
+                snapshot.hasError
+                    ? Icons.broken_image_outlined
+                    : Icons.menu_book_rounded,
+                size: 38,
+                color: plum,
+              ),
+            ),
+          );
+        },
+      );
+    }
+    return cachedCover(b);
+  }
+
+  Widget cachedCover(Book b) => ColoredBox(
     color: peach,
     child: Image.file(
       b.cover,
@@ -785,7 +870,7 @@ class _LibraryState extends State<Library> {
               if (v == 'desktop') {
                 openManager();
               } else if (v == 'folder') {
-                imageFolder();
+                bookFolder();
               } else {
                 connections();
               }
@@ -794,7 +879,7 @@ class _LibraryState extends State<Library> {
               PopupMenuItem(value: 'desktop', child: Text(shelfLabel)),
               const PopupMenuItem(
                 value: 'folder',
-                child: Text('Import image folder'),
+                child: Text('Add book folder'),
               ),
               const PopupMenuItem(value: 'connect', child: Text('Connections')),
             ],
@@ -815,11 +900,11 @@ class _LibraryState extends State<Library> {
               ),
           if (labels && !hasBooks) ...[
             Tooltip(
-              message: 'Import image folder',
+              message: 'Add book folder',
               child: TextButton.icon(
-                onPressed: imageFolder,
+                onPressed: bookFolder,
                 icon: const Icon(Icons.folder_open_rounded),
-                label: const Text('Import image folder'),
+                label: const Text('Add book folder'),
               ),
             ),
             Tooltip(
@@ -832,8 +917,8 @@ class _LibraryState extends State<Library> {
             ),
           ] else ...[
             IconButton(
-              tooltip: 'Import image folder',
-              onPressed: imageFolder,
+              tooltip: 'Add book folder',
+              onPressed: bookFolder,
               icon: const Icon(Icons.folder_open_rounded),
             ),
             IconButton(

@@ -12,7 +12,7 @@ ManaShelf is built into Mana Reader for Windows. Use it to organize books and se
 
 1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or **ManaShelf** above an existing library. In a narrow window, use **More tools → ManaShelf**.
 2. Select **Choose a folder**. The manager recursively lists supported books in place. It only reads filenames, sizes and timestamps during discovery. It does not check the pages until you import a book. Sources are separate from the regular reading shelf.
-3. Select one or more files. Choose **Import here** to copy into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
+3. Select one or more files. Choose **Import here** to link or copy them into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
 4. On your tablet, open **Wi-Fi transfer** on the same home network. In the Windows **Send** dialog, enter the full address and eight-digit code from the tablet. Keep the receiver open. Transfers are unencrypted and limited to 1 GiB per file. Use a trusted network. Reading progress stays on each device.
 
 ### New downloads
@@ -33,10 +33,20 @@ Keys and qBittorrent credentials stay in memory until disconnected or the app ex
 
 Serve **desktop-download.html** as index.html alongside **Mana-Reader-Windows.zip** at an HTTPS address controlled by the publisher. Set the mobile build flag `--dart-define=DESKTOP_URL=https://your-domain.example/windows/` to the real page address. The preview leaves it unset and shows offline setup instructions. Test the link on a physical device and check each store’s current external-link requirements before publishing.
 
+## Add a whole folder
+
+On Windows, choose **Add books → Choose a folder**, select a parent folder and click **Add all**. The top folder and its subfolders are scanned once. Empty files, unrelated types and symbolic links are skipped. To pick up new files, choose the folder again. Use ManaShelf for scheduled discovery.
+
+- **Read in place** is the default for local Windows folders, individual books and ManaShelf imports. Mana Reader stores the original path, book information, cover thumbnails and progress. Keep the drive connected and the original files in their locations. Removing a link leaves the source untouched. Repeating the same path skips it. Different paths are separate links, even when their contents match. The app checks for matching existing copies by size and hash.
+- **Copy into library** creates a separate local book. The dialog shows the size before importing. Android and Fire use the system folder picker and copy books for offline reading. Stop an import between books to keep what has already been added.
+- **Import image folder** creates a new comic from images directly inside one folder. It is separate from scanning for books. Transfers, remote downloads and comics made from loose images use local storage.
+
+Large linked collections appear before all covers are ready. Mana Reader checks each linked book when you browse to it. A broken cover can indicate an unavailable drive, damaged archive or unsupported content.
+
 ## First library
 
 1. Install the preview APK on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs.
-2. Use **Add books** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. The folder icon imports the images directly inside one folder, skipping subfolders. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for library copies and temporary files.
+2. Use **Add books → Choose files** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. Use **Add books → Import image folder** to combine images from one folder. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for any copies and temporary files.
 3. For wireless import, open **Wi-Fi transfer** on the receiving device. On the same trusted network, open the displayed address in a desktop browser, enter the code and send files. Keep the dialog open until the browser reports completion. Close it to stop listening. The 1 GB limit applies per wireless upload. Transfers use unencrypted HTTP. Use only trusted files and networks. VPNs, guest Wi-Fi isolation or a firewall may prevent connections.
 4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Choose **Select** or hold a cover, select books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
 5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom and double-tap to reset. Use the direction button to switch between left-to-right and right-to-left reading. Drag the slider to preview a page number and release to jump there. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
@@ -60,7 +70,7 @@ Open **Connections** from the cloud icon or the **More tools** menu. Connections
 
 To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
 
-The library uses per-book JSON, cover and source files in application support storage. There is no account, sync or export yet. Removing the app can erase local data. The app never changes files in your downloads folder.
+The library uses local JSON and cover files in application support storage. Linked books keep their source files in the original location. There is no account, sync or export yet. Removing the app can erase local data. The app never changes files in your downloads folder.
 
 ## Build and test
 
@@ -77,4 +87,4 @@ Use Flutter 3.44 with Dart 3.12, JDK 17 and Android SDK 36. Run flutter pub get,
 
 Run the opt-in tests from PowerShell with a collection path. For example, use `flutter test test/collection_test.dart --dart-define=COLLECTION=D:\Books --dart-define=STRIDE=40 -r expanded`. The test walks subfolders, lists ZIP and CBZ pages and decodes every fortieth cover. Omit STRIDE to decode all covers. Archive errors are recorded and fail the scan assertion. A separate sample test copies selected books into temporary storage, checks reading and progress, and removes its test copies. The search test uses the filenames as a simulated library. Use a folder with a range of archive sizes and multipage books for the swipe test.
 
-The test writes filenames and metadata to a local JSON Lines file under build named after the source folder. Keep this output private. The tests do not rename, move or remove source files. Duplicate detection in the reader compares the SHA-256 of the complete archive, so repacked copies may still appear separately.
+The test writes filenames and metadata to a local JSON Lines file under build named after the source folder. Keep this output private. The tests do not rename, move or remove source files. Duplicate detection for copied books compares the SHA-256 of the complete archive, so repacked copies may still appear separately.
