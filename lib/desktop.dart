@@ -58,7 +58,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'On the PC, open ManaShelf from Mana Reader. Choose a folder or connect qBittorrent, then select your books in Files.',
+              'On the PC, open ManaShelf from Mana Reader. Choose your manga folder and select the books you want to send.',
             ),
             const SizedBox(height: 18),
             const Text(

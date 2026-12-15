@@ -135,11 +135,12 @@ class _FolderDialogState extends State<FolderDialog> {
               : 'No supported books found in this folder or its subfolders. For loose images, choose Import image folder.';
         }
       });
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(
-          () => error =
-              'Could not scan this folder. Check access or choose a different folder.',
+          () => error = e is PlatformException && e.code == 'permission'
+              ? 'Folder access was lost. Choose the folder again to grant access.'
+              : 'Could not scan this folder. Reconnect its drive or choose a different folder.',
         );
       }
     }
@@ -246,27 +247,42 @@ class _FolderDialogState extends State<FolderDialog> {
     ],
   );
 
-  Widget summary(ImportReport result) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        '${result.added} added  ·  ${result.duplicates} already in your library',
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
-      if (result.errors.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        Text('${result.errors.length} items skipped'),
-        for (final issue in result.errors.take(30))
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(issue, style: const TextStyle(color: muted)),
+  Widget summary(ImportReport result) {
+    final unavailable = scan?.skipped.length ?? 0;
+    final failed = result.errors.length - unavailable;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${result.added} added  ·  ${result.duplicates} already in your library',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        if (result.errors.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(
+            [
+              if (unavailable > 0) '$unavailable unavailable',
+              if (failed > 0) '$failed failed',
+            ].join('  ·  '),
           ),
-        if (result.errors.length > 30)
-          Text('… and ${result.errors.length - 30} more'),
+          for (final issue in result.errors.take(30))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(issue, style: const TextStyle(color: muted)),
+            ),
+          if (result.errors.length > 30)
+            Text('… and ${result.errors.length - 30} more'),
+        ],
+        if (result.stopped) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'Books already added are ready to read. Choose the folder again to resume after fixing any issues. Existing books are skipped.',
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

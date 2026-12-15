@@ -37,9 +37,20 @@ class FolderScan {
           : 0);
 }
 
-Future<String?> pickBookFolder() => Platform.isAndroid
+Future<String?> pickBookFolder() => Platform.isAndroid || Platform.isIOS
     ? folderChannel.invokeMethod<String>('pick')
     : FilePicker.platform.getDirectoryPath(dialogTitle: 'Choose a book folder');
+
+Future<void> releaseBookFolder() async {
+  if (!Platform.isIOS) return;
+  try {
+    await folderChannel.invokeMethod<void>('release');
+  } on PlatformException {
+    debugPrint('Could not release iOS folder access.');
+  } on MissingPluginException {
+    // A detached engine has already dropped the native session.
+  }
+}
 
 Future<int?> freeBytes(Directory root) async {
   if (Platform.isAndroid) return folderChannel.invokeMethod<int>('freeBytes');
@@ -191,12 +202,19 @@ Future<ImportReport> importFolder(
         report.added++;
       }
     } catch (e) {
+      final osError = e is FileSystemException ? e.osError?.errorCode : null;
       final full =
-          (e is FileSystemException &&
-              const [28, 112].contains(e.osError?.errorCode)) ||
+          (Platform.isWindows ? osError == 112 : osError == 28) ||
           (e is PlatformException && e.code == 'no_space');
+      final accessLost =
+          (Platform.isWindows
+              ? osError == 5
+              : const [1, 13].contains(osError)) ||
+          (e is PlatformException && e.code == 'permission');
       final reason = full
           ? 'Not enough free space'
+          : accessLost
+          ? 'Access lost. Choose the folder again.'
           : e is FormatException
           ? e.message
           : 'Unable to import';

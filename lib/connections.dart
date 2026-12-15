@@ -64,7 +64,7 @@ class Connections extends StatelessWidget {
             ),
             Server.webdav => (
               Icons.cloud_outlined,
-              'A web folder on your cloud server',
+              'A web folder on your server',
             ),
             Server.smb => (
               Icons.folder_shared_outlined,
@@ -91,32 +91,35 @@ class Connections extends StatelessWidget {
         : 'Search for “${book!.series}” and confirm a match. Your title stays on this device until you search.',
     [
       for (final service in Catalog.values)
-        _entry(
-          service.label,
-          switch (service) {
-            Catalog.aniList => (
-              Icons.bookmarks_outlined,
-              'Search by title or view a list by username',
-            ),
-            Catalog.mal => (
-              Icons.list_alt_rounded,
-              'Open a list export or look up titles online',
-            ),
-            Catalog.dex => (
-              Icons.manage_search_rounded,
-              'Search titles and check publication status',
-            ),
-          },
-          () async {
-            final match = await Navigator.push<MatchEntry>(
-              context,
-              MaterialPageRoute(builder: (_) => SearchCatalog(service, book)),
-            );
-            if (match != null && book != null && context.mounted) {
-              Navigator.pop(context, match);
-            }
-          },
-        ),
+        if (service != Catalog.dex || !storeBuild)
+          _entry(
+            service.label,
+            switch (service) {
+              Catalog.aniList => (
+                Icons.bookmarks_outlined,
+                'Search by title or view a list by username',
+              ),
+              Catalog.mal => (
+                Icons.list_alt_rounded,
+                storeBuild
+                    ? 'Open a local manga list export'
+                    : 'Open a list export or look up titles online',
+              ),
+              Catalog.dex => (
+                Icons.manage_search_rounded,
+                'Search titles and check publication status',
+              ),
+            },
+            () async {
+              final match = await Navigator.push<MatchEntry>(
+                context,
+                MaterialPageRoute(builder: (_) => SearchCatalog(service, book)),
+              );
+              if (match != null && book != null && context.mounted) {
+                Navigator.pop(context, match);
+              }
+            },
+          ),
     ],
     footer: book == null
         ? 'To link a book, open its menu in your library and choose Match a title.'
@@ -704,7 +707,8 @@ class _SearchState extends State<SearchCatalog> {
             child: ListView(
               padding: const EdgeInsets.all(18),
               children: [
-                if (service != Catalog.dex) ...[
+                if (service == Catalog.aniList ||
+                    (service == Catalog.mal && !storeBuild)) ...[
                   _choices(
                     {
                       if (service == Catalog.mal) _Mode.export: 'Local export',

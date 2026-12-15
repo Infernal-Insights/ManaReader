@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'brand.dart';
@@ -149,9 +150,12 @@ class _LibraryState extends State<Library> {
   Future<void> imageFolder() async {
     setState(() => progress = 'Choosing an image folder…');
     Directory? stage;
+    String? path;
     try {
-      final path = await FilePicker.platform.getDirectoryPath();
-      if (path == null) {
+      path = Platform.isIOS
+          ? await pickBookFolder()
+          : await FilePicker.platform.getDirectoryPath();
+      if (path == null || !mounted) {
         return;
       }
       setState(() => progress = 'Collecting images…');
@@ -173,11 +177,13 @@ class _LibraryState extends State<Library> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => progress = '');
-      }
-      if (stage != null) {
-        await stage.delete(recursive: true);
+      try {
+        if (path != null && Platform.isIOS) await releaseBookFolder();
+        if (stage != null) {
+          await stage.delete(recursive: true);
+        }
+      } finally {
+        if (mounted) setState(() => progress = '');
       }
     }
   }
@@ -290,8 +296,9 @@ class _LibraryState extends State<Library> {
   }
 
   Future<void> bookFolder() async {
+    String? folder;
     try {
-      final folder = await pickBookFolder();
+      folder = await pickBookFolder();
       if (folder == null || !mounted) return;
       final added = await showDialog<int>(
         context: context,
@@ -308,6 +315,8 @@ class _LibraryState extends State<Library> {
       if (mounted) {
         snack('Could not open the folder picker. Try Choose files instead.');
       }
+    } finally {
+      if (folder != null && Platform.isIOS) await releaseBookFolder();
     }
   }
 
@@ -473,6 +482,16 @@ class _LibraryState extends State<Library> {
     }
   }
 
+  Future<void> openSupportPage(String page) async {
+    final url = Uri.https('infernal-insights.github.io', '/ManaReader/$page/');
+    try {
+      if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
+    } on PlatformException {
+      // A browser may be unavailable on this device.
+    }
+    if (mounted) snack('Could not open the page. Visit $url in a browser.');
+  }
+
   Future<void> librarySettings() async {
     final count = shelf.books.length;
     final clear = await showDialog<bool>(
@@ -492,7 +511,22 @@ class _LibraryState extends State<Library> {
                     : '$count ${count == 1 ? "book" : "books"} on this device',
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy policy'),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => openSupportPage('privacy'),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.help_outline),
+                title: const Text('Help & support'),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => openSupportPage('support'),
+              ),
+              const Divider(height: 24),
               Text(
                 'Clear all books, progress and ratings from Mana Reader on this device. Files in your own folders stay where they are.'
                 '${manager == null ? "" : " ManaShelf sources stay connected."}',
@@ -674,6 +708,43 @@ class _LibraryState extends State<Library> {
       }
     } finally {
       _removing = false;
+    }
+  }
+
+  Future<void> readSample() async {
+    if (progress.isNotEmpty) return;
+    setState(() => progress = 'Opening sample comic…');
+    Shelf? sample;
+    try {
+      final bytes = await rootBundle.load('assets/sample-comic.cbz');
+      sample = Shelf(await Directory.systemTemp.createTemp('mana-sample-'));
+      final book = await sample.add(
+        'The Last Lantern.cbz',
+        Stream.value(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        ),
+      );
+      if (!mounted || book == null) return;
+      await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => Reader(book)),
+      );
+    } catch (_) {
+      if (mounted) {
+        snack('Could not open the sample comic. Try Add books instead.');
+      }
+    } finally {
+      if (sample != null) {
+        final root = sample.root;
+        try {
+          await sample.retrySharingViolation(
+            () => root.delete(recursive: true),
+          );
+        } on FileSystemException {
+          // The sample only writes disposable data in the system temp folder.
+        }
+      }
+      if (mounted) setState(() => progress = '');
     }
   }
 
@@ -1098,7 +1169,7 @@ class _LibraryState extends State<Library> {
                 children: [
                   Text(
                     manager == null
-                        ? 'Get Mana Reader for Windows'
+                        ? 'Get ManaShelf for Windows'
                         : 'Open ManaShelf',
                     style: const TextStyle(
                       fontSize: 16,
@@ -1156,7 +1227,7 @@ class _LibraryState extends State<Library> {
             ),
             const SizedBox(height: 10),
             Text(
-              'Add manga, comics and books from this device or send them over Wi-Fi.',
+              'Add a folder of manga or comics, send books from a PC, or open a short sample to try the reader.',
               textAlign: split ? TextAlign.start : TextAlign.center,
               style: const TextStyle(fontSize: 17, height: 1.45, color: muted),
             ),
@@ -1165,7 +1236,20 @@ class _LibraryState extends State<Library> {
               alignment: split ? WrapAlignment.start : WrapAlignment.center,
               spacing: 12,
               runSpacing: 10,
-              children: [add, send],
+              children: [
+                add,
+                OutlinedButton.icon(
+                  onPressed: bookFolder,
+                  icon: const Icon(Icons.folder_open_rounded),
+                  label: const Text('Add a folder'),
+                ),
+                send,
+                TextButton.icon(
+                  onPressed: readSample,
+                  icon: const Icon(Icons.menu_book_rounded),
+                  label: const Text('Try sample comic'),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             Wrap(

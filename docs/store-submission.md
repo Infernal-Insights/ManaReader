@@ -1,0 +1,47 @@
+# Mana Reader store submission
+
+The January release is a free, ad-free reader for users’ own files. A PC or NAS remains the home of ManaLibrary. Import books or receive them over Wi-Fi for offline reading. Reading progress, ratings, and categories are saved on the reading device. The Windows app includes ManaShelf.
+
+## Listing information
+
+- **Name** Mana Reader
+- **Apple subtitle** Offline Manga & Comic Reader
+- **Google Play short description** Read and organize your own manga, comics and books offline.
+- **First screenshot** Import a whole folder. Show the real folder picker or import review.
+- **Second screenshot** Browse by series and genre. Show the real library with a sample collection.
+- **Third screenshot** Read offline. Show the bundled sample in the reader.
+- **Fourth screenshot** Send books from a PC. Show the transfer dialog on the device.
+- **Support URL** https://infernal-insights.github.io/ManaReader/support/
+- **Privacy URL** https://infernal-insights.github.io/ManaReader/privacy/
+- **Windows download** https://infernal-insights.github.io/ManaReader/windows/
+
+### Description
+
+Turn your manga and comic folders into a library you can browse. Import the files you already own, organize them by series, genre, or category, and read offline. Mana Reader works with DRM-free CBZ and image ZIP archives, CBR, PDF, EPUB, and other supported file types.
+
+- Import files, folders, and subfolders. Reuse the folders you already organize on Windows.
+- Browse series and combine genre, subgenre, and category filters.
+- Read right to left or left to right, zoom, and resume on the same device.
+- Use ManaShelf on Windows to manage your library and send selected volumes over your home Wi-Fi.
+
+### Reviewer notes
+
+Start **Try sample comic** on the empty library to open an original three-page CBZ. No account or server is needed to use the core reader. For a file import, use **Add books** and a copy of the [sample CBZ](https://github.com/Infernal-Insights/ManaReader/blob/main/assets/sample-comic.cbz). Use **Wi-Fi transfer** with a computer on the same trusted network to verify a transfer. SMB, SFTP, WebDAV, and Komga are optional user-owned sources. Reading state is local. Public store builds include user-initiated AniList lookups and local MyAnimeList exports.
+
+## Build and handoff
+
+Use package and bundle identifier `com.infernalinsights.manareader` after confirming the app records in the developer consoles. Upload build numbers must increase. The source begins at version 1.0.0 with build 5.
+
+- **Google Play** Upload the production-signed AAB to a closed track first. Use Play App Signing and retain the local upload key. Confirm the generated splits on an API 36 16 KB test device or emulator. Maintain the required tester cohort before applying for production access if the account requires it.
+- **Amazon Appstore** Upload the APK to the Fire tablet track and use Live App Testing. Verify the store-delivered build on a stock Fire tablet, including storage access, interrupted transfers, and offline opening. Capture device screenshots before production submission.
+- **Apple App Store** Build a signed archive on macOS with an accepted Xcode and SDK and pass `--dart-define=MANA_STORE_BUILD=true` plus the verified `DESKTOP_URL`. Test iPhone and iPad through TestFlight. Check Files-provider folder access and the Local Network prompt on real devices. Generate the archive privacy report and assess export compliance for bundled SMB and SSH encryption. Complete Apple’s questionnaire from the tested build.
+- **Windows** Publish the verified x64 ZIP and its SHA-256. Extract it on a clean Windows machine and verify reading and sending a file. The ZIP is portable and unsigned. Use Partner Center and the Store’s signing for the later MSIX.
+- **Publisher** Supply a monitored contact email for each store listing and configure account verification, listing territories, and review submissions. Answer privacy and content forms using the final binaries and disclosures. Initial releases use a free listing and U.S. availability. Update the website with each verified live store URL.
+
+## Release QA
+
+- Import files and nested folders with CBZ, ZIP, CBR, EPUB, and PDF fixtures. Include repeated files, one corrupt archive, removed access, and too little storage. Check the result counts and verify that removing an entry preserves linked originals.
+- Open the sample and imported books, change reading direction, rotate, close the app, and reopen offline. Verify resume, filters, and a signed upgrade that preserves categories and progress.
+- On a trusted local network, send and import from Windows over Wi-Fi and connect to a read-only SMB share and a test SFTP server. Verify wrong details, cancellations, disconnected servers, and refused local-network permission recover through the normal UI.
+- Devices that installed the earlier debug APK use a different certificate. Keep the original archives and confirm any app-private copy or reading data you need has been saved before uninstalling the preview. Updates within a store must keep the same identity and the store’s signing chain.
+- Record each console's actual status. Beta distribution, a successful archive upload, production submission, and public availability are separate steps.

@@ -4,6 +4,8 @@ import 'package:xml/xml.dart';
 import 'package:http/http.dart' as http;
 import 'categories.dart';
 
+const storeBuild = bool.fromEnvironment('MANA_STORE_BUILD');
+
 enum Catalog {
   aniList('AniList'),
   mal('MyAnimeList'),
@@ -84,9 +86,12 @@ Future<List<MatchEntry>> lookup(
   bool list = false,
   int page = 1,
 }) async {
+  if (storeBuild && service != Catalog.aniList) {
+    throw const FormatException('This catalog is unavailable in this build.');
+  }
   final headers = {
     'Accept': 'application/json',
-    'User-Agent': 'ManaReader/0.4',
+    'User-Agent': 'ManaReader/1.0',
     if (token.isNotEmpty && service != Catalog.dex)
       'Authorization': 'Bearer $token',
   };

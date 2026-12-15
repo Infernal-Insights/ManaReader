@@ -1,7 +1,7 @@
 name: mana_reader
 description: Offline comic and book library for tablets
 publish_to: none
-version: 0.4.0+4
+version: 1.0.0+5
 environment:
   sdk: ^3.12.0
 dependencies:
@@ -34,3 +34,4 @@ flutter:
     - assets/manashelf.png
     - assets/storybook.png
     - assets/shelf_scene.png
+    - assets/sample-comic.cbz

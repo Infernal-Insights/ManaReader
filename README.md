@@ -2,7 +2,7 @@
 
 # Mana Reader
 
-Mana Reader 0.4 is a local library with optional network connections for Fire tablets, Android and Windows x64. The iOS project is scaffolded and untested. The Android preview uses a development signing key. Keep backups of all books and expect to reinstall before moving to a store build.
+Mana Reader is a local library and offline reader for manga, comics and books. ManaShelf manages your collection on Windows and sends selected books to your tablet. The 1.0 release candidate is prepared for Android and Windows. Fire and Apple publication follow testing on physical devices and the stores’ review processes.
 
 <img src="assets/manashelf.png" width="64" alt="ManaShelf">
 
@@ -40,7 +40,7 @@ Keys and qBittorrent credentials stay in memory until disconnected or the app ex
 
 ## Desktop download page for distribution
 
-Serve **desktop-download.html** as index.html alongside **Mana-Reader-Windows.zip** at an HTTPS address controlled by the publisher. Set the mobile build flag `--dart-define=DESKTOP_URL=https://your-domain.example/windows/` to the real page address. The preview leaves it unset and shows offline setup instructions. Test the link on a physical device and check each store’s current external-link requirements before publishing.
+The [public download and support pages](https://infernal-insights.github.io/ManaReader/) deploy from `site/`. The [Windows page](https://infernal-insights.github.io/ManaReader/windows/) explains how to install the published Windows ZIP and send books from ManaShelf. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
 
 ## Add a whole folder
 
@@ -54,7 +54,7 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## First library
 
-1. Install the preview APK on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs.
+1. Install Mana Reader on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs. Choose **Try sample comic** to test the reader with an original three-page CBZ before importing your own files.
 2. Use **Add books → Choose files** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. Use **Add books → Import image folder** to combine images from one folder. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for any copies and temporary files.
 3. For wireless import, open **Wi-Fi transfer** on the receiving device. On the same trusted network, open the displayed address in a desktop browser, enter the code and send files. Keep the dialog open until the browser reports completion. Close it to stop listening. The 1 GB limit applies per wireless upload. Transfers use unencrypted HTTP. Use only trusted files and networks. VPNs, guest Wi-Fi isolation or a firewall may prevent connections.
 4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Choose **Select** or hold a cover, select books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
@@ -99,7 +99,13 @@ The library uses local JSON and cover files in application support storage. Link
 
 ## Build and test
 
-Use Flutter 3.44 with Dart 3.12, JDK 17 and Android SDK 36. Run flutter pub get, flutter analyze and flutter test. For Android use flutter build apk --release or run .\gradlew.bat assembleRelease inside android with JAVA_HOME pointing to JDK 17. For Windows run flutter build windows --release. The Android build targets API 36 with minimum API 24.
+Use Flutter 3.44 with Dart 3.12, JDK 17 and Android SDK 36. Run `flutter pub get`, `dart analyze lib test`, and `flutter test`. For Windows run `flutter build windows --release`.
+
+Android release builds require a production upload key. On Windows, `tool/build-android-release.ps1` builds the signed Play bundle and Fire APK. Run it with `-CreateUploadKey` once if you have no key. It stores the PKCS#12 and a Windows-user-encrypted password under `%LOCALAPPDATA%\Mana Reader\Signing`. Keep a recoverable backup of the key and password off this PC in storage you control. The encrypted password file can only be opened with the original Windows user profile. Supply `-DesktopUrl` with the live Windows download page.
+
+For local debug testing, use `flutter run`. Set `MANA_ANDROID_PREVIEW=1` only for explicit debug-signed release-mode previews. On other platforms you can set `MANA_ANDROID_KEYSTORE`, `MANA_ANDROID_KEY_ALIAS`, `MANA_ANDROID_STORE_PASSWORD` and `MANA_ANDROID_KEY_PASSWORD` from your credential manager and use `flutter build appbundle --release --dart-define=MANA_STORE_BUILD=true`. Android targets API 36 with minimum API 24.
+
+See the [store submission notes](docs/store-submission.md) for listing copy, the device test matrix, and production handoff.
 
 ## Next milestones
 

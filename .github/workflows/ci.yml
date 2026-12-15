@@ -22,3 +22,19 @@ jobs:
       - run: dart analyze lib test
       - run: flutter build windows --release --no-pub
       - run: flutter test --no-pub --dart-define=MANA_TEST_CWEBP=build/windows/x64/runner/Release/data/webp/cwebp.exe
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign --no-pub --dart-define=MANA_STORE_BUILD=true --dart-define=DESKTOP_URL=https://infernal-insights.github.io/ManaReader/windows/
+      - run: |
+          plutil -lint build/ios/iphoneos/Runner.app/PrivacyInfo.xcprivacy
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)" = com.infernalinsights.manareader
