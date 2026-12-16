@@ -121,6 +121,50 @@ a[aria-current="page"] { font-weight: 700; }
 
 .button:hover { background: var(--purple-dark); color: white; }
 
+.shelf-band {
+  border-top: 1px solid var(--rule);
+  background: var(--cream);
+}
+
+.shelf-content { padding-block: clamp(2.4rem, 5vw, 4.4rem); }
+
+.shelf-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(1.25rem, 5vw, 4rem);
+}
+
+.shelf-brand {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  margin-bottom: .85rem;
+  font-weight: 700;
+}
+
+.shelf-brand img { border-radius: .55rem; }
+.shelf-art { width: 100%; max-width: 470px; justify-self: center; }
+
+.shelf-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+  margin: clamp(1.6rem, 4vw, 2.85rem) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf-features li {
+  padding: 1.3rem;
+  border: 1px solid var(--rule);
+  border-radius: .85rem;
+  background: var(--paper);
+}
+
+.shelf-features h3 { font-size: 1.28rem; }
+.shelf-features p { margin-bottom: 0; color: var(--muted); font-size: .95rem; }
+
 .library-band {
   background: var(--lilac);
   border-block: 1px solid var(--rule);
@@ -172,6 +216,15 @@ figcaption { margin-top: .55rem; color: var(--muted); font-size: .9rem; }
 .article .muted { margin-top: .75rem; color: var(--muted); }
 .steps { padding-left: 1.55rem; }
 .steps li { margin-bottom: .85rem; padding-left: .3rem; }
+.feature-guide { margin: 1.2rem 0 1.8rem; }
+.feature-guide dt {
+  margin-top: 1.1rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--rule);
+  font-weight: 700;
+}
+.feature-guide dd { margin: .3rem 0 0; }
+.feature-guide p { margin: .55rem 0 0; }
 code { overflow-wrap: anywhere; }
 
 .site-footer {
@@ -186,6 +239,7 @@ code { overflow-wrap: anywhere; }
 @media (max-width: 770px) {
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, .75fr); gap: 1rem; }
   .library-grid { grid-template-columns: minmax(0, 1fr); }
+  .shelf-features,
   .platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -195,7 +249,9 @@ code { overflow-wrap: anywhere; }
 
   .hero-art { justify-self: center; max-width: 280px; }
   .hero h1 { font-size: clamp(2.55rem, 11.5vw, 3.65rem); }
+  .shelf-intro, .shelf-features,
   .platforms { grid-template-columns: minmax(0, 1fr); }
+  .shelf-art { max-width: 340px; }
   .platforms li { min-height: 0; }
 }
 

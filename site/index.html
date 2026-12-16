@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Organize the manga and comics you already own, send books from your PC over Wi-Fi, and read offline with Mana Reader.">
+  <meta name="description" content="Organize manga with ManaShelf for Windows. Clean up titles, find metadata, compress comics without losing image quality, and send books to Mana Reader over Wi-Fi.">
   <meta name="theme-color" content="#fffaf2">
   <title>Mana Reader — Your manga, ready to read</title>
   <link rel="icon" href="./assets/manareader.png" type="image/png">
@@ -18,6 +18,7 @@
         Mana Reader
       </a>
       <nav aria-label="Main navigation">
+        <a href="#manashelf">ManaShelf</a>
         <a href="./windows/">Windows</a>
         <a href="./support/">Support</a>
       </nav>
@@ -30,17 +31,58 @@
         <p class="lead">Turn your folders into a library you can browse. Send a few favorites to your tablet over Wi-Fi and read them offline.</p>
         <div class="actions">
           <a class="button" href="#get-reader">Get Mana Reader</a>
-          <a class="text-link" href="./windows/">Get ManaShelf for Windows</a>
+          <a class="text-link" href="#manashelf">Explore ManaShelf</a>
         </div>
       </div>
       <img class="hero-art" src="./assets/storybook.png" alt="" width="1080" height="960">
+    </section>
+    <section class="shelf-band" id="manashelf" aria-labelledby="shelf-title">
+      <div class="container shelf-content">
+        <div class="shelf-intro">
+          <div>
+            <p class="shelf-brand">
+              <img src="./assets/manashelf.png" alt="" width="40" height="40">
+              ManaShelf for Windows
+            </p>
+            <h2 id="shelf-title">Get your manga library in order.</h2>
+            <p class="lead">Point ManaShelf at the folders you already use. It scans your subfolders, brings your books into one view, and leaves your collection where it is.</p>
+            <a class="button" href="./windows/">Get ManaShelf for Windows</a>
+          </div>
+          <img class="shelf-art" src="./assets/shelf-scene.png" alt="" width="960" height="480" loading="lazy">
+        </div>
+        <ul class="shelf-features" role="list">
+          <li>
+            <h3>Avoid duplicate imports</h3>
+            <p>Mana Reader skips files you’ve already linked and checks for identical copies when you copy books into your library.</p>
+          </li>
+          <li>
+            <h3>An optional AI librarian</h3>
+            <p>Turn messy filenames into readable series, volume, and chapter labels. Customize the prompt and approve or edit each suggestion.</p>
+          </li>
+          <li>
+            <h3>Find series and genres</h3>
+            <p>Match books to AniList, MyAnimeList, or MangaDex in the Windows reader. Confirm the series and choose which genres to keep.</p>
+          </li>
+          <li>
+            <h3>Find finished downloads</h3>
+            <p>Watch a download folder or connect qBittorrent on your PC. ManaShelf finds completed downloads and lets you choose which books to import or send.</p>
+          </li>
+          <li>
+            <h3>Smaller files, same quality</h3>
+            <p>Make a lossless copy of a ZIP or CBZ comic. ManaShelf verifies converted pages pixel for pixel and shows the new file size. Savings vary by comic.</p>
+          </li>
+          <li>
+            <h3>Send books over Wi-Fi</h3>
+            <p>Keep the full collection on your PC. Send the books you want to your tablet over your home network and read them offline.</p>
+          </li>
+        </ul>
+      </div>
     </section>
     <section class="library-band" aria-labelledby="library-title">
       <div class="container library-grid">
         <div>
           <h2 id="library-title">Find the next volume.</h2>
           <p>Group books by series and browse by genre or category. Open CBZ, ZIP, CBR, CB7, CBT, PDF, EPUB, and TXT files from your collection.</p>
-          <p>ManaShelf helps you organize the folders on your Windows PC and choose which books to send.</p>
         </div>
         <figure>
           <img src="./assets/library-browse.png" width="1220" height="740" loading="lazy"
@@ -54,7 +96,7 @@
       <ul class="platforms">
         <li>
           <h3>Windows</h3>
-          <p>Read on your PC or use the built-in ManaShelf companion.</p>
+          <p>Read on your PC and manage your collection with ManaShelf, included in the Windows download.</p>
           <a href="./windows/">Windows setup and releases</a>
         </li>
         <li>
