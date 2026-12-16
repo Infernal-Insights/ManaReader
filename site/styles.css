@@ -318,16 +318,17 @@ summary:hover, details[open] summary { color: var(--teal); }
   .example:has([value="files"]:checked) .book-title { display: none; }
 }
 .features {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.8rem 4.5%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2.8rem 5%;
   margin-top: clamp(3rem, 5vw, 5rem);
   border-top: 1px solid #c2dddb;
   padding-top: 3rem;
 }
+.features li { flex-basis: 30%; }
 .features .icon { color: var(--teal); width: 1.8rem; height: 1.8rem; }
 .features h3 { margin: .5rem 0; }
-.features details { margin-top: .2rem; }
 .download-band { padding-block: clamp(3.5rem, 6vw, 5rem); text-align: center; }
 .download-band h2 { color: white; }
 .download-band p { margin: 1rem auto 1.6rem; font-size: 1.1rem; }
@@ -379,7 +380,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .actions { gap: .4rem 1.2rem; }
   .reader, .shelf-intro { gap: 6%; }
   .reader-copy, .shelf-intro > div { font-size: 1rem; }
-  .features { grid-template-columns: 1fr 1fr; }
+  .features li { flex-basis: 47.5%; }
   .example { padding: 1.3rem 1.45rem .65rem; }
   .book-list li { gap: .8rem; }
 }
@@ -422,7 +423,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .reader, .shelf { padding-block: 3.5rem; }
   .jackets { width: 88%; margin-inline: auto; }
   .reader-copy, .shelf-intro > div { font-size: 1.04rem; }
-  .features { gap: 1.9rem; }
+  .features { row-gap: 1.9rem; }
   .features h3 { font-size: 1.12rem; }
   .features p { font-size: .98rem; }
   .footer-inner nav { justify-content: center; gap: 0 1rem; }
@@ -430,8 +431,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .button { min-height: 50px; font-size: .97rem; }
 }
 @media (max-width: 530px) {
-  .features { grid-template-columns: 1fr; }
-  .features li { padding-left: 2.6rem; position: relative; }
+  .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
   .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { margin-top: 0; }
   .example { padding: 1.1rem 1rem .5rem; }
