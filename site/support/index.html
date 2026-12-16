@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Get help opening your books, transferring from Windows, and reporting issues with Mana Reader and ManaShelf.">
-  <meta name="theme-color" content="#fffaf2">
-  <title>Support — Mana Reader</title>
+  <meta name="description" content="Get help with your books, folder imports, Wi-Fi transfers and reading progress. Contact the Mana Reader team by email or report a bug.">
+  <meta name="theme-color" content="#04192f">
+  <title>Help with Mana Reader and ManaShelf</title>
   <link rel="icon" href="../assets/manareader.png" type="image/png">
+  <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -14,37 +15,73 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../">
-        <img src="../assets/manareader.png" alt="" width="38" height="38">
+        <img src="../assets/manareader.png" alt="" width="40" height="40">
         Mana Reader
       </a>
       <nav aria-label="Main navigation">
+        <a href="../#reader">Reader</a>
         <a href="../#manashelf">ManaShelf</a>
-        <a href="../windows/">Windows</a>
         <a href="../support/" aria-current="page">Support</a>
       </nav>
+      <a class="nav-download" href="../windows/">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
+      </a>
     </div>
   </header>
-  <main class="container article" id="main">
-    <div class="article-heading">
-      <h1>Mana Reader support</h1>
-      <p class="lead">Find help importing books, moving them to a tablet, or keeping your local collection intact.</p>
+  <main id="main">
+    <div class="page-heading">
+      <div class="article">
+        <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#mail"></use></svg> Mana Reader support</p>
+        <h1>How can we help?</h1>
+        <p>Having trouble with a book or setting up ManaShelf? Start with the questions below or email <a href="mailto:support@manareader.com">support@manareader.com</a>.</p>
+      </div>
     </div>
-    <h2>Add a book collection</h2>
-    <p>In Mana Reader, choose a book file or folder in the system picker. On Windows, use <strong>Read in place</strong> to keep the originals where they are. Keep that folder or drive accessible while you read. Imports copied to the device can be read offline.</p>
-    <h2>Transfer from a PC</h2>
-    <p>Follow the <a href="../windows/">ManaShelf setup and transfer guide</a>. If a connection stalls, check that both devices are on the same trusted Wi-Fi, keep the receiver open on the tablet, and use the address and code currently shown there. Grant local network access if your device requests it.</p>
-    <h2>Keep your originals and reading progress</h2>
-    <p>Keep copies of your original book files before reinstalling or switching from a development preview to a store build. Store builds and preview builds can use different signing certificates. Uninstalling can remove the books copied into the app and their local reading positions, labels, and ratings.</p>
-    <h2>Report an issue or ask a privacy question</h2>
-    <p>Email <a href="mailto:support@manareader.com">support@manareader.com</a> for a private reply, or use the public issue tracker. Include your device model, system version, Mana Reader version, and the steps to reproduce the problem. Use a sample book and keep private filenames, credentials, local network addresses, and personal details out of the report.</p>
-    <a class="button" href="https://github.com/Infernal-Insights/ManaReader/issues">Open the public issue tracker</a>
+    <div class="article guide">
+      <h2>Books and folders</h2>
+      <details>
+        <summary>Can I add a whole series at once?</summary>
+        <p>Choose <strong>Add books</strong>, then <strong>Choose a folder</strong>. Select the folder that holds your series and choose <strong>Add all</strong>. Mana Reader also checks the folders inside it.</p>
+        <p>For a folder that keeps growing, use <a href="../windows/#organize">ManaShelf on Windows</a> to check for new books on a schedule.</p>
+      </details>
+      <details>
+        <summary>Do I need a second copy of every book?</summary>
+        <p>On Windows, choose <strong>Read in place</strong>. Mana Reader saves a link to the original. If the books live on an external drive, plug it in before reading.</p>
+        <p>Choose <strong>Copy into library</strong> if you want to read those books after unplugging the drive.</p>
+      </details>
+      <details>
+        <summary>Why won’t my ZIP open?</summary>
+        <p>A ZIP full of page images opens just like a CBZ. If the ZIP contains other books, extract them first, then add the books or their folder. Check that the archive opens normally on your computer and doesn’t require a password.</p>
+      </details>
+      <details>
+        <summary>How do I change a title or a cover?</summary>
+        <p>Open the book’s menu and choose <strong>Book details</strong> to edit its series or issue number. For a new cover, open the book, go to the page you want, then tap the center and choose the photo icon.</p>
+      </details>
+      <h2>Transfers and reading progress</h2>
+      <details>
+        <summary>Why can’t my PC reach my tablet?</summary>
+        <p>Make sure both devices are on the same trusted Wi-Fi network. Open <strong>Wi-Fi transfer</strong> on the tablet and grant local network access if prompted. Enter the current address and code on the PC. Keep the tablet’s transfer screen open until all the books arrive.</p>
+        <p>Some guest networks block connections between devices. Check your network settings if the transfer still won’t start.</p>
+      </details>
+      <details>
+        <summary>Will I keep my place if I switch devices or reinstall?</summary>
+        <p>Reading progress, ratings and labels stay on the device where you set them. Sending a book to another device starts a separate reading history there.</p>
+        <p>Uninstalling can erase these details and any books copied into the app. Keep your original files somewhere safe before reinstalling or switching from a preview to a store version.</p>
+      </details>
+      <h2>Still stuck?</h2>
+      <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. If the problem involves a book, a sample with the same issue helps. Leave out private filenames, passwords and network addresses.</p>
+      <p>For privacy questions or a private reply, email <a href="mailto:support@manareader.com">support@manareader.com</a>. You can also <a href="https://github.com/Infernal-Insights/ManaReader/issues">report a bug publicly on GitHub</a>.</p>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Mana Reader</span>
+      <a class="brand" href="../">
+        <img src="../assets/manareader.png" alt="" width="32" height="32">
+        Mana Reader
+      </a>
       <nav aria-label="Footer">
-        <a href="../privacy/">Privacy policy</a>
+        <a href="../windows/">Windows preview</a>
         <a href="../support/" aria-current="page">Support</a>
+        <a href="../privacy/">Privacy policy</a>
         <a href="https://github.com/Infernal-Insights/ManaReader">Source code</a>
       </nav>
     </div>

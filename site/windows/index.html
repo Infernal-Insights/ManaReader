@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download ManaShelf with Mana Reader for Windows. Find completed downloads, clean up titles, optimize comics losslessly, and send books to your tablet over Wi-Fi.">
-  <meta name="theme-color" content="#fffaf2">
-  <title>ManaShelf for Windows — Mana Reader</title>
+  <meta name="description" content="Get the Windows preview of Mana Reader with ManaShelf. Read your first comic, add a folder, organize titles and make smaller copies for your tablet.">
+  <meta name="theme-color" content="#04192f">
+  <title>Download Mana Reader and ManaShelf for Windows</title>
   <link rel="icon" href="../assets/manareader.png" type="image/png">
+  <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -14,57 +15,84 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../">
-        <img src="../assets/manareader.png" alt="" width="38" height="38">
+        <img src="../assets/manareader.png" alt="" width="40" height="40">
         Mana Reader
       </a>
       <nav aria-label="Main navigation">
+        <a href="../#reader">Reader</a>
         <a href="../#manashelf">ManaShelf</a>
-        <a href="../windows/" aria-current="page">Windows</a>
         <a href="../support/">Support</a>
       </nav>
+      <a class="nav-download" href="../windows/" aria-current="page">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
+      </a>
     </div>
   </header>
-  <main class="container article" id="main">
-    <div class="article-heading">
-      <img src="../assets/manashelf.png" alt="" width="68" height="68">
-      <h1>ManaShelf for Windows</h1>
-      <p class="lead">Manage the books already on your PC, clean up messy titles, and send selected volumes to your tablet. ManaShelf comes with Mana Reader for Windows.</p>
-      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.1/Mana-Reader-Windows.zip">Download the Windows preview</a>
-      <p class="muted">Windows x64 · ZIP · <a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.1">Release notes and SHA-256</a></p>
+  <main id="main">
+    <div class="page-heading">
+      <div class="container windows-intro">
+        <div>
+          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Preview release</p>
+          <h1>Mana Reader for Windows</h1>
+          <p>Get the reader and ManaShelf in one download. Read a comic on your PC or bring a whole collection into your library.</p>
+          <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.1/Mana-Reader-Windows.zip"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download ZIP</a>
+          <p class="version">Windows x64 · 20 MB · <a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.1">Release notes and SHA-256</a></p>
+        </div>
+        <img src="../assets/desktop-reader.webp" alt="" width="1080" height="720">
+      </div>
     </div>
-    <h2>From PC to tablet</h2>
-    <ol class="steps">
-      <li><strong>Open Mana Reader on your PC.</strong> Extract the full Windows ZIP and run <code>mana_reader.exe</code> from the extracted folder.</li>
-      <li><strong>Choose your folder.</strong> Open <strong>ManaShelf</strong> and choose the parent folder where you keep your books. ManaShelf lists supported files in that folder and its subfolders.</li>
-      <li><strong>Start the tablet receiver.</strong> Connect both devices to the same trusted home network. Open <strong>Wi-Fi transfer</strong> in Mana Reader on the tablet and leave the receiver open.</li>
-      <li><strong>Send the books you want.</strong> Select them in ManaShelf, choose <strong>Send</strong>, and enter the address and eight-digit code displayed on the tablet.</li>
-    </ol>
-    <p>Transfer uses local HTTP and accepts books up to 1 GiB each. The tablet saves the received books for offline reading.</p>
-    <section aria-labelledby="manage-title">
-      <h2 id="manage-title">Get more out of your collection</h2>
-      <dl class="feature-guide">
-        <dt>Avoid adding the same book twice</dt>
-        <dd><strong>Import here</strong> can link to your books in place. Mana Reader skips repeat links to the same file path. When you copy books into the library, it checks for byte-identical copies already stored there.</dd>
-        <dt>Clean up titles with an optional AI librarian</dt>
-        <dd>In <strong>Files</strong>, select books and choose <strong>Suggest titles</strong>. Copy the prompt into ChatGPT, Claude, Grok, Gemini, or your preferred chat app and paste the reply into ManaShelf. Use <strong>Review</strong> to approve, edit, or dismiss the suggestions. Approved labels apply to future imports and transfers.
-          <p>For scheduled suggestions while ManaShelf is open, connect a provider API key in <strong>AI cleanup</strong>. Requests send filenames and your instructions, and book pages stay on your device. Provider API charges may apply.</p>
-        </dd>
-        <dt>Look up series and genres</dt>
-        <dd>In the Mana Reader library, open a book’s menu and choose <strong>Match a title</strong>. Search AniList, MyAnimeList, or MangaDex, confirm the match, and keep the genres you want. Online MyAnimeList matching requires a client ID or access token.</dd>
-        <dt>Keep an eye on completed downloads</dt>
-        <dd>Open <strong>Sources &amp; schedule</strong> to watch a folder or connect the qBittorrent Web UI on this PC. Filter qBittorrent by category if you like. ManaShelf reads the completed downloads list without changing your torrents. Scheduled scans run while the app is open.</dd>
-        <dt>Save space without losing image quality</dt>
-        <dd>Select a ZIP or CBZ in <strong>Files</strong> and choose <strong>Optimize for tablet</strong>. <strong>Same image quality</strong> mode uses lossless WebP and verifies converted pages at their original pixel dimensions. Compare a sample, save a new CBZ, and see the final size. The original stays untouched and savings depend on how the pages were originally compressed.</dd>
-      </dl>
-    </section>
-    <p><a href="../support/">Get help with Windows or Wi-Fi transfer</a></p>
+    <div class="article guide">
+      <h2>Open your first book</h2>
+      <ol>
+        <li>Right-click the downloaded ZIP and choose <strong>Extract All</strong>. Open the extracted folder and run <code>mana_reader.exe</code>. Keep the other files in the same folder.</li>
+        <li>Choose <strong>Try sample comic</strong> for a quick look, or select <strong>Add a folder</strong> and pick the folder that holds your books. Mana Reader checks the subfolders too.</li>
+        <li>Choose <strong>Read in place</strong> to use the files you already have, then select <strong>Add all</strong>. Open a book by clicking its cover.</li>
+      </ol>
+      <h2 id="organize">Organize books with ManaShelf</h2>
+      <p>In Mana Reader, open <strong>ManaShelf</strong> and select <strong>Choose a folder</strong>. You’ll see the books it finds under <strong>Files</strong>. Select the ones you want on your reading shelf and choose <strong>Import here</strong>.</p>
+      <details>
+        <summary>How do I keep up with new downloads?</summary>
+        <p>Open <strong>Sources &amp; schedule</strong> to watch your downloads folder and choose how often to check it. Scheduled scans run while the app is open.</p>
+        <p>If you use qBittorrent, enable its Web UI on this PC, then choose <strong>Connect qBittorrent</strong> in ManaShelf. Enter your local port and sign-in details. You can filter by category. ManaShelf lists completed books without changing your torrents.</p>
+      </details>
+      <details>
+        <summary>How does Mana Reader spot duplicates?</summary>
+        <p>When you read in place, Mana Reader skips a file you’ve already linked at the same location. Two paths count as separate links. When you copy books into the library, it checks for an exact match with files it already stores, even if the names differ.</p>
+      </details>
+      <details>
+        <summary>Can AI help with hard-to-read filenames?</summary>
+        <p>Yes. Select up to 12 books in <strong>Files</strong> and choose <strong>Suggest titles</strong>. Paste the prompt into ChatGPT, Claude, Grok or Gemini, then paste the reply into ManaShelf. In <strong>Review</strong>, edit or approve the titles you want. ManaShelf uses them the next time you import or send those books.</p>
+        <p>You can also add your own API key in <strong>AI cleanup</strong> and request suggestions on each scan. Your provider receives filenames and your instructions. Pages and folder paths stay on your PC. API use may cost extra.</p>
+      </details>
+      <details>
+        <summary>Where can I look up a series and its genres?</summary>
+        <p>In your Mana Reader library, open the book’s menu and choose <strong>Match a title</strong>. Search AniList, MangaDex or MyAnimeList, confirm the match and keep the genres you like. You can add your own in <strong>Book details</strong>.</p>
+        <p>Online searches on MyAnimeList require a client ID or access token.</p>
+      </details>
+      <details>
+        <summary>Can I shrink a comic without losing detail?</summary>
+        <p>Select one ZIP or CBZ in ManaShelf and choose <strong>Optimize for tablet</strong>. Keep <strong>Same image quality</strong> selected for lossless compression. ManaShelf verifies that every converted page has the same dimensions and pixels as the original.</p>
+        <p>Preview a page, then save a new CBZ to see its final size. The original stays in your folder. Already compressed pages may save little or no space.</p>
+      </details>
+      <details id="transfer">
+        <summary>How do I send books to a tablet?</summary>
+        <p>If you’re testing Mana Reader on a tablet, connect both devices to the same trusted home network. On the tablet, open <strong>Wi-Fi transfer</strong> and leave it open.</p>
+        <p>Select books in ManaShelf, choose <strong>Send</strong>, and enter the address and eight-digit code on the tablet. When the transfer finishes, close the transfer screen. You can now read those books offline.</p>
+        <p>Transfers use unencrypted HTTP and accept files up to 1 GiB each.</p>
+      </details>
+      <a class="text-link help-link" href="../support/">Get help with Mana Reader <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#right"></use></svg></a>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Mana Reader</span>
+      <a class="brand" href="../">
+        <img src="../assets/manareader.png" alt="" width="32" height="32">
+        Mana Reader
+      </a>
       <nav aria-label="Footer">
-        <a href="../privacy/">Privacy policy</a>
+        <a href="../windows/" aria-current="page">Windows preview</a>
         <a href="../support/">Support</a>
+        <a href="../privacy/">Privacy policy</a>
         <a href="https://github.com/Infernal-Insights/ManaReader">Source code</a>
       </nav>
     </div>

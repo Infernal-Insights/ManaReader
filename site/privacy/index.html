@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="How Mana Reader and the Windows ManaShelf companion use local files and optional network connections.">
-  <meta name="theme-color" content="#fffaf2">
+  <meta name="description" content="Learn what Mana Reader and ManaShelf store on your device, what optional services receive and how to remove your library data.">
+  <meta name="theme-color" content="#04192f">
   <title>Privacy policy — Mana Reader</title>
   <link rel="icon" href="../assets/manareader.png" type="image/png">
+  <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -14,40 +15,63 @@
   <header class="site-header">
     <div class="container header-inner">
       <a class="brand" href="../">
-        <img src="../assets/manareader.png" alt="" width="38" height="38">
+        <img src="../assets/manareader.png" alt="" width="40" height="40">
         Mana Reader
       </a>
       <nav aria-label="Main navigation">
+        <a href="../#reader">Reader</a>
         <a href="../#manashelf">ManaShelf</a>
-        <a href="../windows/">Windows</a>
         <a href="../support/">Support</a>
       </nav>
+      <a class="nav-download" href="../windows/">
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
+      </a>
     </div>
   </header>
-  <main class="container article" id="main">
-    <div class="article-heading">
-      <h1>Privacy policy</h1>
-      <p class="lead">This policy covers Mana Reader, its Windows ManaShelf companion, and this website.</p>
+  <main id="main">
+    <div class="page-heading">
+      <div class="article">
+        <h1>Privacy policy</h1>
+        <p>You can read offline without a Mana Reader account. Your library lives on your device. You choose which folders to open, which books to transfer and which services to connect.</p>
+      </div>
     </div>
-    <h2>Books and library activity</h2>
-    <p>Mana Reader reads the files and folders you choose. It stores local copies or links, cover images, titles, labels, ratings, and reading positions on your device. It uses these records to organize the library and resume reading. Reading works without a Mana Reader account.</p>
-    <h2>Transfers and server connections</h2>
-    <p>Wi-Fi transfer sends selected books and their file or catalog names directly between devices on your local network using HTTP. Open the receiver only while using a trusted network, then close it when you finish. For SMB, SFTP, WebDAV, or Komga, you choose the server that receives its connection details and any credentials required to browse or import books. Credentials are kept for the connection session.</p>
-    <h2>Optional lookup and desktop tools</h2>
-    <p>If your version offers an online catalog or list lookup, its provider receives the search terms or account name you submit. If you enter a provider token, it goes to that provider for authentication. Opening an external link uses your browser and the destination's own data practices.</p>
-    <p>On Windows, optional AI title suggestions send filenames and your prompt to the provider you select when you authorize requests. ManaShelf uses the response to propose titles for you to review. API keys stay in app memory. You can turn automatic requests off in ManaShelf. The optional qBittorrent connection reads completed-download information from your local qBittorrent service using the credentials you enter for that session.</p>
-    <h2>Retention, deletion, and support</h2>
-    <p>Local shelf entries stay on the device until you remove them, clear the library, or remove the app's local storage. <strong>Remove from library</strong> removes a link and its associated reading data while preserving the linked source file. <strong>Delete library copy</strong> removes the app's own copy and reading data. <strong>Settings → Clear library</strong> clears library entries and their data. Clear Windows source and scheduling preferences in ManaShelf or through your device's app-data controls.</p>
-    <p>Service providers handle data you send to their services under their own policies. Use the service's privacy controls to manage or remove that information. For app privacy or deletion questions, use <a href="../support/">Mana Reader support</a>.</p>
-    <h2>Website and downloads</h2>
-    <p>This site serves public product and support pages. The hosting and download services can process request data, such as an IP address, to deliver and protect those pages and downloads. GitHub manages posts you choose to make in the project's public issue tracker. Your app library remains on your devices and the servers you choose.</p>
+    <div class="article guide">
+      <h2>What stays on your device</h2>
+      <p>Mana Reader uses the files and folders you select. It stores links or copies of books, covers, titles, labels, ratings and reading positions so you can browse your collection and resume reading.</p>
+      <p>On Windows, ManaShelf also saves the folders you watch, your scan schedule, custom AI instructions, review history and approved titles.</p>
+      <h2>Transferring books and connecting to servers</h2>
+      <p>Wi-Fi transfer sends the books you select, their filenames and any approved series or issue labels directly between devices. It uses unencrypted HTTP. Use a trusted local network and close the transfer screen when you finish.</p>
+      <p>When you connect to SMB, SFTP, WebDAV or Komga, the server you choose receives the requests and sign-in information it needs to let you browse and import books. Mana Reader keeps credentials for that session.</p>
+      <p>If you connect qBittorrent, ManaShelf uses your session credentials to read details about completed downloads from qBittorrent on your PC.</p>
+      <h2>Looking up books online</h2>
+      <p>When you search a catalog or look up a reading list, the service receives the search terms or account name you enter. It also receives any client ID or access token you supply for authentication. Opening a catalog link takes you to that service in your browser.</p>
+      <h2>Optional AI suggestions</h2>
+      <p>Automatic AI requests are off by default. If you paste a prompt into a chat app, you share that prompt with the chat service. If you connect an API and enable requests, ManaShelf sends filenames and your instructions to the provider you choose. Book pages and folder paths stay on your PC.</p>
+      <p>ManaShelf shows the suggested titles for your review. You can turn off scheduled requests in <strong>AI cleanup</strong>. API keys stay in memory until you disconnect or quit the app.</p>
+      <h2>Removing library data</h2>
+      <p>Library entries and reading data stay on your device until you remove them or clear the app’s storage. In Mana Reader, you can do any of the following.</p>
+      <ul>
+        <li><strong>Remove from library</strong> clears the link and reading data for a book. You keep the original file.</li>
+        <li><strong>Delete library copy</strong> removes the app’s copy of a book and its reading data.</li>
+        <li><strong>Library settings → Clear library</strong> removes all library entries, copies and reading data on this device. Files in your own folders stay in place.</li>
+      </ul>
+      <p>Manage watched folders and scan schedules in ManaShelf. To clear other local preferences and review history, use your device’s app storage controls.</p>
+      <h2>This website and other services</h2>
+      <p>GitHub hosts this site and our downloads. It may process request information, including your IP address, to deliver and protect those services. Reports posted in our GitHub issue tracker are public.</p>
+      <p>Each service you choose handles information under its own privacy policy. Use that service’s privacy controls to manage or delete information you’ve shared with it.</p>
+      <p>For help with privacy or deleting your data, email <a href="mailto:support@manareader.com">support@manareader.com</a>.</p>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>Mana Reader</span>
+      <a class="brand" href="../">
+        <img src="../assets/manareader.png" alt="" width="32" height="32">
+        Mana Reader
+      </a>
       <nav aria-label="Footer">
-        <a href="../privacy/" aria-current="page">Privacy policy</a>
+        <a href="../windows/">Windows preview</a>
         <a href="../support/">Support</a>
+        <a href="../privacy/" aria-current="page">Privacy policy</a>
         <a href="https://github.com/Infernal-Insights/ManaReader">Source code</a>
       </nav>
     </div>
