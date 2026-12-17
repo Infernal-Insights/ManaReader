@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Get help with your books, folder imports, Wi-Fi transfers and reading progress. Contact the Mana Reader team by email or report a bug.">
+  <meta name="description" content="Set up the Windows preview, open comics and ebooks, fix folder imports, and find help for your Mana Reader library and ManaShelf.">
   <meta name="theme-color" content="#04192f">
   <title>Help with Mana Reader and ManaShelf</title>
+  <link rel="canonical" href="https://www.manareader.com/support/">
   <link rel="icon" href="../assets/manareader.png" type="image/png">
   <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../styles.css">
@@ -16,12 +19,12 @@
     <div class="container header-inner">
       <a class="brand" href="../">
         <img src="../assets/manareader.png" alt="" width="40" height="40">
-        Mana Reader
+        <span>Mana Reader</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="../#reader">Reader</a>
-        <a href="../#manashelf">ManaShelf</a>
-        <a href="../support/" aria-current="page">Support</a>
+        <a href="../#manashelf">Organize</a>
+        <a href="../support/" aria-current="page">Help</a>
+        <a href="../privacy/">Privacy</a>
       </nav>
       <a class="nav-download" href="../windows/">
         <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
@@ -37,16 +40,32 @@
       </div>
     </div>
     <div class="article guide">
+      <h2>Getting started on Windows</h2>
+      <details>
+        <summary>Why won’t the Windows preview start?</summary>
+        <p>Right-click the downloaded ZIP and choose <strong>Extract All</strong>. Open the new folder and run <code>mana_reader.exe</code> from there. If you moved the program by itself, extract the whole ZIP again. It needs the files beside it.</p>
+        <p>If Windows displays a security warning, stop and check the <a href="../windows/">official download and checksum</a>. If you’re unsure, send us the wording of the warning. Leave your security settings on.</p>
+      </details>
+      <details>
+        <summary>Where do I find my version number?</summary>
+        <p>Right-click <code>mana_reader.exe</code> in File Explorer. Open <strong>Properties → Details</strong> and look for <strong>Product version</strong>. If you know the release name, include that in your report too.</p>
+      </details>
+      <details>
+        <summary>How do I remove the portable preview?</summary>
+        <p>Close Mana Reader and remove the folder you extracted from the Windows ZIP. First check that you haven’t saved any of your own books in that folder.</p>
+        <p>The <a href="../privacy/#storage">library data folder</a> is separate. Removing the program leaves your library, copied books and reading history on this PC. See <a href="../privacy/#removing">how to remove library data</a> if you want to clear those too.</p>
+      </details>
+      <h2 id="formats">Which files can I open?</h2>
+      <p>Read comics in CBZ, ZIP, CBR, RAR, CB7, 7Z, CBT or TAR archives, plus books in PDF, EPUB and TXT. You can also turn a folder of page images into a comic.</p>
       <h2>Books and folders</h2>
       <details>
         <summary>Can I add a whole series at once?</summary>
-        <p>Choose <strong>Add books</strong>, then <strong>Choose a folder</strong>. Select the folder that holds your series and choose <strong>Add all</strong>. Mana Reader also checks the folders inside it.</p>
-        <p>For a folder that keeps growing, use <a href="../windows/#organize">ManaShelf on Windows</a> to check for new books on a schedule.</p>
+        <p>On the welcome screen, select <strong>Add a folder</strong>. From an existing library, choose <strong>Add books → Choose a folder</strong>. Pick the folder that holds your series, including any subfolders, then choose <strong>Add all</strong>.</p>
+        <p>For a folder that keeps growing, <a href="../windows/#organize">set up ManaShelf</a> to check for new books on a schedule.</p>
       </details>
       <details>
         <summary>Do I need a second copy of every book?</summary>
-        <p>On Windows, choose <strong>Read in place</strong>. Mana Reader saves a link to the original. If the books live on an external drive, plug it in before reading.</p>
-        <p>Choose <strong>Copy into library</strong> if you want to read those books after unplugging the drive.</p>
+        <p>No. On Windows, choose <strong>Read in place</strong> to link to the original. If you want to read after unplugging an external drive, choose <strong>Copy into library</strong> instead.</p>
       </details>
       <details>
         <summary>Why won’t my ZIP open?</summary>
@@ -54,18 +73,21 @@
       </details>
       <details>
         <summary>How do I change a title or a cover?</summary>
-        <p>Open the book’s menu and choose <strong>Book details</strong> to edit its series or issue number. For a new cover, open the book, go to the page you want, then tap the center and choose the photo icon.</p>
+        <p>Open the book’s menu and choose <strong>Book details</strong> to edit its series or issue number. For a new cover, open the book, go to the page you want, then click or tap the center and choose the photo icon.</p>
       </details>
-      <h2>Transfers and reading progress</h2>
+      <h2>Phones, tablets and reading progress</h2>
       <details>
-        <summary>Why can’t my PC reach my tablet?</summary>
-        <p>Make sure both devices are on the same trusted Wi-Fi network. Open <strong>Wi-Fi transfer</strong> on the tablet and grant local network access if prompted. Enter the current address and code on the PC. Keep the tablet’s transfer screen open until all the books arrive.</p>
-        <p>Some guest networks block connections between devices. Check your network settings if the transfer still won’t start.</p>
+        <summary>Where can I get Mana Reader for my phone or tablet?</summary>
+        <p>Only the <a href="../windows/">Windows preview</a> is publicly available. We plan to bring Mana Reader to Google Play, the Amazon Appstore and the Apple App Store. You’ll be able to read on your device without a PC or ManaShelf.</p>
       </details>
       <details>
-        <summary>Will I keep my place if I switch devices or reinstall?</summary>
-        <p>Reading progress, ratings and labels stay on the device where you set them. Sending a book to another device starts a separate reading history there.</p>
-        <p>Uninstalling can erase these details and any books copied into the app. Keep your original files somewhere safe before reinstalling or switching from a preview to a store version.</p>
+        <summary>Will my page, ratings and labels follow me to another device?</summary>
+        <p>No. Each device keeps its own reading history, ratings and labels. A Wi-Fi transfer copies the book. Keep your originals and back up your library before removing the app or switching devices.</p>
+      </details>
+      <details>
+        <summary>Tablet testers · Why can’t my PC reach my tablet?</summary>
+        <p>With a compatible test build, keep the transfer screen open on the tablet. Use the current address and code on your PC and check that both devices are on the same trusted Wi-Fi network. Some guest networks block connections between devices.</p>
+        <p><a href="../windows/#transfer">Check the RC1 transfer steps and file size limit</a>.</p>
       </details>
       <h2>Still stuck?</h2>
       <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. If the problem involves a book, a sample with the same issue helps. Leave out private filenames, passwords and network addresses.</p>
@@ -80,7 +102,7 @@
       </a>
       <nav aria-label="Footer">
         <a href="../windows/">Windows preview</a>
-        <a href="../support/" aria-current="page">Support</a>
+        <a href="../support/" aria-current="page">Help</a>
         <a href="../privacy/">Privacy policy</a>
         <a href="https://github.com/Infernal-Insights/ManaReader">Source code</a>
       </nav>

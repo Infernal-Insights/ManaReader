@@ -160,23 +160,32 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 .hero::before {
   content: "";
   z-index: -1;
-  background: linear-gradient(90deg, #01162df2, #01162dbd 36%, #01162d00 61%);
+  background: linear-gradient(90deg, #01162df2, #01162dde 36%, #01162d8a 52%, #01162d00 66%);
 }
-.hero .container { padding-block: 4rem 4.8rem; }
+.hero .container { padding-block: 3rem 3.6rem; }
 .hero h1 {
-  font-size: clamp(4.25rem, 6.45vw, 6.35rem);
-  line-height: .99;
+  max-width: 10.2em;
+  font-size: clamp(3rem, 4.6vw, 4.15rem);
+  line-height: 1.04;
   color: white;
   letter-spacing: -.052em;
 }
-.hero em { color: var(--mint); font-weight: 550; }
+.hero em, .download-band em { color: var(--mint); font-weight: 550; }
 .hero p {
-  max-width: 26em;
+  max-width: 25em;
   margin-top: 1.65rem;
   font-size: clamp(1.05rem, 1.35vw, 1.24rem);
   line-height: 1.55;
 }
+.hero .actions { flex-wrap: wrap; max-width: 55%; gap: .3rem 1.45rem; }
 .hero .text-link { color: white; }
+.hero .availability {
+  margin-top: 1rem;
+  max-width: 34em;
+  font-size: .94rem;
+  color: #d4e2ee;
+}
+.availability a { color: var(--mint); white-space: nowrap; }
 .hero .text-link .icon { color: var(--mint); }
 
 /* Sample library */
@@ -187,7 +196,7 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   align-items: center;
 }
 .reader, .shelf { padding-block: clamp(4.5rem, 7.5vw, 7.25rem); }
-.reader-copy, .shelf-intro > div { font-size: 1.09rem; }
+.reader-copy, .shelf-copy { font-size: 1.09rem; }
 .eyebrow {
   gap: .65em;
   color: var(--teal);
@@ -199,7 +208,22 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 }
 .eyebrow .icon { width: 1.6em; height: 1.6em; stroke-width: 2; }
 .reader h2, .shelf h2 { margin-bottom: .42em; }
-.formats { margin-top: 1rem; }
+.formats .container, .formats ul {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.formats .container { gap: .65rem 2rem; padding-block: 1.6rem; font-weight: 650; }
+.formats ul { list-style: none; padding: 0; gap: .38rem; }
+.formats li {
+  font-size: .82rem;
+  padding: .18rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  color: var(--ink);
+}
+.formats a { font-size: .93rem; }
 summary {
   color: var(--ink);
   min-height: 46px;
@@ -215,8 +239,6 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: "+"; font: 400 1.55rem/1 "DM Sans", sans-serif; }
 details[open] summary::after { content: "−"; }
 summary:hover, details[open] summary { color: var(--teal); }
-.formats summary { color: var(--teal); font-size: 1rem; justify-content: start; gap: .55rem; }
-.formats p { font-size: 1rem; }
 
 .jackets {
   position: relative;
@@ -270,9 +292,31 @@ summary:hover, details[open] summary { color: var(--teal); }
 
 /* ManaShelf */
 .shelf { background: var(--ice); }
-.shelf-intro { grid-template-columns: 1fr 1.1fr; }
-.shelf-intro .text-link { margin-top: .9rem; font-size: 1rem; }
+.shelf-intro {
+  grid-template-columns: 1fr 1.1fr;
+  grid-template-rows: auto auto;
+  row-gap: 1.6rem;
+}
+.shelf-copy { align-self: end; }
+.demo-hint { color: var(--teal); }
+.demo-next { align-self: start; }
+.demo-next p { margin-top: .8rem; font-size: .94rem; }
+.demo-next .button, .guide .button { background: var(--ink); color: white; }
+.demo-next .button:hover, .guide .button:hover { background: var(--teal); }
+.guide .button { min-height: 44px; padding: .7rem 1.25rem; margin-bottom: 1.2rem; font-size: .95rem; }
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem 8%;
+  padding-block: clamp(3rem, 6vw, 5rem);
+  border-top: 1px solid var(--line);
+}
+.answers h2 { font-size: clamp(1.7rem, 2.45vw, 2.2rem); margin-bottom: .6em; }
+.answers p { font-size: 1.06rem; }
+.answers .text-link { margin-top: .65rem; }
 .example {
+  grid-area: 1 / 2 / 3 / 3;
+  scroll-margin-top: 8rem;
   min-width: 0;
   padding: 1.75rem 2rem 1rem;
   border-radius: 1.45rem;
@@ -287,6 +331,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   background: #ecf3f5;
   border-radius: 2rem;
 }
+.switch label { -webkit-tap-highlight-color: transparent; }
 .switch span {
   display: grid;
   place-items: center;
@@ -312,7 +357,7 @@ summary:hover, details[open] summary { color: var(--teal); }
 .book-list .cover { width: 43px; flex: none; }
 .book-title { color: var(--ink); font-weight: 700; line-height: 1.3; }
 .book-title small { display: block; color: var(--text); margin-top: .3rem; font-weight: 450; }
-.book-list code { line-height: 1.5; font-size: .85rem; }
+.book-list code { min-width: 0; line-height: 1.5; font-size: .85rem; }
 @supports selector(:has(*)) {
   .example:has([value="titles"]:checked) code,
   .example:has([value="files"]:checked) .book-title { display: none; }
@@ -332,7 +377,7 @@ summary:hover, details[open] summary { color: var(--teal); }
 .download-band { padding-block: clamp(3.5rem, 6vw, 5rem); text-align: center; }
 .download-band h2 { color: white; }
 .download-band p { margin: 1rem auto 1.6rem; font-size: 1.1rem; }
-.download-band .platforms { max-width: 45rem; margin-bottom: 0; color: #bbcede; font-size: .92rem; }
+
 
 /* Download, support and privacy pages */
 .page-heading { background: var(--ice); padding-block: clamp(3.2rem, 6vw, 5.25rem); }
@@ -352,6 +397,20 @@ summary:hover, details[open] summary { color: var(--teal); }
 .guide { padding-block: clamp(3rem, 6vw, 5rem); font-size: 1.075rem; }
 .guide h2 { font-size: clamp(1.85rem, 4vw, 2.3rem); margin: 1.6em 0 .65em; }
 .guide > h2:first-child { margin-top: 0; }
+.guide h3 { margin: 1.6em 0 .6em; }
+.guide a, .page-heading a { overflow-wrap: anywhere; }
+.guide p + ol { margin-top: 1rem; }
+.storage-options {
+  margin-top: 1.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  background: var(--ice);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  gap: 1.5rem;
+}
+.storage-options h3 { margin-top: 0; }
+.storage-options p { font-size: 1rem; }
 .guide li + li { margin-top: .9rem; }
 .guide ol, .guide ul { padding-left: 1.25em; }
 .guide li { padding-left: .4em; }
@@ -364,6 +423,7 @@ summary:hover, details[open] summary { color: var(--teal); }
 .guide summary { padding-block: 1.05rem; line-height: 1.4; }
 .guide details[open] { padding-bottom: 1.35rem; }
 .guide details[open] summary { padding-bottom: .6rem; }
+.guide details p[id] { scroll-margin-top: 6rem; }
 .guide .help-link { display: inline-flex; margin-top: 2rem; }
 
 @media (min-width: 1850px) {
@@ -373,14 +433,15 @@ summary:hover, details[open] summary { color: var(--teal); }
 }
 @media (max-width: 1050px) {
   .container { width: 89%; }
-  .hero h1 { font-size: 6.8vw; }
-  .hero::before { background: linear-gradient(90deg, #01162df2, #01162dd9 39%, transparent 64%); }
+  .hero h1 { font-size: 4.85vw; }
+  .hero::before { background: linear-gradient(90deg, #01162df2, #01162de8 38%, transparent 69%); }
   .hero-art { object-position: 63% center; }
-  .hero p { max-width: 47%; }
+  .hero p, .hero .availability, .hero .actions { max-width: 49%; }
   .actions { gap: .4rem 1.2rem; }
-  .reader, .shelf-intro { gap: 6%; }
-  .reader-copy, .shelf-intro > div { font-size: 1rem; }
-  .features li { flex-basis: 47.5%; }
+  .reader, .shelf-intro { column-gap: 6%; }
+  .reader-copy, .shelf-copy { font-size: 1rem; }
+  .features { column-gap: 3.5%; }
+  .features li { flex-basis: 31%; }
   .example { padding: 1.3rem 1.45rem .65rem; }
   .book-list li { gap: .8rem; }
 }
@@ -393,7 +454,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .nav-download { padding-inline: .95em; }
   .hero { min-height: 495px; }
   .hero-art { object-position: 60% center; }
-  .hero .container { padding-block: 3.5rem; }
+  .hero .container { padding-block: 2.6rem; }
   .hero p { max-width: 45%; margin-top: 1.35rem; }
   .actions { margin-top: 1.4rem; flex-direction: column; align-items: start; }
   .reader { grid-template-columns: .95fr 1.05fr; }
@@ -401,9 +462,17 @@ summary:hover, details[open] summary { color: var(--teal); }
 }
 @media (max-width: 720px) {
   .container, .article { width: min(100% - 2.5rem, 550px); }
-  .header-inner { flex-wrap: wrap; padding-top: .9rem; gap: .3rem; }
-  .header-inner nav { order: 3; width: 100%; justify-content: space-between; }
-  .nav-download { min-height: 40px; }
+  .header-inner { min-height: 66px; flex-wrap: wrap; gap: .7rem; }
+  .header-inner .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .header-inner nav { flex: 1; justify-content: space-evenly; gap: .4rem; }
+  .nav-download { min-height: 42px; padding-inline: .72em; }
+  .nav-download .icon { display: none; }
   .hero { display: flex; flex-direction: column-reverse; }
   .hero-art {
     position: static;
@@ -414,25 +483,45 @@ summary:hover, details[open] summary { color: var(--teal); }
     mask-image: linear-gradient(transparent, black 20%);
   }
   .hero::before { display: none; }
-  .hero .container { padding-block: 2.5rem 1.5rem; text-align: center; }
-  .hero h1 { font-size: clamp(2.55rem, 11.8vw, 4.7rem); }
+  .hero .container { padding-block: 2rem 1.5rem; text-align: center; }
+  .hero h1 { max-width: 13em; margin-inline: auto; font-size: clamp(2.12rem, 9.1vw, 3.25rem); }
   .hero p { max-width: 26em; margin: 1.25rem auto 0; font-size: 1rem; }
+  .hero .availability { max-width: 24em; font-size: .9rem; margin-top: .55rem; }
+  .hero .actions { max-width: none; }
+  .formats .container { gap: .6rem 1rem; padding-block: 1.15rem; }
+  .formats ul { gap: .3rem; }
+  .formats li { font-size: .79rem; padding: .17rem .44rem; }
   .actions { flex-direction: row; justify-content: center; align-items: center; gap: .3rem 1.1rem; }
-  .reader, .shelf-intro, .windows-intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .reader, .shelf-intro, .windows-intro, .answers { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .shelf { padding-block: 2.4rem; }
+  .shelf-intro { gap: 1rem; }
+  .shelf-copy h2 { font-size: clamp(1.85rem, 8.2vw, 2.4rem); }
+  .shelf-copy p { line-height: 1.45; }
+  .shelf-copy .eyebrow { margin-bottom: .7rem; }
+  .shelf-copy .demo-hint { margin-top: .65rem; }
+  .book-list li { min-height: 74px; padding-block: .55rem; }
+  .book-list .cover { width: 36px; }
+  .example { grid-area: auto; scroll-margin-top: 22rem; }
+  .demo-next { text-align: center; }
   .windows-intro img { max-width: 320px; margin-inline: auto; }
   .reader, .shelf { padding-block: 3.5rem; }
   .jackets { width: 88%; margin-inline: auto; }
-  .reader-copy, .shelf-intro > div { font-size: 1.04rem; }
+  .reader-copy, .shelf-copy { font-size: 1.04rem; }
   .features { row-gap: 1.9rem; }
+  .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
+  .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { font-size: 1.12rem; }
   .features p { font-size: .98rem; }
   .footer-inner nav { justify-content: center; gap: 0 1rem; }
   .page-heading p:not(.eyebrow), .guide { font-size: 1.02rem; }
   .button { min-height: 50px; font-size: .97rem; }
 }
+/* Start the demo next to its instructions on shorter screens. */
+@media (max-width: 720px) and (max-height: 830px), (max-width: 374px) {
+  .shelf-copy .demo-hint { min-height: 2.9em; align-content: center; text-wrap: balance; }
+  .example { scroll-margin-top: 3.5rem; }
+}
 @media (max-width: 530px) {
-  .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
-  .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { margin-top: 0; }
   .example { padding: 1.1rem 1rem .5rem; }
   .book-title { font-size: .95rem; }
@@ -440,6 +529,8 @@ summary:hover, details[open] summary { color: var(--teal); }
 }
 @media (max-width: 370px) {
   .brand { font-size: 1.15rem; }
+  .header-inner { width: 95%; gap: .2rem; }
+  .header-inner nav a, .nav-download { font-size: .8rem; }
   .brand img { width: 29px; }
   .nav-download { padding-inline: .7em; font-size: .85rem; }
   .button { padding-inline: 1em; }
