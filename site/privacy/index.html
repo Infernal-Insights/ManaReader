@@ -55,10 +55,14 @@
       <p>In the public Windows preview, automatic requests are off by default. If you paste a prompt into a chat app, that service receives the text you share. If you enable a provider API, ManaShelf sends filenames and your instructions. It leaves out book pages and folder paths.</p>
       <p>You decide which suggestions to accept. You can turn off scheduled requests in <strong>AI cleanup</strong>. API keys stay in memory until you disconnect or quit.</p>
       <details>
+        <summary>What stays on my PC when I use Ollama?</summary>
+        <p id="local-ai">In test builds with <a href="../windows/#ollama">local AI</a>, choosing <strong>On this PC</strong> keeps title suggestions on your computer. ManaShelf sends filenames and your instructions to the local Ollama service. It leaves out folder paths and book pages.</p>
+        <p>The initial model download contacts Ollama’s model registry. After setup you can generate suggestions offline. Automatic suggestions are off by default. You can turn them on in <strong>Review → Title settings</strong>.</p>
+      </details>
+      <details>
         <summary>Additional features in newer test builds</summary>
         <p>Some testers have access to additional connections and settings. These features vary by build. ManaShelf can save catalog links and selected genres, and keep server connections open until you disconnect or quit.</p>
         <p>ManaShelf stores the titles and public URLs of feeds you save on this PC. Opening or refreshing an RSS or Atom feed contacts its publisher. Downloading a comic contacts the hosts that serve its images or attached book. Removing a feed keeps the books you downloaded.</p>
-        <p>Local suggestions use Ollama on your PC. Downloading the model contacts the model registry. Local processing uses filenames and your instructions on this computer. Suggestions during scans are off by default. You can change this in <strong>Review → Title settings</strong>.</p>
         <p>If you request online suggestions or paste a prompt into a chat app, that provider receives the selected filenames and instructions. ManaShelf excludes book pages and folder paths. The optional Claude Desktop extension can read one batch and return suggestions using a temporary code. The code expires after ten minutes, a successful reply or closing the dialog.</p>
         <p>In previews with ChatGPT sign-in, OpenAI manages your sign-in and plan usage. ManaShelf stores an installation identifier, client IDs, hashed account identifiers and consent status locally. Access tokens and API keys stay in memory during your session. You can disconnect in Title settings. Review each suggestion before applying it.</p>
       </details>

@@ -78,9 +78,22 @@
         <p><strong>Copy into library</strong> checks for identical content among stored copies, even when the filenames differ. Two editions with different contents can both appear.</p>
       </details>
       <details>
-        <summary>How can I get help with messy titles?</summary>
+        <summary>How can I get help with messy titles in the public preview?</summary>
         <p id="titles">In <strong>Files</strong>, select up to 12 books and choose <strong>Suggest titles</strong>. Check the prompt before sharing it with a chat app such as ChatGPT or Claude. Paste the reply back into ManaShelf. In <strong>Review</strong>, edit, approve or dismiss each suggestion.</p>
         <p>Copying and pasting works without an API key. For automatic suggestions, connect a provider in <strong>AI cleanup</strong> and turn on <strong>Request suggestions on each scan</strong>. You still choose which titles to keep. The provider receives filenames and instructions, and may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
+      </details>
+      <details>
+        <summary>How does local AI with Ollama work?</summary>
+        <p id="ollama"><strong>Local AI is in private testing.</strong> The public Windows preview (RC1) uses the chat and provider options above. Installing Ollama won’t add local AI to RC1.</p>
+        <p>In builds with local AI, ManaShelf uses a small model called <a href="https://ollama.com/library/qwen3:0.6b">Qwen3 0.6B</a>. It works on one filename at a time using your CPU. You don’t need a dedicated graphics card, an API key or a paid plan. There’s no per-title charge.</p>
+        <ol>
+          <li><strong>Set up once.</strong> Install <a href="https://docs.ollama.com/windows">Ollama for Windows</a> on Windows 10 22H2 or newer. Allow at least 4 GB of disk space for Ollama plus about 523 MB for the model.</li>
+          <li><strong>Choose local processing.</strong> In ManaShelf, open <strong>Review → Title settings</strong>, select <strong>On this PC</strong> and choose <strong>Download model</strong> if prompted. Once the download finishes, save your settings.</li>
+          <li><strong>Try a few books.</strong> In <strong>Files</strong>, select up to 12 books. Choose <strong>Suggest titles → Run on this PC</strong>, then approve, edit or dismiss the results in <strong>Review</strong>.</li>
+        </ol>
+        <p>For occasional cleanups, leave <strong>Suggest titles on each scan</strong> off. Turn it on if you want ManaShelf to check unreviewed filenames when it scans your folders. You still approve each change.</p>
+        <p>At the end of each batch, ManaShelf asks Ollama to <a href="https://docs.ollama.com/faq#how-do-i-keep-a-model-loaded-in-memory-or-make-it-unload-immediately">unload the model</a> and free up memory. The model stays on disk for next time. Ollama itself can stay open in the background.</p>
+        <p><a href="../privacy/#local-ai">What stays on my PC?</a></p>
       </details>
       <details>
         <summary>Can I add books from a server or network folder?</summary>

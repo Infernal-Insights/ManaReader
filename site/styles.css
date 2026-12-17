@@ -384,6 +384,33 @@ summary:hover, details[open] summary { color: var(--teal); }
   font-weight: 650;
 }
 
+/* Optional local title cleanup */
+.local-ai {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 2rem 7%;
+  align-items: center;
+  margin-top: clamp(2rem, 4.5vw, 4rem);
+  padding: clamp(1.6rem, 4vw, 3.5rem);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 1.45rem;
+}
+.local-ai h3 {
+  font: 600 clamp(2rem, 3.35vw, 3.1rem)/1.08 var(--display);
+  letter-spacing: -.045em;
+  margin-bottom: .42em;
+}
+.local-ai .text-link { margin-top: .75rem; }
+.local-ai dl, .local-ai dd { margin: 0; }
+.local-ai dl > div + div {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.local-ai dt { font-size: 1.08rem; font-weight: 750; color: var(--ink); }
+.local-ai dd { margin-top: .15rem; }
+
 /* The same sample book, with the reader’s own rating and category. */
 .collection-example { min-width: 0; }
 .book-caption {
@@ -564,6 +591,10 @@ summary:hover, details[open] summary { color: var(--teal); }
   .jackets { width: 88%; margin-inline: auto; }
   .reader-copy, .shelf-copy { font-size: 1.04rem; }
   .features { row-gap: 1.35rem; }
+  .local-ai { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.5rem 1.2rem; }
+  .local-ai .eyebrow { font-size: .74rem; letter-spacing: .08em; }
+  .local-ai .text-link { font-size: .94rem; }
+  .local-ai dt { line-height: 1.35; }
   .book-caption { margin-top: 1.7rem; }
   .next-shelf { padding: 1.8rem 1.3rem; border-radius: 1.25rem; }
   .upcoming { grid-template-columns: 1fr; margin-top: 1.6rem; }
