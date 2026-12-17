@@ -68,27 +68,38 @@
       <h3>Managing a growing collection</h3>
       <details>
         <summary>How do I keep up with new downloads?</summary>
-        <p>In ManaShelf, open <strong>Sources &amp; schedule</strong>. Add your downloads folder and choose how often to scan it. While ManaShelf is open, new books appear in <strong>Files</strong> for you to select and import.</p>
+        <p id="watch">In ManaShelf, open <strong>Sources &amp; schedule</strong>. Add your downloads folder and choose how often to check it. ManaShelf scans its subfolders too, so you can give each series its own folder.</p>
+        <p>While ManaShelf is open, new books appear in <strong>Files</strong>. Select a few chapters or an entire series and choose <strong>Import here</strong> to add them together.</p>
         <p>If you already use qBittorrent’s Web UI on this PC, choose <strong>Connect qBittorrent</strong> and enter its local port and sign-in details. Filter by category to see just your completed book downloads. ManaShelf leaves the torrents alone.</p>
       </details>
       <details>
         <summary>What happens if I add the same book twice?</summary>
-        <p><strong>Read in place</strong> skips a file you’ve already linked at that location. Files in two different folders count as separate links.</p>
+        <p id="duplicates"><strong>Read in place</strong> skips a file you’ve already linked at that location. Files in two different folders count as separate links.</p>
         <p><strong>Copy into library</strong> checks for identical content among stored copies, even when the filenames differ. Two editions with different contents can both appear.</p>
       </details>
       <details>
         <summary>How can I get help with messy titles?</summary>
-        <p>In <strong>Files</strong>, select up to 12 books and choose <strong>Suggest titles</strong>. Check the prompt before sharing it with a chat app such as ChatGPT or Claude. Paste the reply back into ManaShelf. In <strong>Review</strong>, edit, approve or dismiss each suggestion.</p>
-        <p>Copying and pasting works without an API key. For automatic suggestions, you can connect a provider in <strong>AI cleanup</strong>. The provider receives filenames and instructions, and may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
+        <p id="titles">In <strong>Files</strong>, select up to 12 books and choose <strong>Suggest titles</strong>. Check the prompt before sharing it with a chat app such as ChatGPT or Claude. Paste the reply back into ManaShelf. In <strong>Review</strong>, edit, approve or dismiss each suggestion.</p>
+        <p>Copying and pasting works without an API key. For automatic suggestions, connect a provider in <strong>AI cleanup</strong> and turn on <strong>Request suggestions on each scan</strong>. You still choose which titles to keep. The provider receives filenames and instructions, and may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
       </details>
       <details>
         <summary>Can I add books from a server or network folder?</summary>
         <p>Open <strong>Connections</strong> in the Windows preview. Choose your Komga library, an SMB network share, an SFTP server or a WebDAV folder. Enter the server details, sign in and select the books to import.</p>
       </details>
       <details>
-        <summary>How do I look up a series or add genres?</summary>
-        <p id="catalogs">In this preview, open a book’s menu in the reading library and choose <strong>Match a title</strong>. Search AniList, MangaDex or MyAnimeList, confirm the series and choose which genres to keep. MyAnimeList searches need your own client ID or access token.</p>
-        <p>To add genres yourself, choose <strong>Book details</strong>. You can do this offline.</p>
+        <summary>How do I get metadata from AniList or MyAnimeList?</summary>
+        <p id="catalogs">Open a book’s menu in the Windows reading library and choose <strong>Match a title</strong>. Look up the series on AniList, MyAnimeList or MangaDex. Check the match, choose the genres you want and select <strong>Link book</strong>.</p>
+        <p>Mana Reader saves the series name, catalog link and selected genres. The book keeps its volume or chapter, your reading position and any stars you’ve given it.</p>
+        <p>MyAnimeList online searches require a client ID or access token. To use a manga list you’ve already exported, choose <strong>Local export</strong> and open the XML or XML.GZ file. You can add missing genres yourself in <strong>Book details</strong>.</p>
+      </details>
+      <details>
+        <summary>Can I carry over my AniList or MyAnimeList ratings?</summary>
+        <p id="ratings">Online scores don’t import yet. Choose <strong>Reading list</strong> in the AniList or MyAnimeList connection to find a series and check how many chapters you’ve read. Your online list stays unchanged.</p>
+        <p>In the Windows preview, open <strong>Book details</strong> to give a book up to five stars. Choose <strong>Sort books → Rating</strong> to see your favorites first. These ratings stay on this device.</p>
+      </details>
+      <details>
+        <summary>How do I organize several books at once?</summary>
+        <p id="categories">Select the books in your library and choose <strong>Add labels</strong> to apply a genre, subgenre or category to the whole selection. Try “Rainy day reads” for a mix of comforting favorites or “Read next” for a short list of books you’ve been meaning to start.</p>
       </details>
       <details>
         <summary>For tablet testers only · How do I send books over Wi-Fi?</summary>

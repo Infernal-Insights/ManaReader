@@ -371,9 +371,65 @@ summary:hover, details[open] summary { color: var(--teal); }
   border-top: 1px solid #c2dddb;
   padding-top: 3rem;
 }
-.features li { flex-basis: 30%; }
+.features li { display: flex; flex-direction: column; align-items: start; flex-basis: 30%; }
 .features .icon { color: var(--teal); width: 1.8rem; height: 1.8rem; }
 .features h3 { margin: .5rem 0; }
+.features a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: auto;
+  padding-top: .55rem;
+  font-size: .94rem;
+  font-weight: 650;
+}
+
+/* The same sample book, with the reader’s own rating and category. */
+.collection-example { min-width: 0; }
+.book-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  column-gap: .7rem;
+  line-height: 1.45;
+  margin-top: 2.6rem;
+}
+.book-caption span { color: var(--teal); letter-spacing: .14em; }
+.book-caption small { width: 100%; text-align: center; font-size: .93rem; }
+.reader-copy .text-link { margin-top: .65rem; font-size: 1rem; }
+
+/* Availability is part of each feature, even on narrow screens. */
+.next-shelf {
+  padding: clamp(2rem, 4vw, 3.6rem);
+  color: #dcebf2;
+  background: var(--night);
+  border-radius: 1.6rem;
+}
+.next-shelf h2 { color: white; font-size: clamp(1.9rem, 3.2vw, 2.9rem); }
+.upcoming {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 2.1rem;
+}
+.upcoming > div { display: flex; flex-direction: column; align-items: start; }
+.upcoming > div:first-child { padding-right: 10%; }
+.upcoming > div + div { border-left: 1px solid #385066; padding-left: 10%; }
+.upcoming .stage {
+  display: inline-flex;
+  gap: .55rem;
+  align-items: center;
+  color: var(--mint);
+  font-size: .79rem;
+  letter-spacing: .085em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.upcoming > div + div .stage { color: #fdd99f; }
+.upcoming .stage .icon { width: 1.15rem; height: 1.15rem; }
+.upcoming h3 { color: white; margin-block: .85rem .55rem; font-size: 1.42rem; }
+.upcoming .text-link { margin-top: auto; padding-top: 1rem; color: var(--mint); }
+.next-shelf + .answers { border-top: none; }
 .download-band { padding-block: clamp(3.5rem, 6vw, 5rem); text-align: center; }
 .download-band h2 { color: white; }
 .download-band p { margin: 1rem auto 1.6rem; font-size: 1.1rem; }
@@ -507,7 +563,14 @@ summary:hover, details[open] summary { color: var(--teal); }
   .reader, .shelf { padding-block: 3.5rem; }
   .jackets { width: 88%; margin-inline: auto; }
   .reader-copy, .shelf-copy { font-size: 1.04rem; }
-  .features { row-gap: 1.9rem; }
+  .features { row-gap: 1.35rem; }
+  .book-caption { margin-top: 1.7rem; }
+  .next-shelf { padding: 1.8rem 1.3rem; border-radius: 1.25rem; }
+  .upcoming { grid-template-columns: 1fr; margin-top: 1.6rem; }
+  .upcoming > div:first-child { padding-right: 0; padding-bottom: 1.4rem; }
+  .upcoming > div + div { padding: 1.5rem 0 0; border-left: none; border-top: 1px solid #385066; }
+  .upcoming h3 { font-size: 1.2rem; }
+  .upcoming .text-link { font-size: .94rem; padding-top: .55rem; }
   .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
   .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { font-size: 1.12rem; }

@@ -5,7 +5,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Read your manga, comics and ebooks offline on Windows. Add a whole folder and use the included ManaShelf organizer to turn messy filenames into a library you can browse.">
+  <meta name="description" content="Read manga, comics and ebooks offline on Windows. Organize downloads with ManaShelf, match titles with AniList or MyAnimeList and browse your library by genre.">
   <meta name="theme-color" content="#04192f">
   <title>Mana Reader — Manga, comics and ebooks for Windows</title>
   <link rel="canonical" href="https://www.manareader.com/">
@@ -94,37 +94,61 @@
             <p>Already installed? <a href="./windows/#organize">Set up ManaShelf</a></p>
           </div>
         </div>
-        <ul class="features" role="list">
+        <ul class="features" aria-label="Ways to save time" role="list">
           <li>
-            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg>
-            <h3>Skip duplicates</h3>
-            <p>Mana Reader skips files you’ve already linked in the same folder. When you copy books into your library, it also spots identical files with different names.</p>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#folder"></use></svg>
+            <h3>Let new chapters come to you</h3>
+            <p>Pick your downloads folder and a schedule. While ManaShelf is open, it checks for new books, including those in subfolders. Pick the ones you want and import them together.</p>
+            <a href="./windows/#watch">Set up automatic scans</a>
           </li>
           <li>
             <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#sparkles"></use></svg>
             <h3>One series, five spellings?</h3>
-            <p>Ask your favorite AI chat app for title suggestions using a prompt from ManaShelf. Review each suggestion and keep the ones that fit.</p>
+            <p>Ask your favorite AI chat app for cleaner titles in batches of up to 12. With an AI provider connected, ManaShelf can suggest titles during each scan. You approve the changes.</p>
+            <a href="./windows/#titles">See how title review works</a>
           </li>
           <li>
-            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#folder"></use></svg>
-            <h3>Catch new chapters</h3>
-            <p>Choose a folder and how often to check it. While ManaShelf is open, it finds new downloads so you can add them together.</p>
+            <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#copy"></use></svg>
+            <h3>Skip the duplicate hunt</h3>
+            <p>Mana Reader skips books you’ve already linked in the same folder. If you copy books into your library, it spots identical copies even when the names differ.</p>
+            <a href="./windows/#duplicates">How duplicates work</a>
           </li>
         </ul>
       </div>
     </section>
     <section class="container reader" id="reader" aria-labelledby="reader-title">
-      <div class="jackets" aria-hidden="true">
-        <span class="cover sky"></span>
-        <span class="cover artist"></span>
-        <span class="cover ember"></span>
-        <span class="cover moon"></span>
+      <div class="collection-example">
+        <div class="jackets" aria-hidden="true">
+          <span class="cover sky"></span>
+          <span class="cover artist"></span>
+          <span class="cover ember"></span>
+          <span class="cover moon"></span>
+        </div>
+        <p class="book-caption"><strong>Moon River</strong> <span aria-label="5 out of 5 stars" role="img">★★★★★</span> <small>Mystery · Rainy day reads</small></p>
       </div>
       <div class="reader-copy">
-        <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#book"></use></svg> Mana Reader</p>
-        <h2 id="reader-title">What are you in the mood for?</h2>
-        <p>Browse your library by genre or jump back into a favorite series. Mana Reader remembers your page in each book, even if you’re halfway through five at once.</p>
-        <p>Read manga right to left and switch back for your next comic. Add your own genres or <a href="./windows/#catalogs">look up a series</a> to fill in the details.</p>
+        <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#book"></use></svg> Your collection</p>
+        <h2 id="reader-title">Find that five-star mystery again.</h2>
+        <p>Forgot the title? Browse by genre and sort by your ratings. Or make a category like “Rainy day reads” and add a whole stack at once.</p>
+        <p>Match a book with <strong>AniList</strong>, <strong>MyAnimeList</strong> or <strong>MangaDex</strong> to fill in the series name and choose which genres to keep. You keep your Mana Reader star rating and your place in the book.</p>
+        <a class="text-link" href="./windows/#catalogs">Match a title and add genres <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#right"></use></svg></a>
+      </div>
+    </section>
+    <section class="container next-shelf" id="integrations" aria-labelledby="next-title">
+      <h2 id="next-title">What’s next for ManaShelf</h2>
+      <div class="upcoming">
+        <div>
+          <p class="stage"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#rss"></use></svg> In private testing</p>
+          <h3>Follow webcomics with RSS</h3>
+          <p>Follow a dozen comics without opening a dozen tabs. Save a creator’s RSS or Atom feed in ManaShelf and refresh it to see new posts. When a post includes comic pages, save them as a CBZ to read offline.</p>
+          <a class="text-link" href="./support/#feeds">See how feeds work <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#right"></use></svg></a>
+        </div>
+        <div>
+          <p class="stage"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#star"></use></svg> Planned</p>
+          <h3>Bring your ratings with you</h3>
+          <p>We’re planning to let you import your scores from AniList and MyAnimeList. That way, you can find the series you loved without rating them all over again.</p>
+          <a class="text-link" href="./windows/#ratings">How ratings work today <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#right"></use></svg></a>
+        </div>
       </div>
     </section>
     <section class="answers container" aria-label="Your library and devices">
@@ -142,7 +166,7 @@
     <section class="download-band" id="get-reader" aria-labelledby="downloads-title">
       <div class="container">
         <h2 id="downloads-title">Just one more <em>chapter.</em></h2>
-        <p>Start with the sample comic or dive into a book of your own.</p>
+        <p>Read manga right to left, switch back for comics and pick up where you left off in every book.</p>
         <a class="button" href="./windows/"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#windows"></use></svg> Get the Windows preview</a>
       </div>
     </section>
