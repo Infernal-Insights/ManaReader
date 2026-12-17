@@ -436,12 +436,12 @@ summary:hover, details[open] summary { color: var(--teal); }
 .next-shelf h2 { color: white; font-size: clamp(1.9rem, 3.2vw, 2.9rem); }
 .upcoming {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 2.1rem;
 }
 .upcoming > div { display: flex; flex-direction: column; align-items: start; }
-.upcoming > div:first-child { padding-right: 10%; }
-.upcoming > div + div { border-left: 1px solid #385066; padding-left: 10%; }
+.upcoming > div:not(:last-child) { padding-right: 7%; }
+.upcoming > div + div { border-left: 1px solid #385066; padding-left: 7%; }
 .upcoming .stage {
   display: inline-flex;
   gap: .55rem;
@@ -452,7 +452,8 @@ summary:hover, details[open] summary { color: var(--teal); }
   text-transform: uppercase;
   font-weight: 750;
 }
-.upcoming > div + div .stage { color: #fdd99f; }
+.upcoming > div:first-child .stage { color: #a9d6ff; }
+.upcoming > div:last-child .stage { color: #fdd99f; }
 .upcoming .stage .icon { width: 1.15rem; height: 1.15rem; }
 .upcoming h3 { color: white; margin-block: .85rem .55rem; font-size: 1.42rem; }
 .upcoming .text-link { margin-top: auto; padding-top: 1rem; color: var(--mint); }
@@ -543,6 +544,13 @@ summary:hover, details[open] summary { color: var(--teal); }
   .reader { grid-template-columns: .95fr 1.05fr; }
   .footer-inner { flex-direction: column; gap: .85rem; }
 }
+@media (max-width: 960px) {
+  .upcoming { grid-template-columns: 1fr; margin-top: 1.6rem; }
+  .upcoming > div:not(:last-child) { padding: 0 0 1.4rem; }
+  .upcoming > div + div { padding-top: 1.5rem; border-left: none; border-top: 1px solid #385066; }
+  .upcoming h3 { font-size: 1.2rem; }
+  .upcoming .text-link { font-size: .94rem; padding-top: .55rem; }
+}
 @media (max-width: 720px) {
   .container, .article { width: min(100% - 2.5rem, 550px); }
   .header-inner { min-height: 66px; flex-wrap: wrap; gap: .7rem; }
@@ -597,11 +605,6 @@ summary:hover, details[open] summary { color: var(--teal); }
   .local-ai dt { line-height: 1.35; }
   .book-caption { margin-top: 1.7rem; }
   .next-shelf { padding: 1.8rem 1.3rem; border-radius: 1.25rem; }
-  .upcoming { grid-template-columns: 1fr; margin-top: 1.6rem; }
-  .upcoming > div:first-child { padding-right: 0; padding-bottom: 1.4rem; }
-  .upcoming > div + div { padding: 1.5rem 0 0; border-left: none; border-top: 1px solid #385066; }
-  .upcoming h3 { font-size: 1.2rem; }
-  .upcoming .text-link { font-size: .94rem; padding-top: .55rem; }
   .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
   .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { font-size: 1.12rem; }

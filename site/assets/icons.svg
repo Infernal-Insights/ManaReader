@@ -46,4 +46,7 @@
   <symbol id="star" viewBox="0 0 24 24">
     <path d="m12 2.5 3 6.1 6.7 1-4.9 4.7 1.2 6.7-6-3.2L6 21l1.2-6.7-4.9-4.7 6.7-1z"/>
   </symbol>
+  <symbol id="translate" viewBox="0 0 24 24">
+    <path d="M2 5h13M8.5 2v3M12.5 5C11 11 7 14 3 16M5 9c1.6 2.6 3.2 4.3 6 6M12 22l5-12 5 12M14 18h6"/>
+  </symbol>
 </svg>
