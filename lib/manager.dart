@@ -3,64 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:mana_core/discovery.dart';
 import 'package:path/path.dart' as p;
 import 'catalog.dart';
 import 'formats.dart';
 import 'organizer.dart';
 
-class DesktopFile {
-  DesktopFile(this.path, this.size, this.modified, this.origin)
-    : guess = identify(p.basename(path));
-  final String path, origin;
-  final int size, modified;
-  final Labels guess;
-  String get filename => p.basename(path);
-  String get stamp => '$modified/$size/$path';
-}
-
-// Scan metadata only. No page decoding or library copies on discovery.
-({List<DesktopFile> files, List<String> skipped}) discover(
-  List<String> roots, {
-  String? exclude,
-}) {
-  final result = <DesktopFile>[];
-  final skipped = <String>[];
-  for (final path in roots) {
-    final root = Directory(path);
-    final directories = [root];
-    while (directories.isNotEmpty) {
-      final dir = directories.removeLast();
-      if (exclude != null && p.equals(dir.path, exclude)) continue;
-      List<FileSystemEntity> entries;
-      try {
-        entries = dir.listSync(followLinks: false);
-      } on FileSystemException {
-        skipped.add(dir.path);
-        continue;
-      }
-      for (final entity in entries) {
-        if (entity is Directory) {
-          directories.add(entity);
-          continue;
-        }
-        if (entity is! File || !supported(entity.path)) {
-          continue;
-        }
-        final info = entity.statSync();
-        if (info.type != FileSystemEntityType.file || info.size == 0) continue;
-        result.add(
-          DesktopFile(
-            entity.path,
-            info.size,
-            info.modified.millisecondsSinceEpoch,
-            path,
-          ),
-        );
-      }
-    }
-  }
-  return (files: result, skipped: skipped);
-}
+export 'package:mana_core/discovery.dart';
 
 // Local qBittorrent Web UI only. Read completed items and file lists, never
 // change torrent state or invoke any add, move, delete or settings operation.

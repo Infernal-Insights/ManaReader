@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  mana_core:
+    path: packages/mana_core
   archive: ^4.7.1
   crypto: ^3.0.6
   ffi: ^2.2.0
@@ -20,7 +22,6 @@ dependencies:
   koni_archive: ^0.9.0
   dartssh2: ^4.4.0
   dart_smb2: ^0.1.3
-  html: ^0.15.8
   url_launcher: ^6.3.3
   http: ^1.7.0
 dev_dependencies:
