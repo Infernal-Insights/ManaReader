@@ -40,7 +40,8 @@ target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 add_dependencies(${BINARY_NAME} flutter_assemble)
 
 add_executable(mana_ocr "ocr.cpp")
-target_compile_features(mana_ocr PRIVATE cxx_std_17)
+# Use standard C++20 coroutines in the WinRT headers.
+target_compile_features(mana_ocr PRIVATE cxx_std_20)
 target_compile_options(mana_ocr PRIVATE /EHsc)
 target_link_libraries(mana_ocr PRIVATE windowsapp)
 add_dependencies(${BINARY_NAME} mana_ocr)

@@ -66,7 +66,9 @@ static int offline(const winrt::Windows::Graphics::Imaging::BitmapDecoder& decod
   // model and avoid mixing English OCR into narrow vertical columns.
   const auto languages = (layout == 5 || layout == -1) ? "jpn_vert+jpn" :
                          layout == 6 ? "jpn" : "jpn+jpn_vert+eng";
-  if (!api || init(api.get(), dir.u8string().c_str(), languages)) return 2;
+  // Tesseract expects UTF-8 bytes through its C interface.
+  const auto utf8 = dir.u8string();
+  if (!api || init(api.get(), reinterpret_cast<const char*>(utf8.c_str()), languages)) return 2;
   if (layout == -1) {
     const auto mode=symbol<void (*)(void*,int)>(mod,"TessBaseAPISetPageSegMode");
     const auto set=symbol<void (*)(void*,const unsigned char*,int,int,int,int)>(mod,"TessBaseAPISetImage");
