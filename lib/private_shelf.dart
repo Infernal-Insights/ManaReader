@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'catalog.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
@@ -70,6 +71,11 @@ Future<bool> markPrivateSources(
     return false;
   }
   try {
+    if (folder != null &&
+        Platform.isMacOS &&
+        !await macAccess.remember(folder)) {
+      throw const FileSystemException();
+    }
     manager.setPrivacy(
       targets,
       private: true,
@@ -168,6 +174,9 @@ class _PrivateShelfState extends State<_PrivateShelf> {
     );
     if (path == null || !mounted) return;
     try {
+      if (Platform.isMacOS && !await macAccess.remember(path)) {
+        throw const FileSystemException();
+      }
       manager.setPrivacy([path], private: true, folder: true, watch: true);
       await manager.scan();
       if (await protectLocalBooks(manager, widget.main) != 0) {

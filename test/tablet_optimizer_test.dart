@@ -313,8 +313,8 @@ void main() {
         },
       );
     },
-    skip: encoder.isEmpty || !Platform.isWindows
-        ? 'Requires --dart-define=MANA_TEST_CWEBP=<packaged cwebp.exe>'
+    skip: encoder.isEmpty || !(Platform.isWindows || Platform.isMacOS)
+        ? 'Requires --dart-define=MANA_TEST_CWEBP=<packaged encoder>'
         : false,
   );
 }

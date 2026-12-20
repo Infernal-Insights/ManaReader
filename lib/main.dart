@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:path_provider/path_provider.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'library_welcome.dart';
 import 'catalog.dart';
 import 'library_duplicates.dart';
@@ -54,11 +55,13 @@ Future<void> main(List<String> arguments) async {
   final dir = await getApplicationSupportDirectory();
   final root = Directory('${dir.path}/shelf');
   (await DeviceBudget.read(root)).activate();
+  final accessReady = await macAccess.restore();
   final shelf = await Shelf.open(root);
   final hardware = Platform.isWindows ? TranslationHardware(root) : null;
   runApp(
     ManaReader(
       shelf,
+      accessReady: accessReady,
       startInManaShelf: arguments.contains('--manashelf'),
       hardware: hardware,
     ),
@@ -73,11 +76,13 @@ class ManaReader extends StatefulWidget {
     this.shelf, {
     super.key,
     this.startInManaShelf = false,
+    this.accessReady = true,
     this.hardware,
   });
   final TranslationHardware? hardware;
   final Shelf shelf;
   final bool startInManaShelf;
+  final bool accessReady;
 
   @override
   State<ManaReader> createState() => _ManaReaderState();
@@ -104,7 +109,7 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
       ? ReaderLink(widget.shelf)
       : ShelfHost(widget.shelf, manager!);
 
-  late final Manager? manager = Platform.isWindows
+  late final Manager? manager = hasManaShelf
       ? Manager(
           widget.shelf.root,
           reader: widget.shelf,
@@ -131,7 +136,11 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
       builder: (context, child) => translations == null
           ? child!
           : TranslationWorkspace(queue: translations!, child: child!),
-      home: Library(widget.shelf, manager: manager),
+      home: Library(
+        widget.shelf,
+        manager: manager,
+        accessReady: widget.accessReady,
+      ),
       initialRoute: manager != null && widget.startInManaShelf
           ? _shelfRoute
           : '/',
@@ -200,11 +209,13 @@ class Library extends StatefulWidget {
     super.key,
     this.manager,
     this.mainShelf,
+    this.accessReady = true,
     this.lock,
   });
   final Shelf shelf;
   final Manager? manager;
   final Shelf? mainShelf;
+  final bool accessReady;
   final VoidCallback? lock;
   @override
   State<Library> createState() => _LibraryState();
@@ -217,6 +228,33 @@ class _LibraryState extends State<Library> {
   late final access = PrivateAccess(shelf.libraryRoot);
   String get moveLabel =>
       private ? 'Move to main library' : 'Move to private library';
+
+  void pruneAccess() {
+    if (Platform.isMacOS && manager != null && !private) {
+      unawaited(
+        macAccess.prune(
+          shelf,
+          manager!.roots,
+          downloads: manager!.downloadPath,
+        ),
+      );
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    pruneAccess();
+    if (!widget.accessReady) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          snack(
+            'Some books are unavailable. Reconnect the drive or choose the original folder or files again.',
+          );
+        }
+      });
+    }
+  }
 
   WifiNode? wireless;
   @override
@@ -260,6 +298,7 @@ class _LibraryState extends State<Library> {
       );
       await Navigator.of(context).push(route);
       await route.completed;
+      pruneAccess();
       if (mounted) setState(() {});
     } catch (_) {
       if (mounted) {
@@ -572,6 +611,7 @@ class _LibraryState extends State<Library> {
           isPrivateSource: manager?.isPrivatePath,
         ),
       );
+      pruneAccess();
       if (mounted && shelf.books.length > before) setState(reset);
     } catch (_) {
       if (mounted) {
@@ -658,6 +698,7 @@ class _LibraryState extends State<Library> {
           selection: FolderScan(picked, unavailable),
         ),
       );
+      pruneAccess();
       if (mounted && shelf.books.length > before) setState(reset);
     } catch (_) {
       if (mounted) {
@@ -1102,6 +1143,7 @@ class _LibraryState extends State<Library> {
         final remaining = shelf.books.toSet();
         failed = books.where(remaining.contains).toList();
       }
+      pruneAccess();
       if (!mounted) return;
       setState(() {
         progress = '';

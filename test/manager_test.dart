@@ -315,20 +315,24 @@ void main() {
       expect(routes.length, 3);
     },
   );
-  testWidgets('Compact reader menu keeps AI inside ManaShelf', (t) async {
-    t.view.devicePixelRatio = 1;
-    t.view.physicalSize = const Size(500, 700);
-    addTearDown(t.view.resetPhysicalSize);
-    addTearDown(t.view.resetDevicePixelRatio);
-    await t.pumpWidget(ManaReader(receiverShelf));
-    await t.tap(find.byTooltip('More tools'));
-    await t.pumpAndSettle();
-    expect(find.text('ManaShelf'), findsOneWidget);
-    expect(find.text('AI cleanup preferences'), findsNothing);
-    expect(find.text('AI'), findsNothing);
-  }, skip: !Platform.isWindows);
   testWidgets(
-    'Windows companion can be opened from an empty library',
+    'Compact reader menu keeps AI inside ManaShelf',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(500, 700);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(ManaReader(receiverShelf));
+      await t.tap(find.byTooltip('More tools'));
+      await t.pumpAndSettle();
+      expect(find.text('ManaShelf'), findsOneWidget);
+      expect(find.text('AI cleanup preferences'), findsNothing);
+      expect(find.text('AI'), findsNothing);
+    },
+    skip: !Platform.isWindows && !Platform.isMacOS,
+  );
+  testWidgets(
+    'Desktop companion can be opened from an empty library',
     (t) async {
       await t.pumpWidget(ManaReader(receiverShelf));
       expect(find.text('AI'), findsNothing);
@@ -355,7 +359,7 @@ void main() {
       expect(find.text('Scan schedule'), findsOneWidget);
       expect(find.textContaining('qBittorrent'), findsNothing);
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
   testWidgets(
     'ManaShelf shares the reader typography and adapts to window width',

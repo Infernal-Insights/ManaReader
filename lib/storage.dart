@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
 import 'package:win32/win32.dart' show GetDiskFreeSpaceEx;
+import 'desktop_access.dart';
 
 const folderChannel = MethodChannel('mana_reader/folder');
 
@@ -30,6 +31,7 @@ Future<int?> freeBytes(Directory root) async {
       return null;
     }
   }
+  if (Platform.isMacOS) return macAccess.freeBytes(root.path);
   if (!Platform.isWindows) return null;
   return using((arena) {
     final value = arena<Uint64>();

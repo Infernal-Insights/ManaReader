@@ -76,13 +76,13 @@ void main() {
       expect(find.text('Connections'), findsNothing);
       expect(
         find.text('ManaShelf'),
-        Platform.isWindows ? findsOneWidget : findsNothing,
+        Platform.isWindows || Platform.isMacOS ? findsOneWidget : findsNothing,
       );
     },
   );
 
   testWidgets(
-    'Windows keeps one ManaShelf manager when returning to Reader',
+    'Desktop keeps one ManaShelf manager when returning to Reader',
     (t) async {
       resize(t, const Size(1100, 760));
       await t.pumpWidget(ManaReader(shelf));
@@ -112,7 +112,7 @@ void main() {
       );
       expect(find.textContaining('1 watched folder'), findsOneWidget);
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
 
   testWidgets('Compact layout keeps catalog search separate from importing', (

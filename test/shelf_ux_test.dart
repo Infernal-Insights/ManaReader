@@ -87,7 +87,7 @@ void main() {
       await open(t);
       await tap(t, 'Select all matches');
       expect(find.text('5 selected'), findsOneWidget);
-      if (Platform.isWindows) {
+      if (Platform.isWindows || Platform.isMacOS) {
         expect(
           find.text('Select one CBZ or image ZIP to optimize for tablet'),
           findsOneWidget,

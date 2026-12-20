@@ -3,6 +3,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'feed_download.dart' show publishDownload;
 import 'formats.dart';
 import 'manager.dart';
@@ -17,6 +18,20 @@ Future<Directory?> downloadDirectory(
     final current = manager.downloadPath;
     if (!choose && current != null && Directory(current).existsSync()) {
       return Directory(current);
+    }
+    if (Platform.isMacOS) {
+      // A watched folder may have only a read-only grant. Let the system
+      // picker authorize just the destination selected for future downloads.
+      final path = await FilePicker.platform.getDirectoryPath(
+        dialogTitle: 'Choose a folder for ManaShelf downloads',
+        initialDirectory: current,
+      );
+      if (path == null || !context.mounted) return null;
+      if (!await macAccess.remember(path, downloads: true)) {
+        throw const FileSystemException();
+      }
+      manager.watchDownloads(path);
+      return Directory(path);
     }
     final selected = await showDialog<String>(
       context: context,

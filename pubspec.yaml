@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  mana_core:
+    path: packages/mana_core
   archive: ^4.7.1
   crypto: ^3.0.6
   ffi: ^2.2.0

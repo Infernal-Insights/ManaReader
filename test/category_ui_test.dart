@@ -243,7 +243,7 @@ void main() {
         subgenres: ['Time Travel'],
         categories: ['Travel'],
       );
-      if (Platform.isWindows) {
+      if (Platform.isWindows || Platform.isMacOS) {
         await show(t);
         expect(find.text('Connections'), findsNothing);
         await tap(t, find.text('ManaShelf'));
@@ -296,7 +296,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(book.title), findsOneWidget);
       expect(find.text(other.title), findsNothing);
-      if (Platform.isWindows) {
+      if (Platform.isWindows || Platform.isMacOS) {
         await t.pageBack();
         await t.pumpAndSettle();
         await tap(t, find.text('Back to Mana Reader'));

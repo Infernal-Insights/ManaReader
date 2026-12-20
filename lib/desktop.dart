@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'connections.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
@@ -214,6 +215,14 @@ class _DesktopState extends State<DesktopManager> {
   Future<void> addFolder() async {
     final folder = await FilePicker.platform.getDirectoryPath();
     if (!mounted || folder == null || locked) return;
+    if (Platform.isMacOS) {
+      final saved = await macAccess.remember(folder);
+      if (!mounted || locked) return;
+      if (!saved) {
+        note('Could not save access to this folder. Please choose it again.');
+        return;
+      }
+    }
     if (m.roots.contains(folder)) {
       note(
         'Already watching this folder. Choose Scan now to check for new books.',
@@ -322,11 +331,11 @@ class _DesktopState extends State<DesktopManager> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Find completed books in qBittorrent on this PC. ManaShelf reads the download list without changing your torrents.',
+                    'Find completed books in qBittorrent on this computer. ManaShelf reads the download list without changing your torrents.',
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Enable the Web UI in qBittorrent settings. Enter its port and sign-in details for this PC (127.0.0.1).',
+                    'Enable the Web UI in qBittorrent settings. Enter its port and sign-in details for this computer (127.0.0.1).',
                     style: _secondary,
                   ),
                   const SizedBox(height: 8),
@@ -340,6 +349,11 @@ class _DesktopState extends State<DesktopManager> {
                           : null;
                     },
                   ),
+                  if (Platform.isMacOS)
+                    const Text(
+                      'Choose your downloads folder in ManaShelf to grant macOS access to completed files.',
+                      style: _secondary,
+                    ),
                   input(user, 'Web UI username'),
                   input(password, 'Web UI password', secret: true),
                   input(
@@ -546,6 +560,7 @@ class _DesktopState extends State<DesktopManager> {
           null,
           m.approved,
           selection: files,
+          fromManager: true,
           matches: m.matches,
         ),
       );
@@ -909,13 +924,21 @@ class _DesktopState extends State<DesktopManager> {
                             'Stop watching this folder. Books stay on disk.',
                         onPressed: locked
                             ? null
-                            : () {
+                            : () async {
                                 m.pauseAutomatic();
                                 m.roots.remove(folder);
                                 if (m.downloadPath == folder) {
                                   m.downloadPath = null;
                                 }
                                 m.save();
+                                if (Platform.isMacOS) {
+                                  await macAccess.prune(
+                                    widget.shelf,
+                                    m.roots,
+                                    downloads: m.downloadPath,
+                                  );
+                                  if (!mounted) return;
+                                }
                                 m.scan();
                               },
                         icon: const Icon(Icons.remove_circle_outline),
@@ -1549,7 +1572,7 @@ class _DesktopState extends State<DesktopManager> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              if (Platform.isWindows && !canOptimize && !compact)
+              if (hasManaShelf && !canOptimize && !compact)
                 Text(tabletHint, style: _secondary.copyWith(fontSize: 13)),
             ],
           ),
@@ -1618,7 +1641,7 @@ class _DesktopState extends State<DesktopManager> {
                         value: 'translate',
                         child: Text('Translate'),
                       ),
-                    if (Platform.isWindows)
+                    if (hasManaShelf)
                       PopupMenuItem(
                         value: 'tablet',
                         enabled: canOptimize,
@@ -1659,7 +1682,7 @@ class _DesktopState extends State<DesktopManager> {
                     icon: const Icon(Icons.translate_rounded),
                     label: const Text('Translate'),
                   ),
-                if (Platform.isWindows)
+                if (hasManaShelf)
                   Tooltip(
                     message: tabletHint,
                     child: TextButton.icon(

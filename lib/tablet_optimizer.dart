@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -286,6 +287,24 @@ const _encoderSha256 =
     '6a2f5cb5dce71366353ab1d9caf9c636e039f25703acfce1c148eed346f2f72a';
 
 String _encoder() {
+  if (Platform.isMacOS) {
+    // The signed app embeds one sandbox-inheriting helper. Never resolve an
+    // encoder from PATH or the user's Homebrew installation.
+    final contents = File(Platform.resolvedExecutable).parent.parent;
+    var exe = p.join(contents.path, 'Helpers', 'cwebp');
+    assert(() {
+      const testTool = String.fromEnvironment('MANA_TEST_CWEBP');
+      if (testTool.isNotEmpty) exe = testTool;
+      return true;
+    }());
+    if (FileSystemEntity.typeSync(exe, followLinks: false) !=
+        FileSystemEntityType.file) {
+      throw const FormatException(
+        'The tablet encoder is missing. Reinstall Mana Reader for macOS.',
+      );
+    }
+    return exe;
+  }
   if (!Platform.isWindows) {
     throw const FormatException(
       'Create tablet copies in ManaShelf for Windows.',
@@ -816,15 +835,7 @@ class _Comic {
         outputBytes: temp.lengthSync(),
       );
       await _request<bool>(port, true);
-      // Dart File.rename can replace existing files. MoveFileW refuses to do
-      // so and publishes this same-volume file in a single filesystem move.
-      final moved = using(
-        (arena) => MoveFile(
-          temp.path.toNativeUtf16(allocator: arena),
-          destination.toNativeUtf16(allocator: arena),
-        ),
-      );
-      if (moved == 0) {
+      if (!_publishCopy(temp.path, destination)) {
         throw const FormatException(
           'Could not save the copy. Choose a new name in a writable folder.',
         );
@@ -835,4 +846,33 @@ class _Comic {
       folder.deleteSync();
     }
   }
+}
+
+typedef _Rename = Int32 Function(Pointer<Utf8>, Pointer<Utf8>, Uint32);
+typedef _Move = int Function(Pointer<Utf8>, Pointer<Utf8>, int);
+
+// File.rename can replace a file created after the initial check. Publish
+// from the same volume with one exclusive move, or fail without a fallback.
+bool _publishCopy(String source, String destination) {
+  if (Platform.isMacOS) {
+    const renameExcl = 0x00000004; // Darwin sys/stdio.h, RENAME_EXCL
+    final lib = DynamicLibrary.process();
+    final rename = lib.lookupFunction<_Rename, _Move>('renamex_np');
+    final moved = using(
+      (arena) => rename(
+        source.toNativeUtf8(allocator: arena),
+        destination.toNativeUtf8(allocator: arena),
+        renameExcl,
+      ),
+    );
+    return moved == 0;
+  }
+  if (!Platform.isWindows) return false;
+  final moved = using(
+    (arena) => MoveFile(
+      source.toNativeUtf16(allocator: arena),
+      destination.toNativeUtf16(allocator: arena),
+    ),
+  );
+  return moved != 0;
 }

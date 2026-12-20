@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'catalog.dart';
 import 'device_budget.dart';
 import 'format_help.dart';
@@ -114,10 +115,12 @@ class FolderDialog extends StatefulWidget {
     this.matches = const {},
     this.isPrivateSource,
     this.selection,
+    this.fromManager = false,
   });
   final Shelf shelf;
   final String? folder;
   final FolderScan? selection;
+  final bool fromManager;
   final bool Function(String path)? isPrivateSource;
   final Map<String, Labels> approved;
   final Map<String, CatalogMatch> matches;
@@ -130,7 +133,7 @@ class _FolderDialogState extends State<FolderDialog> {
   int? available;
   ImportReport? report;
   String? error;
-  bool link = Platform.isWindows;
+  bool link = hasManaShelf;
   bool importing = false, stopping = false;
   int position = 0;
   int copied = 0;
@@ -186,6 +189,22 @@ class _FolderDialogState extends State<FolderDialog> {
   Future<void> start() async {
     setState(() => importing = true);
     try {
+      if (Platform.isMacOS && link && !widget.fromManager) {
+        // Save one grant for a whole folder, even for large libraries. Files
+        // chosen individually need separate grants. Copies need none.
+        final folder = widget.folder;
+        final paths = folder == null
+            ? scan!.files.map((file) => file.path)
+            : [folder];
+        for (final path in paths) {
+          if (stopping || !mounted) break;
+          if (!await macAccess.remember(path)) {
+            throw const FormatException(
+              'Could not save access. Choose the original folder or files again, or select Copy into library.',
+            );
+          }
+        }
+      }
       final result = await importFolder(
         widget.shelf,
         scan!,
@@ -246,7 +265,7 @@ class _FolderDialogState extends State<FolderDialog> {
       if (found.skipped.isNotEmpty)
         Text('${found.skipped.length} unavailable items skipped.'),
       const SizedBox(height: 16),
-      if (Platform.isWindows)
+      if (hasManaShelf)
         RadioGroup<bool>(
           groupValue: link,
           onChanged: (value) => setState(() => link = value!),
@@ -265,7 +284,7 @@ class _FolderDialogState extends State<FolderDialog> {
                 value: false,
                 title: Text('Copy into library'),
                 subtitle: Text(
-                  'Use extra space on this PC to read even when the drive is disconnected.',
+                  'Use extra space on this computer to read even when the drive is disconnected.',
                 ),
               ),
             ],
@@ -283,7 +302,7 @@ class _FolderDialogState extends State<FolderDialog> {
         )
       else if (available != null)
         Text(
-          '${_size(available!)} available${DeviceBudget.potato ? ' after reserving 128 MiB' : ''}. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${Platform.isWindows ? " or read in place" : ""}."}',
+          '${_size(available!)} available${DeviceBudget.potato ? ' after reserving 128 MiB' : ''}. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${hasManaShelf ? " or read in place" : ""}."}',
           style: TextStyle(
             color: fits ? muted : Theme.of(context).colorScheme.error,
           ),
