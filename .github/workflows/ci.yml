@@ -43,3 +43,32 @@ jobs:
       - run: |
           plutil -lint build/ios/iphoneos/Runner.app/PrivacyInfo.xcprivacy
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)" = com.infernalinsights.manareader
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build debug-signed preview APK
+        env:
+          MANA_ANDROID_PREVIEW: '1'
+        run: flutter build apk --release --no-pub --dart-define=DESKTOP_URL=https://infernal-insights.github.io/ManaReader/windows/
+      - name: Check preview APK
+        run: |
+          test -f build/app/outputs/flutter-apk/app-release.apk
+          ls -l build/app/outputs/flutter-apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-reader-android-preview-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
