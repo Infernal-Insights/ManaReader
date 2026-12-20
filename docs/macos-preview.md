@@ -12,7 +12,7 @@ bash tool/package-macos.sh --test
 open "build/macos/Build/Products/Release/Mana Reader.app"
 ```
 
-The first command generates icons from the reader artwork, builds and smoke-tests a pinned WebP encoder, builds the release app, verifies the local signature and runs the Flutter and native bookmark tests. The second produces a test-only DMG and a checksum in `build/dmg`. The **macos** job on the pull request runs these checks on an arm64 GitHub-hosted runner. Its temporary artifact is for build verification. Do not redistribute the test DMG or disable Gatekeeper.
+The first command generates icons from the reader artwork, builds and smoke-tests a pinned WebP encoder, builds the release app, verifies the local signature and runs the Flutter and native bookmark tests. The test script re-signs only ad-hoc previews with the library validation exception needed to load bundled frameworks without a Team ID. CI launches the release app and checks it stays open. The second command produces a test-only DMG and a checksum in `build/dmg`. The **macos** job on the pull request runs these checks on an arm64 GitHub-hosted runner. Its temporary artifact is for build verification. Do not redistribute the test DMG or disable Gatekeeper.
 
 ## Interactive checks
 
@@ -37,7 +37,7 @@ Run the **test** job on the same commit. It builds Windows and tests the bundled
 Use a trusted release Mac with an Apple Developer ID Application certificate and a notarytool Keychain profile. Keep credentials out of pull requests and logs.
 
 1. Validate the same revision on Windows and macOS. Set `MANA_MAC_SIGN_IDENTITY` to the Developer ID Application identity and `MANA_NOTARY_PROFILE` to the Keychain profile name. Rebuild with `bash tool/bundle-macos-webp.sh` so the nested helper uses that identity.
-2. In Xcode open `macos/Runner.xcworkspace`, select the Runner scheme and the distribution team. Archive with hardened runtime and export a signed, notarized Developer ID app. Staple the ticket and check the app on a second Mac. Use `MANA_MAC_APP` to point to this exported .app.
+2. In Xcode open `macos/Runner.xcworkspace`, select the Runner scheme and the distribution team. Archive with hardened runtime and library validation enabled. Export a signed, notarized Developer ID app. Staple the ticket and check the app on a second Mac. Use `MANA_MAC_APP` to point to this exported .app.
 3. Run `bash tool/package-macos.sh --release`. It checks the app, creates the DMG, signs it, submits it to Apple, staples the ticket, verifies the result and computes the final SHA-256. Do not rename the test-only image for release.
 4. Publish only the verified release DMG and checksum to a versioned GitHub release. Keep the existing Windows asset and tag available. Verify the public download and install on a fresh Mac.
 5. Run `python3 tool/promote_macos.py URL SHA256` with the GitHub DMG asset URL and the final digest. It checks the URL, image trailer and downloaded bytes. It does not validate Apple's signature. Run `python3 -B -m unittest discover -s tool -p 'test_*.py'` and review the site diff. Merge the site changes only when ready for the public download.

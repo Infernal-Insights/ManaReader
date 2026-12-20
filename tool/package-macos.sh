@@ -14,6 +14,14 @@ case "${1:-}" in
     : "${MANA_NOTARY_PROFILE:?Set a notarytool Keychain profile}"
     name="Mana-Reader-$version-macOS-arm64"
     # Expect a signed, hardened and notarized app exported from Xcode.
+    mkdir -p build
+    codesign -d --entitlements - "$app" > build/macos-release-entitlements.plist
+    plutil -lint build/macos-release-entitlements.plist
+    if /usr/libexec/PlistBuddy -c 'Print :com.apple.security.cs.disable-library-validation' \
+        build/macos-release-entitlements.plist >/dev/null 2>&1; then
+      echo 'Build a Developer ID archive with library validation enabled.' >&2
+      exit 1
+    fi
     xcrun stapler validate "$app"
     spctl --assess --type execute --verbose "$app"
     ;;

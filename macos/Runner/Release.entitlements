@@ -12,9 +12,5 @@
 	<true/>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
-	<!-- Ad-hoc signed preview builds have no Team ID. Hardened runtime would
-	     otherwise refuse the bundled PDFium and libsmb2 frameworks at launch. -->
-	<key>com.apple.security.cs.disable-library-validation</key>
-	<true/>
 </dict>
 </plist>
