@@ -1,0 +1,32 @@
+{
+  "manifest_version": "0.3",
+  "name": "manashelf",
+  "display_name": "ManaShelf",
+  "version": "1.0.0",
+  "description": "Suggest titles for books selected in ManaShelf on this PC. Review and approve each change in ManaShelf.",
+  "long_description": "Use a temporary code from ManaShelf to share the selected filenames and instructions with this Claude chat. Claude can send title suggestions to Review. The extension cannot browse your library, open books, rename files or approve changes.",
+  "author": { "name": "Mana Reader" },
+  "icon": "icon.png",
+  "server": {
+    "type": "node",
+    "entry_point": "server.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server.cjs"]
+    }
+  },
+  "tools": [
+    {
+      "name": "get_manashelf_batch",
+      "description": "Read the filenames and instructions in the user's current selection."
+    },
+    {
+      "name": "submit_manashelf_suggestions",
+      "description": "Send proposed titles to Review in ManaShelf. Changes require user approval."
+    }
+  ],
+  "compatibility": {
+    "platforms": ["win32"],
+    "runtimes": { "node": ">=18.0.0" }
+  }
+}

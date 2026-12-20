@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [switch] $CreateUploadKey,
-    [string] $DesktopUrl
+    [string] $DesktopUrl = 'https://www.manareader.com/windows/'
 )
 
 $ErrorActionPreference = 'Stop'

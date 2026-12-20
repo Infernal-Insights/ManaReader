@@ -7,8 +7,17 @@ import 'brand.dart';
 import 'catalog.dart';
 import 'categories.dart';
 import 'category_dialogs.dart';
+import 'manager.dart';
+import 'reading_accounts_page.dart';
+import 'curation_page.dart';
+import 'wifi_sync.dart';
+import 'wifi_page.dart';
 import 'services.dart';
 import 'remote.dart';
+import 'feed_page.dart';
+import 'collection_health.dart';
+import 'translation_page.dart';
+import 'shelf_downloads.dart';
 
 extension ServerName on Server {
   String get label => ['Komga', 'WebDAV', 'SMB', 'SFTP'][index];
@@ -30,299 +39,396 @@ extension ServerName on Server {
   ][index];
 }
 
-const _teal = Color(0xff12645d);
-const _border = Color(0xffe4deda);
-const _secondary = TextStyle(
-  color: Color(0xff655f68),
-  fontSize: 14,
-  height: 1.4,
+const _secondary = TextStyle(color: muted, fontSize: 14, height: 1.4);
+
+// A pane in ManaShelf. The desktop keeps the current file selection and owns
+// the manager while individual services open their own detail screens.
+class Connections extends StatelessWidget {
+  const Connections({
+    super.key,
+    required this.manager,
+    required this.onFolders,
+    required this.onSettings,
+    required this.onTorrent,
+    required this.onSend,
+    required this.onMatch,
+    required this.selectedCount,
+    this.reader,
+  });
+
+  final Manager manager;
+  final VoidCallback onFolders, onMatch;
+  final VoidCallback? onSend, onTorrent, onSettings;
+  final int selectedCount;
+  final Shelf? reader;
+
+  Widget _sources(BuildContext context) {
+    final folders = manager.visibleRoots.length;
+    final feeds = manager.feeds.length;
+    final downloads = manager.downloads;
+    return _group('Book sources', [
+      _entry(
+        'Watched folders',
+        Icons.folder_open_rounded,
+        folders == 0
+            ? 'Watch folders for books without copying them'
+            : '$folders watched ${folders == 1 ? "folder" : "folders"} · ${manager.interval == 0 ? "Manual scans" : "Every ${manager.interval} min"}',
+        onFolders,
+        configured: folders > 0,
+      ),
+      _entry(
+        'RSS feeds',
+        Icons.rss_feed_rounded,
+        feeds == 0
+            ? 'Follow a webcomic and choose issues to download'
+            : '$feeds saved ${feeds == 1 ? "feed" : "feeds"} · Check for updates',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => FeedPage(manager)),
+        ),
+        configured: feeds > 0,
+      ),
+      _entry(
+        'OPDS catalogs',
+        Icons.auto_stories_outlined,
+        'Browse public OPDS 1 catalogs and download open books',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => FeedPage(manager, opds: true)),
+        ),
+      ),
+      _entry(
+        'qBittorrent',
+        Icons.downloading_rounded,
+        downloads == null
+            ? 'Find completed downloads on this PC'
+            : 'Set up for this session · ${downloads.category.isEmpty ? "All categories" : downloads.category}',
+        onTorrent,
+        configured: downloads != null,
+      ),
+    ]);
+  }
+
+  Widget _servers(BuildContext context) => _group('Servers', [
+    for (final server in Server.values) _server(context, server),
+  ]);
+
+  Widget _server(BuildContext context, Server server) {
+    final host = manager.sessions.host(server);
+    final (icon, description) = switch (server) {
+      Server.komga => (
+        Icons.library_books_outlined,
+        'Connect to a comic server and download books',
+      ),
+      Server.webdav => (Icons.cloud_outlined, 'Connect to a shared web folder'),
+      Server.smb => (
+        Icons.folder_shared_outlined,
+        'Connect to a shared folder on your network',
+      ),
+      Server.sftp => (
+        Icons.dns_outlined,
+        'Browse a server using SSH file transfer',
+      ),
+    };
+    return _entry(
+      server.label,
+      icon,
+      host == null ? description : 'Session saved until you quit · $host',
+      () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => Browse(server, manager)),
+      ),
+      configured: host != null,
+    );
+  }
+
+  Widget _tools(BuildContext context) => _group('Library tools', [
+    _entry(
+      'Collection review',
+      Icons.find_in_page_outlined,
+      'Check gaps, compare artwork and group series',
+      () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => CollectionHealth(manager)),
+      ),
+    ),
+    _entry(
+      'Series matches',
+      Icons.auto_stories_outlined,
+      'Review titles, aliases, genres and cover suggestions',
+      () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => SeriesPage(manager)),
+      ),
+    ),
+    _entry(
+      'Automatic imports',
+      Icons.auto_awesome_motion_outlined,
+      'Choose what happens after RSS and qBittorrent downloads',
+      () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => AutomationPage(manager)),
+      ),
+    ),
+    for (final account in manager.accounts.values)
+      _entry(
+        '${account.provider.label} account',
+        Icons.sync_alt_rounded,
+        'Sign in to compare ratings and reading progress',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => AccountPage(manager, account)),
+        ),
+      ),
+    if (reader != null && !reader!.isPrivate)
+      _entry(
+        'Translation studio',
+        Icons.translate_rounded,
+        'Translate Japanese books, page ranges or speech bubbles on this PC with Ollama',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => TranslationPage(reader!, manager)),
+        ),
+      ),
+    _entry(
+      'Match a title',
+      Icons.manage_search_rounded,
+      'Find titles and genres for books in your library',
+      onMatch,
+    ),
+    _entry(
+      'Title settings',
+      Icons.auto_awesome_outlined,
+      manager.autoPaused
+          ? 'Automatic checks paused · Review settings to resume'
+          : '${manager.method.label} · ${manager.automatic ? "Check on each scan" : "Check titles manually"}',
+      onSettings,
+      configured: manager.automatic,
+    ),
+    _entry(
+      'Download folder',
+      Icons.file_download_outlined,
+      manager.visibleDownloadPath ?? 'Choose where to save downloaded books',
+      () => downloadDirectory(context, manager, choose: true),
+      configured: manager.visibleDownloadPath != null,
+      detailLines: 3,
+    ),
+    if (WifiScope.of(context) case final ShelfHost host)
+      _entry(
+        'Wi-Fi sync',
+        Icons.sync_rounded,
+        host.devices.isEmpty
+            ? 'Pair a reader to share books and reading progress'
+            : 'Manage paired readers and shared folders',
+        () => openWifi(context, host),
+        configured: host.enabled,
+      ),
+    _entry(
+      'Send over Wi-Fi',
+      Icons.send_outlined,
+      selectedCount == 0
+          ? 'Choose books in Files to send to Mana Reader'
+          : 'Send $selectedCount selected ${selectedCount == 1 ? "book" : "books"}',
+      onSend,
+    ),
+  ]);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: manager.sessions,
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, space) {
+        final wide =
+            space.maxWidth >= 690 &&
+            MediaQuery.textScalerOf(context).scale(14) <= 17;
+        final sources = _sources(context);
+        final catalogs = _catalogs(context, manager: manager);
+        final servers = _servers(context);
+        final tools = _tools(context);
+        const privacy = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.lock_outline_rounded, color: teal, size: 17),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Passwords and tokens stay in memory. Only you can send changes to a reading list.',
+                style: _secondary,
+              ),
+            ),
+          ],
+        );
+        const gap = SizedBox(height: 20);
+        return SingleChildScrollView(
+          key: const PageStorageKey('connections'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide) Text('Library connections', style: headline),
+              const Text(
+                'This list shows your settings and saved sessions. Services may be offline.',
+                style: _secondary,
+              ),
+              const SizedBox(height: 16),
+              if (wide) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: Column(children: [sources, gap, servers])),
+                    const SizedBox(width: 24),
+                    Expanded(
+                      child: Column(
+                        children: [catalogs, gap, tools, gap, privacy],
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                sources,
+                gap,
+                servers,
+                gap,
+                catalogs,
+                gap,
+                tools,
+                gap,
+                privacy,
+              ],
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+Widget _group(String title, List<Widget> entries) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Semantics(
+      header: true,
+      child: Text(title, style: headline.copyWith(fontSize: 21)),
+    ),
+    const SizedBox(height: 9),
+    Material(
+      color: paper,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: rule),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          for (final (index, entry) in entries.indexed) ...[
+            if (index != 0) const Divider(height: 1, indent: 64, color: rule),
+            entry,
+          ],
+        ],
+      ),
+    ),
+  ],
 );
 
-class Connections extends StatelessWidget {
-  const Connections(
-    this.shelf, {
-    super.key,
-    this.book,
-    required this.onReceive,
-    required this.onSources,
-  });
-  final VoidCallback onReceive, onSources;
-  final Shelf shelf;
-  final Book? book;
+Widget _entry(
+  String label,
+  IconData icon,
+  String detail,
+  VoidCallback? open, {
+  bool configured = false,
+  int? detailLines,
+}) => ListTile(
+  enabled: open != null,
+  contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+  horizontalTitleGap: 12,
+  minLeadingWidth: 36,
+  minVerticalPadding: 9,
+  minTileHeight: 64,
+  hoverColor: ice,
+  focusColor: ice,
+  leading: Container(
+    width: 36,
+    height: 36,
+    decoration: BoxDecoration(
+      color: configured ? mint : ice,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Icon(icon, color: teal, size: 21),
+  ),
+  title: Text(
+    label,
+    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+  ),
+  subtitle: Text(
+    detail,
+    style: _secondary.copyWith(fontSize: 13, color: configured ? teal : muted),
+    maxLines: detailLines,
+    overflow: detailLines == null ? null : TextOverflow.ellipsis,
+  ),
+  trailing: const Icon(Icons.chevron_right_rounded, color: muted, size: 20),
+  onTap: open,
+);
 
-  Widget _libraries(BuildContext context) => _section(
-    'Import from a server',
-    'Choose books to copy here for offline reading.',
-    [
-      for (final server in Server.values)
-        _entry(
-          server.label,
-          switch (server) {
-            Server.komga => (
-              Icons.library_books_outlined,
-              'Browse a personal comic server',
-            ),
-            Server.webdav => (
-              Icons.cloud_outlined,
-              'A web folder on your server',
-            ),
-            Server.smb => (
-              Icons.folder_shared_outlined,
-              'A shared Windows folder or network drive',
-            ),
-            Server.sftp => (
-              Icons.folder_special_outlined,
-              'Files on a server with SSH access',
-            ),
-          },
-          () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => Browse(server, shelf)),
-          ),
-          remote: true,
-        ),
-    ],
-  );
-
-  Widget _catalogs(BuildContext context) => _section(
-    book == null ? 'Explore manga catalogs' : 'Choose a catalog',
-    book == null
-        ? 'Browse titles and lists. No books are downloaded.'
-        : 'Search for “${book!.series}” and confirm a match. Your title stays on this device until you search.',
-    [
+Widget _catalogs(BuildContext context, {Book? book, Manager? manager}) =>
+    _group(book == null ? 'Manga catalogs' : 'Choose a catalog', [
       for (final service in Catalog.values)
         if (service != Catalog.dex || !storeBuild)
           _entry(
             service.label,
             switch (service) {
-              Catalog.aniList => (
-                Icons.bookmarks_outlined,
-                'Search by title or view a list by username',
-              ),
-              Catalog.mal => (
-                Icons.list_alt_rounded,
+              Catalog.aniList => Icons.bookmarks_outlined,
+              Catalog.mal => Icons.list_alt_rounded,
+              Catalog.dex => Icons.menu_book_rounded,
+            },
+            switch (service) {
+              Catalog.aniList => 'Search titles or view a reading list',
+              Catalog.mal =>
                 storeBuild
-                    ? 'Open a local manga list export'
-                    : 'Open a list export or look up titles online',
-              ),
-              Catalog.dex => (
-                Icons.manage_search_rounded,
-                'Search titles and check publication status',
-              ),
+                    ? 'Open a local list export'
+                    : 'Open a list export or search online',
+              Catalog.dex => 'Find a series and check its status',
             },
             () async {
               final match = await Navigator.push<MatchEntry>(
                 context,
-                MaterialPageRoute(builder: (_) => SearchCatalog(service, book)),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SearchCatalog(service, book, manager: manager),
+                ),
               );
               if (match != null && book != null && context.mounted) {
                 Navigator.pop(context, match);
               }
             },
           ),
-    ],
-    footer: book == null
-        ? 'To link a book, open its menu in your library and choose Match a title.'
-        : null,
-  );
+    ]);
 
-  Widget _section(
-    String title,
-    String hint,
-    List<Widget> entries, {
-    String? footer,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Semantics(
-        header: true,
-        child: Text(title, style: headline.copyWith(fontSize: 24)),
-      ),
-      const SizedBox(height: 6),
-      Text(hint, style: _secondary),
-      const SizedBox(height: 16),
-      Material(
-        color: Colors.white,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          side: const BorderSide(color: _border),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          children: [
-            for (final (index, entry) in entries.indexed) ...[
-              if (index != 0)
-                const Divider(height: 1, indent: 72, color: _border),
-              entry,
-            ],
-          ],
-        ),
-      ),
-      if (footer != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: Text(footer, style: _secondary),
-        ),
-    ],
-  );
-
-  Widget _entry(
-    String label,
-    (IconData, String) detail,
-    VoidCallback open, {
-    bool remote = false,
-    Widget? leading,
-  }) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-    leading:
-        leading ??
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: remote ? const Color(0xffe2f4ef) : peach,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(detail.$1, color: remote ? _teal : plum, size: 22),
-        ),
-    title: Text(
-      label,
-      style: const TextStyle(fontWeight: FontWeight.w600, color: ink),
-    ),
-    subtitle: Text(detail.$2, style: _secondary),
-    trailing: const Icon(Icons.chevron_right_rounded),
-    onTap: open,
-  );
-
-  Widget _devices(BuildContext context, bool wide) {
-    final wifi = _entry('Wi-Fi transfer', (
-      Icons.wifi_rounded,
-      'Receive books on this device',
-    ), onReceive);
-    final desktop = _entry(
-      Platform.isWindows ? 'ManaShelf' : 'Get Mana Reader for Windows',
-      (
-        Icons.computer,
-        Platform.isWindows
-            ? 'Watch folders and connect qBittorrent'
-            : 'Organize books on your PC and send them here',
-      ),
-      () {
-        Navigator.pop(context);
-        onSources();
-      },
-      leading: const BrandMark('manashelf', 40),
-    );
-    return Material(
-      color: const Color(0xfff1ebfd),
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: wide
-          ? Row(
-              children: [
-                Expanded(child: wifi),
-                const SizedBox(
-                  height: 40,
-                  child: VerticalDivider(color: Color(0xffd3c6ef)),
-                ),
-                Expanded(child: desktop),
-              ],
-            )
-          : Column(
-              children: [
-                wifi,
-                const Divider(height: 1, indent: 72, color: Color(0xffd3c6ef)),
-                desktop,
-              ],
-            ),
-    );
-  }
+class CatalogPicker extends StatelessWidget {
+  const CatalogPicker(this.book, {super.key, this.manager});
+  final Manager? manager;
+  final Book book;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(book == null ? 'Connections' : 'Match a title')),
+    appBar: shelfAppBar('Match a title'),
     body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final wide =
-              book == null &&
-              box.maxWidth >= 800 &&
-              MediaQuery.textScalerOf(context).scale(14) <= 18;
-          return Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: wide ? 1080 : 660),
-              child: ListView(
-                padding: EdgeInsets.all(wide ? 28 : 18),
-                children: [
-                  if (book == null) ...[
-                    _devices(context, wide),
-                    const SizedBox(height: 24),
-                  ],
-                  if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: _libraries(context)),
-                        const SizedBox(width: 28),
-                        Expanded(child: _catalogs(context)),
-                      ],
-                    )
-                  else if (book != null)
-                    _catalogs(context)
-                  else
-                    _NarrowGroups(
-                      servers: _libraries(context),
-                      catalogs: _catalogs(context),
-                    ),
-                  const SizedBox(height: 20),
-                  const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(Icons.lock_outline_rounded, color: _teal, size: 18),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Passwords and tokens stay in memory for this session. Your remote files and lists are read-only.',
-                          style: _secondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 660),
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                'Search for “${book.series}” and review the match. Your title stays on this device until you search.',
+                style: _secondary,
               ),
-            ),
-          );
-        },
+              const SizedBox(height: 18),
+              _catalogs(context, book: book, manager: manager),
+            ],
+          ),
+        ),
       ),
     ),
-  );
-}
-
-class _NarrowGroups extends StatefulWidget {
-  const _NarrowGroups({required this.servers, required this.catalogs});
-  final Widget servers, catalogs;
-  @override
-  State<_NarrowGroups> createState() => _NarrowGroupsState();
-}
-
-class _NarrowGroupsState extends State<_NarrowGroups> {
-  bool catalogs = false;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SegmentedButton<bool>(
-        showSelectedIcon: false,
-        segments: const [
-          ButtonSegment(value: false, label: Text('Servers')),
-          ButtonSegment(value: true, label: Text('Catalogs')),
-        ],
-        selected: {catalogs},
-        onSelectionChanged: (v) => setState(() => catalogs = v.first),
-      ),
-      const SizedBox(height: 20),
-      catalogs ? widget.catalogs : widget.servers,
-    ],
   );
 }
 
@@ -337,8 +443,8 @@ Widget _choices<T>(
     for (final option in options.entries)
       ChoiceChip(
         label: Text(option.value),
-        showCheckmark: false,
-        selectedColor: peach,
+        showCheckmark: true,
+        selectedColor: mint,
         selected: current == option.key,
         onSelected: choose == null
             ? null
@@ -370,17 +476,7 @@ Widget field(
     autocorrect: false,
     enableSuggestions: false,
     obscureText: secret,
-    decoration: InputDecoration(
-      filled: true,
-      fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xffc4bdc8)),
-      ),
-      labelText: label,
-      hintText: hint,
-    ),
+    decoration: InputDecoration(labelText: label, hintText: hint),
   ),
 );
 
@@ -456,8 +552,6 @@ class _CatalogMatchState extends State<CatalogMatchDialog> {
                       label: Text(genre, overflow: TextOverflow.ellipsis),
                       tooltip: genre,
                       shape: const StadiumBorder(),
-                      selectedColor: peach,
-                      backgroundColor: Colors.white,
                       selected: selected.contains(genre),
                       onSelected:
                           !selected.contains(genre) &&
@@ -508,7 +602,8 @@ class _CatalogMatchState extends State<CatalogMatchDialog> {
 }
 
 class SearchCatalog extends StatefulWidget {
-  const SearchCatalog(this.service, this.book, {super.key});
+  const SearchCatalog(this.service, this.book, {super.key, this.manager});
+  final Manager? manager;
   final Catalog service;
   final Book? book;
   @override
@@ -550,7 +645,11 @@ class _SearchState extends State<SearchCatalog> {
     }
   }
 
-  late _Mode mode = widget.service == Catalog.mal ? _Mode.export : _Mode.title;
+  String get connectedToken =>
+      widget.manager?.accounts[widget.service]?.token ?? '';
+  late _Mode mode = widget.service == Catalog.mal && connectedToken.isEmpty
+      ? _Mode.export
+      : _Mode.title;
   bool get list => mode == _Mode.list;
   bool busy = false;
   bool useToken = false;
@@ -630,13 +729,13 @@ class _SearchState extends State<SearchCatalog> {
       setState(() => message = 'Enter just the username.');
       return;
     }
-    if (useToken && token.text.trim().isEmpty) {
+    if (connectedToken.isEmpty && useToken && token.text.trim().isEmpty) {
       setState(
         () => message = 'Enter an access token or change the sign-in method.',
       );
       return;
     }
-    if (list && q.isEmpty && !useToken) {
+    if (list && q.isEmpty && !useToken && connectedToken.isEmpty) {
       setState(() => message = 'Enter a username to view a public list.');
       return;
     }
@@ -652,7 +751,11 @@ class _SearchState extends State<SearchCatalog> {
         widget.service,
         q,
         clientId: useToken ? '' : keyField.text.trim(),
-        token: useToken ? token.text.trim() : '',
+        token: connectedToken.isNotEmpty
+            ? connectedToken
+            : useToken
+            ? token.text.trim()
+            : '',
         list: list,
         page: next,
       );
@@ -699,7 +802,7 @@ class _SearchState extends State<SearchCatalog> {
   Widget build(BuildContext context) {
     final service = widget.service;
     return Scaffold(
-      appBar: AppBar(title: Text(service.label)),
+      appBar: shelfAppBar(service.label),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -762,12 +865,20 @@ class _SearchState extends State<SearchCatalog> {
                   if (list)
                     input(
                       user,
-                      useToken ? 'Username (optional)' : 'Username',
-                      hint: useToken ? 'Leave blank for your account' : null,
+                      useToken || connectedToken.isNotEmpty
+                          ? 'Username (optional)'
+                          : 'Username',
+                      hint: useToken || connectedToken.isNotEmpty
+                          ? 'Leave blank for your account'
+                          : null,
                     )
                   else
                     input(title, 'Manga title'),
-                  if (service == Catalog.mal || list) ...[
+                  if (connectedToken.isNotEmpty)
+                    Text(
+                      'Signed in as ${widget.manager!.accounts[service]!.user}',
+                    )
+                  else if (service == Catalog.mal || list) ...[
                     if (service == Catalog.mal)
                       const Text(
                         'Online access requires a MyAnimeList client ID or OAuth token. Use Local export to skip this step.',
@@ -883,9 +994,10 @@ class _SearchState extends State<SearchCatalog> {
 }
 
 class Browse extends StatefulWidget {
-  const Browse(this.server, this.shelf, {super.key});
+  const Browse(this.server, this.manager, {super.key, this.clientFactory});
   final Server server;
-  final Shelf shelf;
+  final Manager manager;
+  final http.Client Function()? clientFactory;
   @override
   State<Browse> createState() => _BrowseState();
 }
@@ -898,10 +1010,30 @@ class _BrowseState extends State<Browse> {
   List<Item> items = [];
   final history = <String>[];
   String message = '';
-  bool busy = false, apiKey = false;
+  bool busy = false, apiKey = false, keepConnected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = widget.manager.sessions[widget.server];
+    if (saved == null) return;
+    remote = saved;
+    keepConnected = true;
+    address.text = saved.base.toString();
+    user.text = saved.user;
+    apiKey =
+        saved.kind == Server.komga &&
+        saved.user.isEmpty &&
+        saved.secret.isNotEmpty;
+    // Reuse the authenticated client, but always load a fresh listing.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) navigate();
+    });
+  }
+
   @override
   void dispose() {
-    remote?.close();
+    if (!keepConnected) remote?.close();
     address.dispose();
     user.dispose();
     secret.dispose();
@@ -935,16 +1067,27 @@ class _BrowseState extends State<Browse> {
         false;
   }
 
+  void changeRetention(bool? keep) {
+    if (keep == true) {
+      widget.manager.sessions.keep(remote!);
+    } else {
+      widget.manager.sessions.release(remote!);
+    }
+    setState(() => keepConnected = keep == true);
+  }
+
   Future<void> disconnect() async {
-    final session = remote;
+    final session = remote!;
+    widget.manager.sessions.release(session);
     setState(() {
+      keepConnected = false;
       remote = null;
       history.clear();
       items = [];
       secret.clear();
       message = '';
     });
-    await session?.close();
+    await session.close();
   }
 
   Future<void> navigate({
@@ -976,25 +1119,41 @@ class _BrowseState extends State<Browse> {
                 widget.server == Server.smb)) {
           throw const FormatException('Enter a username for this server.');
         }
-        remote = Remote(
+        final connecting = Remote(
           widget.server,
           uri,
           apiKey ? '' : user.text.trim(),
           apiKey ? secret.text.trim() : secret.text,
+          client: widget.clientFactory?.call(),
         );
-        await remote!.connect(verify);
-      }
-      if (!mounted) {
-        await remote!.close();
-        return;
+        try {
+          await connecting.connect(verify);
+        } catch (_) {
+          await connecting.close();
+          rethrow;
+        }
+        if (!mounted) {
+          await connecting.close();
+          return;
+        }
+        remote = connecting;
       }
       if (download != null) {
-        final b = await widget.shelf.add(download.name, remote!.read(download));
-        message = b == null ? 'Already in library' : 'Added ${b.title}';
+        final m = widget.manager;
+        final folder = await downloadDirectory(context, m);
+        if (folder == null || !mounted) return;
+        final file = await downloadServerFile(
+          folder,
+          download.name,
+          remote!.read(download),
+        );
+        m.registerDownload(file);
+        message = 'Saved ${file.uri.pathSegments.last} in Files';
       } else {
         final key = back ? history[history.length - 2] : path ?? remote!.root;
-        items = await remote!.list(key);
+        final listing = await remote!.list(key);
         if (!mounted) return;
+        items = listing;
         secret.clear();
         if (back) {
           history.removeLast();
@@ -1006,9 +1165,9 @@ class _BrowseState extends State<Browse> {
         }
       }
     } catch (e) {
-      if (history.isEmpty) {
-        await remote?.close();
-        remote = null;
+      if (!mounted) return;
+      if (history.isEmpty && remote != null) {
+        await disconnect();
       }
       message = e is FormatException
           ? e.message
@@ -1022,7 +1181,7 @@ class _BrowseState extends State<Browse> {
 
   Widget _navigation(Server kind) => PinnedHeaderSliver(
     child: Material(
-      color: cream,
+      color: canvas,
       child: Column(
         children: [
           if (busy) const LinearProgressIndicator(),
@@ -1043,15 +1202,11 @@ class _BrowseState extends State<Browse> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.check_circle_outline,
-                    color: _teal,
-                    size: 18,
-                  ),
+                  const Icon(Icons.dns_outlined, color: teal, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Connected to ${remote!.base.host}',
+                      'Browsing ${remote!.base.host}',
                       overflow: TextOverflow.ellipsis,
                       style: _secondary,
                     ),
@@ -1063,10 +1218,17 @@ class _BrowseState extends State<Browse> {
                 ],
               ),
             ),
+            CheckboxListTile(
+              value: keepConnected,
+              onChanged: busy ? null : changeRetention,
+              title: const Text('Keep connected until I quit'),
+              controlAffinity: ListTileControlAffinity.leading,
+              dense: true,
+            ),
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Import saves a copy on this device. The server keeps the original.',
+                'Downloads appear in ManaShelf under Files. The server keeps the original.',
                 style: _secondary,
               ),
             ),
@@ -1099,7 +1261,7 @@ class _BrowseState extends State<Browse> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: _border),
+            const Divider(height: 1, color: rule),
           ],
         ],
       ),
@@ -1122,12 +1284,12 @@ class _BrowseState extends State<Browse> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.link, color: _teal, size: 20),
+              const Icon(Icons.link, color: teal, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: SelectableText(
                   kind.example,
-                  style: const TextStyle(color: _teal),
+                  style: const TextStyle(color: teal),
                 ),
               ),
             ],
@@ -1169,7 +1331,7 @@ class _BrowseState extends State<Browse> {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Your credentials are used for this session only. Choose which books to import after connecting.',
+            'Your credentials are used for this session only. Choose which books to download after connecting.',
             style: _secondary,
           ),
         ],
@@ -1185,13 +1347,13 @@ class _BrowseState extends State<Browse> {
         title: Text(item.name, maxLines: 3, overflow: TextOverflow.ellipsis),
         leading: Icon(
           item.folder ? Icons.folder_outlined : Icons.menu_book,
-          color: _teal,
+          color: teal,
         ),
         trailing: item.folder
             ? const Icon(Icons.chevron_right)
             : const Text(
-                'Import',
-                style: TextStyle(color: plum, fontWeight: FontWeight.w600),
+                'Download',
+                style: TextStyle(color: teal, fontWeight: FontWeight.w600),
               ),
         onTap: busy
             ? null
@@ -1206,7 +1368,7 @@ class _BrowseState extends State<Browse> {
   Widget build(BuildContext context) {
     final kind = widget.server;
     return Scaffold(
-      appBar: AppBar(title: Text(kind.label)),
+      appBar: shelfAppBar(kind.label),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -1216,7 +1378,17 @@ class _BrowseState extends State<Browse> {
               slivers: [
                 if (busy || message.isNotEmpty || history.isNotEmpty)
                   _navigation(kind),
-                if (history.isEmpty) _signIn(kind) else _files(),
+                if (history.isNotEmpty)
+                  _files()
+                else if (keepConnected)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text('Opening ${remote!.base.host}…'),
+                    ),
+                  )
+                else
+                  _signIn(kind),
               ],
             ),
           ),

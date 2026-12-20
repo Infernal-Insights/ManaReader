@@ -185,7 +185,8 @@ void main() {
       await tap(t, find.text('Select').hitTestable());
       for (final book in [first, second]) {
         await t.ensureVisible(find.text(book.title));
-        await tap(t, find.text(book.title));
+        await t.pumpAndSettle();
+        await tap(t, find.text(book.title).hitTestable());
       }
       await tap(t, find.text('Remove 2 books').hitTestable());
       expect(find.text('Remove 2 books?'), findsOneWidget);
@@ -284,7 +285,8 @@ void main() {
     volume('A very long title ' * 30, 1);
     await show(t, size: const Size(320, 620));
     await t.ensureVisible(find.byTooltip('Book details'));
-    await tap(t, find.byTooltip('Book details'));
+    await t.pumpAndSettle();
+    await tap(t, find.byTooltip('Book details').hitTestable());
     await tap(t, find.byTooltip('Delete library copy').hitTestable());
     await tap(t, find.text('Delete').hitTestable());
     expect(shelf.books, isEmpty);

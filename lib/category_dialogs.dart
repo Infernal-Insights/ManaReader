@@ -50,13 +50,21 @@ Future<LibraryLabelFilter?> browseLabels(
   List<Book> books,
   Map<BookLabelKind, LibraryLabelFilter> active, {
   BookLabelKind initialKind = BookLabelKind.genre,
+  required ValueChanged<BookLabelKind> onAddLabels,
 }) => showDialog<LibraryLabelFilter>(
   context: context,
-  builder: (_) => _BrowseLabels(books, active, initialKind),
+  useRootNavigator: false,
+  builder: (_) => _BrowseLabels(books, active, initialKind, onAddLabels),
 );
 
 class _BrowseLabels extends StatefulWidget {
-  const _BrowseLabels(this.books, this.active, this.initialKind);
+  const _BrowseLabels(
+    this.books,
+    this.active,
+    this.initialKind,
+    this.onAddLabels,
+  );
+  final ValueChanged<BookLabelKind> onAddLabels;
   final List<Book> books;
   final Map<BookLabelKind, LibraryLabelFilter> active;
   final BookLabelKind initialKind;
@@ -116,9 +124,9 @@ class _BrowseLabelsState extends State<_BrowseLabels> {
         ? '$label (${kind.name})'
         : label;
     return Material(
-      color: checked ? peach : Colors.white,
+      color: checked ? ice : paper,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: checked ? plum : rule),
+        side: BorderSide(color: checked ? teal : rule),
         borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,
@@ -135,7 +143,7 @@ class _BrowseLabelsState extends State<_BrowseLabels> {
                     ? Icons.remove_circle_outline
                     : kind.icon,
                 size: 20,
-                color: label == null && !checked ? muted : plum,
+                color: label == null && !checked ? muted : teal,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -223,7 +231,6 @@ class _BrowseLabelsState extends State<_BrowseLabels> {
                 TextField(
                   key: ValueKey('search-${kind.key}'),
                   decoration: InputDecoration(
-                    border: const OutlineInputBorder(),
                     isDense: true,
                     hintText: 'Search ${kind.key}',
                     prefixIcon: const Icon(Icons.search_rounded),
@@ -242,14 +249,35 @@ class _BrowseLabelsState extends State<_BrowseLabels> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: const EdgeInsets.only(top: 6, bottom: 16),
-                          child: Text(
-                            data.total == 0
-                                ? 'Clear a filter or search to see more books.'
-                                : data.labels.isEmpty
-                                ? 'Add ${kind.key} in Book details or use Select to label several books at once.'
-                                : 'No matching ${kind.key}.',
-                            style: const TextStyle(color: muted, height: 1.4),
-                          ),
+                          child: data.total > 0 && data.labels.isEmpty
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'These books have no ${kind.key} yet.',
+                                    ),
+                                    const SizedBox(height: 8),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () {
+                                        Navigator.pop(context);
+                                        widget.onAddLabels(kind);
+                                      },
+                                      icon: const Icon(Icons.checklist_rounded),
+                                      label: Text(
+                                        'Choose books to add ${kind.key}',
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  data.total == 0
+                                      ? 'Clear a filter or search to see more books.'
+                                      : 'No matching ${kind.key}.',
+                                  style: const TextStyle(
+                                    color: muted,
+                                    height: 1.4,
+                                  ),
+                                ),
                         ),
                       ),
                     SliverGrid.builder(
@@ -296,7 +324,7 @@ class BookLabelRow extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 40),
             child: Row(
               children: [
-                Icon(kind.icon, color: plum, size: 20),
+                Icon(kind.icon, color: teal, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -321,7 +349,7 @@ class BookLabelRow extends StatelessWidget {
                   ])
                     DecoratedBox(
                       decoration: const ShapeDecoration(
-                        color: peach,
+                        color: ice,
                         shape: StadiumBorder(),
                       ),
                       child: Padding(
@@ -334,7 +362,7 @@ class BookLabelRow extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: plum,
+                            color: teal,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -360,6 +388,7 @@ Future<List<String>?> chooseBookLabels(
   String doneLabel = 'Done',
 }) => showDialog<List<String>>(
   context: context,
+  useRootNavigator: false,
   builder: (_) => _ChooseLabels(
     kind,
     available,
@@ -469,7 +498,6 @@ class _ChooseLabelsState extends State<_ChooseLabels> {
                 hintText: kind == BookLabelKind.category
                     ? 'e.g. Weekend reads'
                     : 'Type a name',
-                border: const OutlineInputBorder(),
                 errorText: error,
                 errorMaxLines: 2,
                 suffixIcon: IconButton(
@@ -498,11 +526,6 @@ class _ChooseLabelsState extends State<_ChooseLabels> {
                 for (final key in shown.take(80))
                   FilterChip(
                     selected: picked.contains(key),
-                    backgroundColor: Colors.white,
-                    selectedColor: peach,
-                    side: BorderSide(
-                      color: picked.contains(key) ? peach : rule,
-                    ),
                     shape: const StadiumBorder(),
                     label: Text(choices[key]!, overflow: TextOverflow.ellipsis),
                     onSelected: (selected) => setState(() {

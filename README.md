@@ -6,14 +6,21 @@ Mana Reader is a local library and offline reader for manga, comics and books. M
 
 <img src="assets/manashelf.png" width="64" alt="ManaShelf">
 
+See the [Stability Preview 13 guide](docs/stability-preview.md) for Potato Phone mode, backups and large-library tests. See the [tablet guide](docs/tablet-preview.md) for reading controls and wireless transfers. Store releases may have fewer features.
+
 ## ManaShelf on Windows
 
 ManaShelf is built into Mana Reader for Windows. Use it to organize books and send them to a tablet.
 
-1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or **ManaShelf** above an existing library. In a narrow window, use **More tools → ManaShelf**.
+1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or **ManaShelf** above an existing library. In a narrow window, use the ManaShelf icon. To start directly in ManaShelf, use `mana_reader.exe --manashelf`.
 2. Select **Choose a folder**. The manager recursively lists supported books in place. It only reads filenames, sizes and timestamps during discovery. It does not check the pages until you import a book. Sources are separate from the regular reading shelf.
-3. Select one or more files. Choose **Import here** to link or copy them into the Windows reading shelf, or **Send** to transfer only those books. A pencil lets you edit a title. Approvals apply to future imports and sends. Previously imported duplicates retain their existing labels.
-4. On your tablet, open **Wi-Fi transfer** on the same home network. In the Windows **Send** dialog, enter the full address and eight-digit code from the tablet. Keep the receiver open. Transfers are unencrypted and limited to 1 GiB per file. Use a trusted network. Reading progress stays on each device.
+3. Select one or more files. Choose **Add to Mana Reader** to link or copy them into the Windows reading shelf, or **Send to device** to transfer only those books. A pencil lets you edit a title. Approved labels apply to new imports and transfers. If a linked title differs in Reader, you can keep your edit or update both apps.
+4. For a one-time transfer on the same trusted network, open **Receive over Wi-Fi → Receive a one-time transfer** on the tablet. In Windows, enter the full HTTPS address and eight-digit session code in **Send to device**. Compare the verification number on both devices before sending. Keep the receiving screen open. Ensure the device has space for each book, including files larger than 1 GiB.
+5. To sync positions, ratings and favorites, enable **Sync reading progress** on both devices. This combines bookmarks, categories and genres, and copies saved translations from the PC. Use the same main-library file on both, including a copy or link in the Windows reader. When both copies have been read, choose which progress to keep. Sending an identical book again checks its content ID and skips re-uploading the file.
+
+### Automatic Wi-Fi sync
+
+For repeat transfers, use **ManaShelf → Connections → Wi-Fi sync → Pair a reader** on Windows and **Library settings → Wi-Fi sync** on the tablet. Compare the codes once, choose what to share, then follow a series or download individual books. The reader reconnects automatically on the same network while both apps are open. [See the setup guide, storage controls and privacy details](docs/wifi-sync.md).
 
 ### Optimize a comic for a tablet
 
@@ -26,21 +33,25 @@ Choose a new filename to save or send the verified copy. The optimizer keeps the
 
 ### New downloads
 
-Open **Sources & schedule** in ManaShelf, or choose **Connections → ManaShelf** from the Windows library. Add a completed-download folder with unfinished downloads kept elsewhere, or choose **Connect qBittorrent**. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
+On Windows, open **ManaShelf → Connections**. Use **Watched folders** for a completed-download folder or choose **qBittorrent** to check the local download list. The optional connector reads a local Web UI on 127.0.0.1, using the HTTP port you enter. Limit it to a category if desired. The connector lists complete files whose sizes match, without starting or changing torrents. Enter credentials each session. Use downloads you have the right to access.
 
 Scans can run manually, every 15 minutes, hourly, every six hours or daily while the app stays open. The refresh button scans immediately. AI requests are off by default. Changing the interval or adding a source pauses automatic AI requests.
 
 ### Optional title cleanup
 
-Select up to 12 files and choose **Suggest titles**. Read the prompt, copy it into your preferred chat app and paste the JSON reply into ManaShelf. Open **Review** to approve, edit or dismiss each suggestion. To customize the prompt, open **AI cleanup** in the ManaShelf sidebar or **AI** in its compact header.
+Use **ManaShelf → Review → Title settings** to choose a method and adjust the instructions. **Connections → Title settings** opens the same settings. With **On this PC** selected, use **Check all** in Review to work through every unchecked title, or select books in **Files → Suggest titles**. The progress bar follows you across ManaShelf tabs. **Pause** stops the current run. Start another check to pick up the remaining titles. Other methods still handle up to 12 filenames at a time with your approval. Compare, edit, approve or dismiss the differences in Review. Approving a title changes the labels ManaShelf uses for future imports and sends. It leaves the original filename and existing copies alone.
 
-For automatic suggestions, turn on **Use a provider API** and enter an API key and a model available to your provider account. This can incur separate charges. Enabling requests on each scan sends one batch of up to 12 unreviewed filenames, including older items, and your instructions to the chosen provider. Filenames can disclose sensitive information. Check all selected sources and exclude private folders before enabling it. The app does not send book pages, file contents or folder paths to AI. Requests do not change the originals. Only approved suggestions affect future transfers.
+- **On this PC** uses [Ollama for Windows](https://docs.ollama.com/windows) on 127.0.0.1 with [Qwen 3 0.6B](https://ollama.com/library/qwen3:0.6b). Start Ollama and choose **Download model** if prompted. The model is about 523 MB and the runtime is a separate install. ManaShelf uses filename rules for clear titles. For ambiguous credits and lowercase titles it verifies the local model and processes one filename at a time on the CPU. The model unloads after the last request or a short idle period. No subscription is needed.
+- To run occasionally, set **Connections → Watched folders → Scan schedule**, then switch on **Suggest titles on each scan** in Title settings. This is off by default. It includes manual scans, startup scans and scheduled scans while the Windows app is open. Each scan checks all remaining public titles, including older unreviewed files. Progress is saved in small batches. Approved titles and pending decisions are skipped. A change to folders, sources or schedule pauses this option. Re-enable it when ready.
+- **ChatGPT** is available in the personal Windows preview. Choose **Continue with ChatGPT** in the browser and allow plan usage. Check the selected filenames and choose **Send to ChatGPT**. Eligible requests count against your plan allowance or credits. The connection lasts for the session. ManaShelf saves only non-secret registration details and uses the same registration when you sign in again. You can disconnect in Title settings and manage usage in ChatGPT. Direct sign-in requires the personal preview build flag `--dart-define=MANA_CHATGPT_PREVIEW=true` and is disabled for store builds. See [OpenAI’s eligibility and approval process](https://developers.openai.com/siwc/token-sharing-open-source) before enabling it for a paid or hosted app.
+- **Claude Desktop** uses the optional [ManaShelf extension](claude_extension/README.md). Install it once, then use **Copy Claude request** and paste the request into a new Claude Desktop chat. Only this batch is available to the extension for up to 10 minutes. Leave the dialog open and allow Claude to return suggestions. The extension never approves changes. Build it with `python claude_extension/pack.py` and put `ManaShelf.mcpb` beside `mana_reader.exe`.
+- **Copy and paste** works with web chats. Copy the prompt, send it in your chosen chat, then paste the complete reply for review. **Provider API (advanced)** is optional for separately billed developer accounts.
 
-Keys and qBittorrent credentials stay in memory until disconnected or the app exits. Folder paths, schedule, custom prompt, review history and approved names are stored in local app storage. Never put passwords or keys in the prompt.
+Only the local option supports scheduled cleanup in the app. External methods share the filenames and instructions you submit. Book pages and folder paths are excluded. Do not include secrets in instructions. Access tokens, provider keys and qBittorrent credentials stay in memory. Folder paths, schedule, chosen method, prompt, review history and approvals are stored locally.
 
 ## Desktop download page for distribution
 
-The [public download and support pages](https://infernal-insights.github.io/ManaReader/) deploy from `site/`. The [Windows page](https://infernal-insights.github.io/ManaReader/windows/) explains how to install the published Windows ZIP and send books from ManaShelf. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
+The [public download and support pages](https://www.manareader.com/) deploy from `site/`. The [Windows page](https://www.manareader.com/windows/) explains how to install the published Windows ZIP and send books from ManaShelf. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
 
 ## Add a whole folder
 
@@ -54,21 +65,47 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## First library
 
-1. Install Mana Reader on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs. Choose **Try sample comic** to test the reader with an original three-page CBZ before importing your own files.
+1. Install Mana Reader on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs. Choose **Add books** for individual files or **Add a folder** to bring in an entire series.
 2. Use **Add books → Choose files** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. Use **Add books → Import image folder** to combine images from one folder. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for any copies and temporary files.
-3. For wireless import, open **Wi-Fi transfer** on the receiving device. On the same trusted network, open the displayed address in a desktop browser, enter the code and send files. Keep the dialog open until the browser reports completion. Close it to stop listening. The 1 GB limit applies per wireless upload. Transfers use unencrypted HTTP. Use only trusted files and networks. VPNs, guest Wi-Fi isolation or a firewall may prevent connections.
+3. For wireless import, use the encrypted ManaShelf connection described above. To upload regular books from a browser, choose **Use browser or older ManaShelf (unencrypted)** in the receiver and enter its new HTTP address and code in the browser. Use that option only on a trusted home network. Leave the receiver open until the last file arrives. A VPN, guest Wi-Fi isolation or firewall may prevent connections.
 4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Choose **Select** or hold a cover, select books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.
-5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom and double-tap to reset. Use the direction button to switch between left-to-right and right-to-left reading. Drag the slider to preview a page number and release to jump there. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
+5. Swipe or tap an edge to turn a page. Tap the center to show or hide controls. Pinch to zoom or double-tap the spot you want to enlarge. Double-tap again to reset. When controls are hidden, tap the top ninth to reveal the back button or drag across the bottom ninth to preview and jump. Use the direction button to switch between left-to-right and right-to-left reading. Drag the slider to preview a page number and release to jump there. The photo icon makes the current page the cover. On the last page choose **Finish** to rate the book or remove its library copy. Deletion also clears local progress and rating.
 
 ## Import behavior
+
+For large books, leave room for the file, cover and library index. Android and Fire stream a selected folder into the library one book at a time. On Windows you can choose **Read in place** to avoid an extra copy. Wi-Fi sending, server downloads and linked libraries support multi-gigabyte comics. Individual comic pages still have a 64 MiB safety limit. Your device, file system and format can impose additional limits.
+
+When a watched folder goes offline, ManaShelf reports how many files left your selection. Choose **Show list** to check the affected books. After reconnecting and scanning, select them again before starting a transfer. **Retry unsent** retries outstanding books from the beginning and skips confirmed deliveries.
 
 To remove one book, use **Delete library copy** or **Remove from library** in **Book details**. To remove a series, use its three-dot menu and review the volumes before confirming. Choose **Select** to pick individual books, then use the counted **Delete books** or **Remove books** button and confirm once for the batch. Removing a link clears the library entry and its reading state. If Windows is holding a copied file open, Mana Reader records the removal and retries file cleanup when the library next opens.
 
 Open **Library settings → Clear library** to remove all books, including books hidden by a search or filter. Clearing the library deletes its stored copies and clears all book links, reading progress, and ratings. Files in your own folders stay in place.
 
+### Private library (Preview 10)
+
+In Mana Reader, open **Library settings → Private library**. On smaller screens, **Library settings** is under **More tools**. Choose a 6–12 digit PIN and confirm it. You can change the PIN in the private library's settings with your current PIN. Keep it safe because there is no PIN recovery.
+
+- **Hide existing books.** Open **Book details → Move to private library**, use the series menu or choose **Select**, pick several books and tap the lock. Enter your PIN to move them. The move keeps your progress, rating, labels and cover.
+- **Add directly.** Open the private library first, then use **Add books** or **Receive over Wi-Fi**. An import that skips an existing book leaves it in its current library.
+- **Lock or restore.** Tap the lock beside the private library title to return to the main library. Switching away requires re-entry of the PIN. Choose **Move to main library** inside the private library to make selected books visible again.
+
+Each library has its own search, series, labels, Continue reading and **Clear library**. On Windows, close older Reader windows before moving books. Keep backups of your original books.
+
+### Send private books from ManaShelf
+
+1. In **ManaShelf → Files**, select books and choose **Make private**. In smaller windows, open **More book actions**. For a whole folder, use the lock under **Connections → Watched folders**, or choose **Add private folder**. The folder setting covers subfolders and future additions. Windows Reader and ManaShelf share a PIN on this PC.
+2. In **Mana Reader → Library settings → Private library** on the tablet, set up a PIN once. It can be different from the PC PIN. Return to the main library and open **Receive over Wi-Fi**.
+3. Open **Private library** in ManaShelf. Select the books, or choose **Select shown**. Use **Include main books** to send both kinds together. Choose **Send to device** and enter the tablet’s address and temporary transfer code. Each marked book goes to Private library automatically. Both apps must support private transfers. A missing PIN or an older receiver stops delivery of private books.
+
+Sending is manual. To move a book already on the tablet, resend the identical file after marking it private. Mana Reader preserves its progress and rating. Private delivery requires an encrypted ManaShelf session. Browser uploads are limited to the main library.
+
+ManaShelf tracks source paths. Check privacy settings again after moving or renaming a source outside a protected folder. **Private library → Privacy settings** lets you remove a rule. Books already in a private Reader library stay there until you move them back in Reader. Moving a book inside Reader alone does not change ManaShelf’s source rules.
+
+The PIN hides entries inside the apps. It does not encrypt the original files or the local library. The encrypted transfer option protects books in transit. Keep the PC and tablet locked when unattended.
+
 ### Find something to read
 
-Choose **Browse** in the library to explore **Genres**, **Subgenres**, and **Categories**. Combine a genre, subgenre and category to narrow the library. Genres cover broad styles such as Fantasy or Romance. Subgenres narrow the topic, such as Isekai or Mecha. Categories are collections you name, such as Weekend reads.
+Choose **Genres & categories** in the library to explore **Genres**, **Subgenres**, and **Categories**. Combine a genre, subgenre and category to narrow the library. Genres cover broad styles such as Fantasy or Romance. Subgenres narrow the topic, such as Isekai or Mecha. Categories are collections you name, such as Weekend reads.
 
 In **Book details**, choose **Edit genres**, **Edit subgenres**, or **Edit categories**. Pick common choices, reuse labels in the library, or create one. Use **Select → Add labels** to apply the same labels to several books. Labels are saved in this device's library.
 
@@ -80,22 +117,43 @@ In CBZ and ZIP files, ComicInfo.xml Series and Number take precedence over filen
 
 The EPUB reader follows the spine and displays text and supported inline images in sequence. It uses simplified formatting and does not reproduce complex layouts, scripts, video or publisher fonts. Scroll vertically on text pages. Text is split into reading sections, so page numbers may differ from other apps. Use UTF-8 TXT files up to 16 MiB. EPUB markup is limited to 32 MiB.
 
-## Connections
+Format Preview 9 adds DRM-free MOBI, AZW, AZW3, PRC, FB2, DjVu, DOCX, ODT, RTF, Markdown, HTML, MHT, MHTML, CHM and text UMD in both Mana Reader and ManaShelf. Look for **Supported files** in **Add books** or **Watch folders**. See [file sizes, supported variants and test coverage](docs/format-roadmap.md) before trying the preview.
 
-Open **Connections** from the toolbar, **More tools** or **Add books → Wi-Fi or server**. Choose **Wi-Fi transfer** for a computer on your network. In a narrow window, switch between **Servers** and **Catalogs**. Servers let you browse your own files. Tap **Import** to save a book on this device. Catalogs let you look up titles and view reading lists. They do not download books.
+## ManaShelf connections
 
-Use **Disconnect** or go back to end the server session. The app does not change files or progress on the server. Enter credentials only for a server you trust. Passwords and tokens are not saved by Mana Reader.
+See the [ManaShelf library guide](docs/manashelf-library.md) for collection checks, bulk review, automatic imports and reading accounts.
+
+Open **ManaShelf → Connections** on Windows. In a narrow window, the **Connections** tab is next to **Files** and **Review**. Mana Reader works on its own for local books and Wi-Fi receiving. All external library services, webcomic feeds, metadata matching and outgoing transfers are managed in ManaShelf.
+
+- **Download folder** sets the destination for comics from feeds and servers. Choose an existing watched folder or create a dedicated ManaShelf Downloads folder. You’ll be asked on the first download if you haven’t chosen a folder yet.
+- Under **Files**, select the books you want. Choose **Add to Mana Reader** to read on the PC or **Send to device** to transfer to a tablet. On the receiving device open **Add books → Receive over Wi-Fi** and leave the address and code on screen.
+- Open **Watched folders** to manage local folders and schedule scans. The **qBittorrent** row connects or disconnects the local client. Scans check watched folders and completed downloads. Feed checks are manual.
+- Choose a service under **Servers** to browse files and download books, or use **Manga catalogs** to explore titles and reading lists.
+
+By default, leaving the server browser ends the session. After connecting, select **Keep connected until I quit** to reuse that connection in ManaShelf until you quit the Windows app. **Disconnect** ends it early. Credentials stay in memory on this PC. Server files and server reading progress are read-only. Tracker accounts have separate, manually confirmed updates.
+
+### Webcomic feeds
+
+1. Copy a public HTTPS RSS or Atom feed address from a comic’s website. In **ManaShelf → Connections → RSS feeds**, paste it and choose **Preview feed**.
+2. Choose **Save feed** to store the public URL and title on this PC. Select the saved feed or **Refresh** to check for updates. Removing a feed leaves your downloads in place. Keep private or token-bearing feeds out of the saved list.
+3. For posts with images, **Download** packages the images supplied in that post, in order, as one CBZ. The file includes series and episode information, a source link and the first image’s caption when supplied. Some feeds include preview panels only. Open the original to check.
+4. Book attachments in supported formats are saved in their original format. For posts with only a link, **Read online** opens the creator’s website. ManaShelf does not scrape linked pages or retrieve chapters behind a login.
+5. Return to **Files** to read or send a download. Previewing a feed is read-only. Enable **Download new posts on each scan** to download newly published items during ManaShelf scans. Feed previews are limited to 2 MiB and 200 posts. A post assembled from inline images can include up to 100 images totaling 256 MiB. Attached books are streamed separately, including files over 1 GiB.
+
+Try [xkcd’s RSS feed](https://xkcd.com/rss.xml) or its [Atom feed](https://xkcd.com/atom.xml) for individual strips. [Irregular Webcomic’s feed options](https://www.irregularwebcomic.net/special/rss.html) include an [illustrated feed](https://www.irregularwebcomic.net/rss3.xml) and a [links-only feed](https://www.irregularwebcomic.net/rss.xml). [WEBTOON’s Tower of God feed](https://www.webtoons.com/en/fantasy/tower-of-god/rss?title_no=95) illustrates episode updates that can contain only a few images. Use the original episode link to read the whole chapter.
+
+### Servers and catalogs
 
 - **Komga** accepts an HTTPS server base address, including any base path. Choose **Account** for a username and password or **API key** for a Komga key. The server account needs book download permission.
 - **WebDAV** accepts an HTTPS collection URL and Basic authentication. Select a folder to browse it. The server must support PROPFIND.
 - **SMB** accepts an address such as `smb://computer/share/Comics` and a username or `DOMAIN\user`. Use a trusted network. Signing is requested, transport encryption is not required.
 - **SFTP** accepts `sftp://server:22/books` and a username and password. Compare the displayed SHA-256 host key fingerprint with a known value before connecting.
 - **AniList** searches public manga titles and can display a reading list by username. **MangaDex** searches safe-rated title metadata. Selecting a search result from Connections opens its official page.
-- **MyAnimeList** opens on **Local export** for XML or XML.GZ manga lists. Choose **Find a title** or **Reading list** for online access. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. There is no built-in OAuth sign-in or automatic status update.
+- **MyAnimeList** opens on **Local export** for XML or XML.GZ manga lists. Choose **Find a title** or **Reading list** for online access. Online API queries need a client ID or OAuth access token. The website search option works without either. For private lists on either tracker, supply a valid access token and leave the username blank. The account rows also support browser sign-in with a registered desktop client ID. Compare a matched series and approve individual rating and progress changes.
 
-To match an individual book, open its three-dot menu, choose **Match a title**, select a service, search and confirm the result. This changes the local series name and saves a catalog link. Review the genres supplied by the service and keep the ones you want. When a match has no genres, choose them from the manual picker. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
+To organize a book before reading it, open **ManaShelf → Connections → Match a title**. Choose a book from Files or your local Reader library, choose the catalog, then search and confirm a match. ManaShelf saves the title, source link and selected genres. **Import here** carries those details into Reader on this PC. Linked books appear once and update in both views. Wi-Fi sends the approved series and issue, without catalog links or genres. Review the genres supplied by the service and keep the ones you want. When a match has no genres, choose them from the manual picker. The issue number and original file stay unchanged. Searches send the entered query to the chosen service. Opening a result or saved link launches your browser.
 
-The library uses local JSON and cover files in application support storage. Linked books keep their source files in the original location. There is no account, sync or export yet. Removing the app can erase local data. The app never changes files in your downloads folder.
+The library uses local JSON and cover files in application support storage. Linked books keep their source files in the original location. Local reading needs no account. Paired devices can sync over local Wi-Fi. Removing the app can erase local data. The app never changes files in your downloads folder.
 
 ## Build and test
 
@@ -109,12 +167,14 @@ See the [store submission notes](docs/store-submission.md) for listing copy, the
 
 ## Next milestones
 
-- Test on physical Fire tablets with large libraries, SD card imports, offline restarts, quick page turns and limited free space. Measure import and opening times. Add a review queue for conflicting metadata, missing issues and near-duplicates.
-- Harden archive and upload limits, add encrypted pairing and cross-device reading progress sync. Add export with a filename preview and conflict resolution.
+- Test on physical Fire tablets with large libraries, SD card imports, offline restarts, quick page turns and limited free space. Measure import and opening times. Test visually similar editions and metadata conflicts against larger collections.
+- Expand the encrypted session transfers with persistent trusted pairing and byte-range resume. Test export with a filename preview and conflict resolution.
 - Add registered OAuth clients, separate series ratings from book ratings, and handle sync conflicts. Review provider terms and attribution before distribution.
-- Before publishing, finalize the package ID and signing, test upgrades and accessibility, review licenses and privacy disclosures, and complete Amazon device testing. iOS signing and Windows Store packaging are separate release tasks.
+- Before publishing, finalize the package ID and signing, test upgrades and accessibility, review licenses and privacy disclosures, and complete Amazon device testing. iOS signing, a verified Microsoft Store identity and Windows signing are separate release tasks. Use `tool/package-windows-preview.ps1` for an unsigned local packaging check.
 
 ## Testing a local collection
+
+To exercise large books, run `flutter test --no-pub test/large_book_test.dart --dart-define=MANA_LARGE_BOOK_TEST=true` on a system with at least 9 GiB free in the temporary directory. The test generates a CBZ over 2 GiB, exercises streamed downloads, links, copies and loopback delivery, checks page decoding and offline resume, and removes its temporary files. The normal test suite uses a small fixture.
 
 Run the opt-in tests from PowerShell with a collection path. For example, use `flutter test test/collection_test.dart --dart-define=COLLECTION=D:\Books --dart-define=STRIDE=40 -r expanded`. The test walks subfolders, lists ZIP and CBZ pages and decodes every fortieth cover. Omit STRIDE to decode all covers. Archive errors are recorded and fail the scan assertion. A separate sample test copies selected books into temporary storage, checks reading and progress, and removes its test copies. The search test uses the filenames as a simulated library. Use a folder with a range of archive sizes and multipage books for the swipe test.
 

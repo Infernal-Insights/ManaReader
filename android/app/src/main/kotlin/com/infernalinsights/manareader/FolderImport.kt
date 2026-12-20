@@ -6,8 +6,8 @@ import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.util.ArrayDeque
 
 /** One read-only Android document tree. Provider names are labels, never local paths. */
@@ -84,29 +84,40 @@ internal class FolderImport(private val context: Context) {
         return mapOf("files" to files, "skipped" to skipped.toList())
     }
 
-    fun stage(path: String): String {
+    // Pull one bounded chunk at a time. Dart requests another chunk only
+    // after writing the previous one to the library's staging file.
+    @Volatile private var input: InputStream? = null
+
+    fun openBook(path: String): Boolean {
         if (path !in documents) throw SecurityException("Choose a document from the current scan.")
-        val cache = File(context.cacheDir, "folder-import")
-        if (!cache.isDirectory && !cache.mkdirs()) throw IOException("Cannot create import cache.")
-        val file = File.createTempFile("book-", ".tmp", cache)
-        try {
-            val source = context.contentResolver.openInputStream(Uri.parse(path))
-                ?: throw IOException("Document unavailable")
-            source.use { input ->
-                file.outputStream().use { output ->
-                    val buffer = ByteArray(65536)
-                    while (true) {
-                        if (Thread.currentThread().isInterrupted) throw OperationCanceledException()
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                    }
-                }
-            }
-            return file.absolutePath
-        } catch (e: Exception) {
-            file.delete()
-            throw e
+        closeBook()
+        input = context.contentResolver.openInputStream(Uri.parse(path))
+            ?: throw IOException("Document unavailable")
+        if (Thread.currentThread().isInterrupted) {
+            closeBook()
+            throw OperationCanceledException()
         }
+        return true
+    }
+
+    fun readBook(): ByteArray {
+        val source = input ?: throw IOException("Document is closed")
+        val buffer = ByteArray(256 * 1024)
+        var used = 0
+        while (used < buffer.size) {
+            if (Thread.currentThread().isInterrupted) throw OperationCanceledException()
+            val read = source.read(buffer, used, buffer.size - used)
+            if (read < 0) break
+            if (read == 0) throw IOException("Could not read document")
+            used += read
+        }
+        return if (used == buffer.size) buffer else buffer.copyOf(used)
+    }
+
+    fun closeBook(): Boolean {
+        val current = input
+        input = null
+        current?.close()
+        return true
     }
 }

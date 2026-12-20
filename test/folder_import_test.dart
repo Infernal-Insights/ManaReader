@@ -57,11 +57,17 @@ void main() {
       expect(scan.files.length, 3);
       expect(scan.bytes, 2 * comic.length + 9);
       expect(scan.skipped, isEmpty);
-      expect((await add(scan)).added, 3);
+      final first = await add(scan);
+      expect(first.added, 2);
+      expect(first.duplicates, 1);
       expect((await add(scan)).duplicates, 3);
       expect(
-        shelf.books.map((b) => b.path),
-        unorderedEquals(originals.map((e) => e.path)),
+        shelf.books.singleWhere((b) => b.format == 'TXT').path,
+        originals.last.path,
+      );
+      expect(
+        shelf.books.singleWhere((b) => b.format != 'TXT').path,
+        isIn(originals.take(2).map((f) => f.path)),
       );
       expect(shelf.root.listSync().length, 1);
       for (final b in shelf.books) {
@@ -75,7 +81,7 @@ void main() {
       }
       final reload = Shelf(shelf.root)..load();
       expect(reload.failed, 0);
-      expect(reload.books.length, 3);
+      expect(reload.books.length, 2);
       for (final b in reload.books.toList()) {
         expect(b.stars, 4);
         expect(b.linked, isTrue);
@@ -187,12 +193,12 @@ void main() {
         expect(scan.skipped, isEmpty);
         final r = await add(scan);
         expect(r.errors, isEmpty);
-        expect(r.added, scan.files.length);
+        expect(r.added + r.duplicates, scan.files.length);
         final reload = Shelf(shelf.root)..load();
         expect(reload.books.length, r.added);
         expect(reload.books.every((b) => b.linked), isTrue);
         expect(shelf.root.listSync().length, 1);
-        expect((await add(scan)).duplicates, r.added);
+        expect((await add(scan)).duplicates, scan.files.length);
         stdout.writeln(
           'Added ${r.added} links for ${scan.bytes} bytes, index size ${File(p.join(shelf.root.path, "links.json")).lengthSync()} bytes. No originals copied.',
         );

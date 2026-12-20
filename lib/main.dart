@@ -2,149 +2,366 @@ import 'dart:async';
 import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:path_provider/path_provider.dart';
-import 'package:pdfrx/pdfrx.dart';
 import 'brand.dart';
+import 'library_welcome.dart';
 import 'catalog.dart';
+import 'library_duplicates.dart';
+import 'device_budget.dart';
+import 'backup_dialog.dart';
 import 'categories.dart';
 import 'category_dialogs.dart';
 import 'reader.dart';
 import 'transfer.dart';
+import 'book_translation.dart';
+import 'local_librarian.dart' show TranslationHardware;
+import 'translation_workspace.dart';
+import 'wifi_sync.dart';
+import 'wifi_page.dart';
 import 'manager.dart';
 import 'desktop.dart';
-import 'connections.dart';
 import 'formats.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
-import 'services.dart';
+import 'private_access.dart';
+import 'private_library.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
-Future<void> main() async {
+const _shelfRoute = '/manashelf';
+
+Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await pdfrxFlutterInitialize();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Unseal and third-party components',
+    ], await rootBundle.loadString('assets/licenses/unseal-notices.txt'));
+    for (final family in const {
+      'dm-sans': 'DM Sans',
+      'fraunces': 'Fraunces',
+    }.entries) {
+      final text = await rootBundle.loadString(
+        'site/assets/fonts/${family.key}-LICENSE.txt',
+      );
+      yield LicenseEntryWithLineBreaks([family.value], text);
+    }
+  });
   final dir = await getApplicationSupportDirectory();
-  runApp(ManaReader(Shelf(Directory('${dir.path}/shelf'))..load()));
+  final root = Directory('${dir.path}/shelf');
+  (await DeviceBudget.read(root)).activate();
+  final shelf = await Shelf.open(root);
+  final hardware = Platform.isWindows ? TranslationHardware(root) : null;
+  runApp(
+    ManaReader(
+      shelf,
+      startInManaShelf: arguments.contains('--manashelf'),
+      hardware: hardware,
+    ),
+  );
+  // The portable Windows package has no installer. Both desktop entry
+  // points and the embedded ShelfHost share this first-run calibration.
+  if (hardware != null) unawaited(hardware.start());
 }
 
-class ManaReader extends StatelessWidget {
-  const ManaReader(this.shelf, {super.key});
+class ManaReader extends StatefulWidget {
+  const ManaReader(
+    this.shelf, {
+    super.key,
+    this.startInManaShelf = false,
+    this.hardware,
+  });
+  final TranslationHardware? hardware;
   final Shelf shelf;
+  final bool startInManaShelf;
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'Mana Reader',
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: plum,
-        primary: plum,
-        surface: cream,
-        onSurface: ink,
-      ),
-      scaffoldBackgroundColor: cream,
-      appBarTheme: AppBarTheme(
-        backgroundColor: cream,
-        foregroundColor: ink,
-        surfaceTintColor: Colors.transparent,
-        titleTextStyle: headline.copyWith(fontSize: 22),
-      ),
-      dialogTheme: DialogThemeData(
-        titleTextStyle: headline.copyWith(fontSize: 22),
-        backgroundColor: cream,
-      ),
-      dividerColor: rule,
-      filledButtonTheme: const FilledButtonThemeData(style: actionStyle),
-      outlinedButtonTheme: const OutlinedButtonThemeData(style: actionStyle),
+  State<ManaReader> createState() => _ManaReaderState();
+}
+
+class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(wireless.start());
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    PaintingBinding.instance.imageCache.clear();
+  }
+
+  late final TranslationQueue? translations = manager == null
+      ? null
+      : TranslationQueue(widget.shelf, manager!);
+
+  late final WifiNode wireless = manager == null
+      ? ReaderLink(widget.shelf)
+      : ShelfHost(widget.shelf, manager!);
+
+  late final Manager? manager = Platform.isWindows
+      ? Manager(
+          widget.shelf.root,
+          reader: widget.shelf,
+          hardware: widget.hardware,
+        )
+      : null;
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    wireless.dispose();
+    translations?.dispose();
+    manager?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => WifiScope(
+    node: wireless,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Mana Reader',
+      theme: readerTheme,
+      builder: (context, child) => translations == null
+          ? child!
+          : TranslationWorkspace(queue: translations!, child: child!),
+      home: Library(widget.shelf, manager: manager),
+      initialRoute: manager != null && widget.startInManaShelf
+          ? _shelfRoute
+          : '/',
+      routes: {
+        if (manager != null)
+          _shelfRoute: (_) => DesktopManager(manager!, widget.shelf),
+      },
     ),
-    home: Library(shelf),
   );
 }
 
+/// Avoid opening archive files that only flash by during a fling.
+class _VisibleCover extends StatefulWidget {
+  const _VisibleCover({
+    required super.key,
+    required this.defer,
+    required this.load,
+    required this.builder,
+  });
+  final bool defer;
+  final Future<void> Function() load;
+  final AsyncWidgetBuilder<void> builder;
+  @override
+  State<_VisibleCover> createState() => _VisibleCoverState();
+}
+
+class _VisibleCoverState extends State<_VisibleCover> {
+  Future<void>? future;
+  Timer? timer;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.defer) {
+      timer = Timer(const Duration(milliseconds: 120), loadVisible);
+    } else {
+      future = widget.load();
+    }
+  }
+
+  void loadVisible() {
+    if (!mounted) return;
+    if (Scrollable.recommendDeferredLoadingForContext(context)) {
+      timer = Timer(const Duration(milliseconds: 120), loadVisible);
+      return;
+    }
+    final pending = widget.load();
+    setState(() {
+      future = pending;
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<void>(future: future, builder: widget.builder);
+}
+
 class Library extends StatefulWidget {
-  const Library(this.shelf, {super.key});
+  const Library(
+    this.shelf, {
+    super.key,
+    this.manager,
+    this.mainShelf,
+    this.lock,
+  });
   final Shelf shelf;
+  final Manager? manager;
+  final Shelf? mainShelf;
+  final VoidCallback? lock;
   @override
   State<Library> createState() => _LibraryState();
 }
 
 class _LibraryState extends State<Library> {
   Shelf get shelf => widget.shelf;
-  late final Manager? manager;
+  Manager? get manager => widget.manager;
+  bool get private => widget.mainShelf != null;
+  late final access = PrivateAccess(shelf.libraryRoot);
+  String get moveLabel =>
+      private ? 'Move to main library' : 'Move to private library';
+
+  WifiNode? wireless;
   @override
-  void initState() {
-    super.initState();
-    manager = Platform.isWindows ? Manager(shelf.root) : null;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (private) return;
+    wireless = WifiScope.of(context);
+    wireless?.refreshLibrary = () {
+      if (mounted) setState(() {});
+    };
+    final link = wireless;
+    if (link is ReaderLink) {
+      final route = ModalRoute.of(context);
+      link.libraryReady = () =>
+          mounted &&
+          route?.isCurrent == true &&
+          progress.isEmpty &&
+          !_removing &&
+          selected.isEmpty;
+    }
   }
 
-  Future<void> openManager({bool startOnSources = false}) async {
+  Future<void> openPrivate() async {
+    if (private || !mounted) return;
+    await protectPrivateWindow(true);
+    try {
+      if (!mounted ||
+          !await requestPrivateAccess(context, access) ||
+          !mounted) {
+        return;
+      }
+      final hidden = shelf.loadPrivateLibrary();
+      final route = PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
+        allowSnapshotting: false,
+        pageBuilder: (_, _, _) => PrivateSession(
+          access: access,
+          builder: (close) => Library(hidden, mainShelf: shelf, lock: close),
+        ),
+      );
+      await Navigator.of(context).push(route);
+      await route.completed;
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        snack('Couldn’t open the private library. Check device storage.');
+      }
+    } finally {
+      await protectPrivateWindow(false);
+    }
+  }
+
+  Future<void> moveBooks(Iterable<Book> targets) async {
+    final batch = targets.toList(growable: false);
+    if (batch.isEmpty || progress.isNotEmpty) return;
+    if (private) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        builder: (c) => AlertDialog(
+          title: const Text('Move to main library?'),
+          content: Text(
+            '${batch.length} ${batch.length == 1 ? "book will" : "books will"} be visible without a PIN, including covers and reading progress.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Move'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    } else {
+      await protectPrivateWindow(true);
+      try {
+        if (!mounted ||
+            !await requestPrivateAccess(
+              context,
+              access,
+              moving: batch.length,
+            ) ||
+            !mounted) {
+          return;
+        }
+      } finally {
+        await protectPrivateWindow(false);
+      }
+    }
+    if (!mounted) return;
+    setState(() => progress = 'Moving books…');
+    try {
+      final target = widget.mainShelf ?? shelf.loadPrivateLibrary();
+      final failed = await shelf.moveBooksTo(target, batch);
+      if (!mounted) return;
+      setState(() {
+        endSelection();
+        reset();
+        _loading.removeWhere((b, _) => !shelf.books.contains(b));
+        if (failed.isNotEmpty) {
+          selected.addAll(failed.where(shelf.books.contains));
+          selecting = selected.isNotEmpty;
+        }
+      });
+      final count = batch.length - failed.length;
+      if (failed.isNotEmpty) {
+        snack(
+          'Moved $count of ${batch.length}. Check for duplicates or unavailable files.',
+        );
+      } else {
+        snack(
+          private
+              ? 'Moved to main library.'
+              : 'Moved to private library. Open it from Library settings.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        snack('Couldn’t move books. Check library storage and try again.');
+      }
+    } finally {
+      if (mounted) setState(() => progress = '');
+    }
+  }
+
+  Future<void> openManager() async {
     if (manager == null) {
       await companionGuide(context, wifi);
       return;
     }
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) =>
-            DesktopManager(manager!, shelf, startOnSources: startOnSources),
-      ),
-    );
-    if (mounted) {
-      setState(reset);
-    }
-  }
-
-  Future<void> connections([Book? book]) async {
-    final hit = await Navigator.push<MatchEntry>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Connections(
-          shelf,
-          book: book,
-          onReceive: wifi,
-          onSources: () => openManager(startOnSources: true),
-        ),
-      ),
-    );
-    if (!mounted) {
-      return;
-    }
-    if (book != null && hit != null) {
-      final previous = Map<String, dynamic>.of(book.data);
-      book.data.addAll({
-        'series': hit.name,
-        'catalogLink': hit.link,
-        'customLabels': true,
-      });
-      try {
-        book.save();
-      } on FileSystemException {
-        book.data
-          ..clear()
-          ..addAll(previous);
-        snack('Could not link this book. Check library access and try again.');
-        return;
+    final before = shelf.books.toSet();
+    await Navigator.pushNamed(context, _shelfRoute);
+    if (!mounted) return;
+    setState(() {
+      if (shelf.books.length != before.length ||
+          !before.containsAll(shelf.books) ||
+          series != null && !shelf.books.any((b) => b.seriesKey == series)) {
+        reset();
       }
-      var feedback = 'Linked ${hit.name}';
-      if (hit.genres.isNotEmpty) {
-        const kind = BookLabelKind.genre;
-        final before = book.labels(kind).length;
-        final failed = await shelf.updateLabels(kind, [book], hit.genres);
-        if (!mounted) return;
-        final added = book.labels(kind).length - before;
-        if (failed.isNotEmpty) {
-          feedback += '. Could not save genres. Try again in Book details.';
-        } else if (!hasLabels(book, kind, hit.genres)) {
-          feedback +=
-              '. Genre limit reached ($maxCategoriesPerBook). Review Book details.';
-        } else if (added > 0) {
-          feedback += ' · $added ${added == 1 ? "genre" : "genres"} added';
-        }
-      }
-      snack(feedback);
-    }
-    setState(reset);
+    });
   }
 
   Future<void> imageFolder() async {
@@ -158,12 +375,16 @@ class _LibraryState extends State<Library> {
       if (path == null || !mounted) {
         return;
       }
+      if (manager?.isPrivatePath(path) == true) {
+        snack('Open Private library to add images from this folder.');
+        return;
+      }
       setState(() => progress = 'Collecting images…');
       stage = await Directory.systemTemp.createTemp('mana-folder-');
       final file = await packFolder(Directory(path), stage);
       final book = await shelf.add('${p.basename(path)}.cbz', file.openRead());
       if (mounted) {
-        setState(reset);
+        if (book != null) setState(reset);
         snack(
           book == null ? 'Already in library' : 'Added ${book.count} images',
         );
@@ -192,7 +413,40 @@ class _LibraryState extends State<Library> {
   String? series;
   final labelFilters = <BookLabelKind, LibraryLabelFilter>{};
   bool grouped = true;
+  String collection = 'All collections';
+  String coverSize = 'Standard covers';
+  Set<String> _completed = {};
+  Set<String> _unreadSeries = {};
+  Set<String> _nextSeries = {};
+  bool inCollection(Book b) => switch (collection) {
+    'Favorites' => b.data['favorite'] == true,
+    'Bookmarked' => (b.data['bookmarks'] as List?)?.isNotEmpty == true,
+    'Recently added' =>
+      (b.data['added'] as int? ?? 0) >=
+          DateTime.now()
+              .subtract(const Duration(days: 30))
+              .millisecondsSinceEpoch,
+    'Four stars & up' => b.stars >= 4,
+    'Unread series' => _unreadSeries.contains(b.seriesKey),
+    'Completed series' => _completed.contains(b.seriesKey),
+    'New volumes to read' =>
+      _nextSeries.contains(b.seriesKey) && b.status == 'Unread',
+    _ => true,
+  };
   final search = TextEditingController();
+  Timer? _searchTimer;
+  void searchChanged(String text) {
+    _searchTimer?.cancel();
+    final next = text.toLowerCase().trim();
+    if (next.isEmpty || shelf.books.length < 1000) {
+      setState(() => query = next);
+      return;
+    }
+    _searchTimer = Timer(const Duration(milliseconds: 160), () {
+      if (mounted && search.text == text) setState(() => query = next);
+    });
+  }
+
   final selected = <Book>{};
   void toggle(List<Book> group) => setState(() {
     selecting = true;
@@ -206,6 +460,7 @@ class _LibraryState extends State<Library> {
     var name = selected.first.series;
     final save = await showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (c) => StatefulBuilder(
         builder: (c, update) => AlertDialog(
           title: Text('Group ${selected.length} books'),
@@ -262,8 +517,11 @@ class _LibraryState extends State<Library> {
 
   @override
   void dispose() {
+    wireless?.refreshLibrary = null;
+    final link = wireless;
+    if (link is ReaderLink) link.libraryReady = null;
+    _searchTimer?.cancel();
     _refreshLabels?.cancel();
-    manager?.dispose();
     search.dispose();
     super.dispose();
   }
@@ -271,6 +529,7 @@ class _LibraryState extends State<Library> {
   void snack(String s) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
   void reset() {
+    collection = 'All collections';
     series = null;
     labelFilters.clear();
     query = '';
@@ -279,7 +538,7 @@ class _LibraryState extends State<Library> {
   }
 
   Future<void> pick() async {
-    final choice = await chooseSource(context);
+    final choice = await chooseSource(context, private: private);
     if (!mounted) return;
     switch (choice) {
       case AddSource.folder:
@@ -288,8 +547,8 @@ class _LibraryState extends State<Library> {
         await imageFolder();
       case AddSource.files:
         await pickFiles();
-      case AddSource.remote:
-        await connections();
+      case AddSource.transfer:
+        await wifi();
       case null:
         return;
     }
@@ -300,17 +559,20 @@ class _LibraryState extends State<Library> {
     try {
       folder = await pickBookFolder();
       if (folder == null || !mounted) return;
-      final added = await showDialog<int>(
+      final before = shelf.books.length;
+      await showDialog<int>(
         context: context,
+        useRootNavigator: false,
         barrierDismissible: false,
-        builder: (_) =>
-            FolderDialog(shelf, folder, manager?.approved ?? const {}),
+        builder: (_) => FolderDialog(
+          shelf,
+          folder,
+          manager?.approved ?? const {},
+          matches: manager?.matches ?? const {},
+          isPrivateSource: manager?.isPrivatePath,
+        ),
       );
-      if (mounted) {
-        setState(() {
-          if ((added ?? 0) > 0) reset();
-        });
-      }
+      if (mounted && shelf.books.length > before) setState(reset);
     } catch (_) {
       if (mounted) {
         snack('Could not open the folder picker. Try Choose files instead.');
@@ -324,13 +586,22 @@ class _LibraryState extends State<Library> {
     setState(() => progress = 'Choosing files…');
     try {
       final result = await FilePicker.platform.pickFiles(allowMultiple: true);
-      if (result == null) {
+      if (result == null || !mounted) {
         return;
       }
-      final images = result.files
+      final allowed = result.files
+          .where(
+            (file) =>
+                file.path == null || manager?.isPrivatePath(file.path!) != true,
+          )
+          .toList();
+      if (allowed.length != result.files.length) {
+        snack('Skipped private files. Open Private library to add them.');
+      }
+      final images = allowed
           .where((f) => isImage(f.name))
           .sorted((a, b) => compareNatural(a.name, b.name));
-      final imports = result.files.where((f) => !isImage(f.name)).toList();
+      final imports = allowed.where((f) => !isImage(f.name)).toList();
       if (images.isNotEmpty) {
         setState(() => progress = 'Collecting ${images.length} images…');
         final stage = await Directory.systemTemp.createTemp('mana-images-');
@@ -344,7 +615,7 @@ class _LibraryState extends State<Library> {
           if (!mounted) {
             return;
           }
-          setState(reset);
+          if (b != null) setState(reset);
           snack(
             b == null
                 ? 'Already in library'
@@ -374,17 +645,20 @@ class _LibraryState extends State<Library> {
       }
       if (!mounted) return;
       setState(() => progress = '');
+      final before = shelf.books.length;
       await showDialog<int>(
         context: context,
+        useRootNavigator: false,
         barrierDismissible: false,
         builder: (_) => FolderDialog(
           shelf,
           null,
           manager?.approved ?? const {},
+          matches: manager?.matches ?? const {},
           selection: FolderScan(picked, unavailable),
         ),
       );
-      if (mounted) setState(reset);
+      if (mounted && shelf.books.length > before) setState(reset);
     } catch (_) {
       if (mounted) {
         snack('Could not open files');
@@ -396,10 +670,26 @@ class _LibraryState extends State<Library> {
     }
   }
 
-  Future<void> wifi() async {
-    await showDialog(context: context, builder: (_) => Transfer(shelf));
+  bool get hasPairedPc =>
+      !private && wireless is ReaderLink && (wireless as ReaderLink).pc != null;
+
+  Future<void> wifi({bool settings = false}) async {
+    Book? open;
+    final before = shelf.books.toSet();
+    final link = wireless;
+    if (!private && link is ReaderLink) {
+      open = await openWifi(context, link, settings: settings);
+    } else {
+      await receiveBooks(context, shelf);
+    }
     if (mounted) {
-      setState(reset);
+      setState(() {
+        if (shelf.books.length != before.length ||
+            !before.containsAll(shelf.books)) {
+          reset();
+        }
+      });
+      if (open != null && shelf.books.contains(open)) await read(open);
     }
   }
 
@@ -412,8 +702,9 @@ class _LibraryState extends State<Library> {
   }
 
   bool matchesFields(Book book) =>
+      inCollection(book) &&
       (filter == 'All' || filter == book.status) &&
-      (series == null || keyFor(book.series) == series) &&
+      (series == null || book.seriesKey == series) &&
       (query.isEmpty ||
           '${book.title} ${book.name} ${formatLabel(book.name)}'
               .toLowerCase()
@@ -434,6 +725,13 @@ class _LibraryState extends State<Library> {
       shelf.books.where(matchesFields).toList(),
       labelFilters,
       initialKind: initial,
+      onAddLabels: (kind) {
+        if (!mounted) return;
+        setState(() {
+          selecting = true;
+          labelTask = kind;
+        });
+      },
     );
     if (mounted && choice != null) {
       setState(() => labelFilters[choice.kind] = choice);
@@ -464,6 +762,11 @@ class _LibraryState extends State<Library> {
       ..addAll(failed);
     setState(() {
       progress = '';
+      if (labelTask == kind &&
+          incomplete.isEmpty &&
+          labelFilters[kind]?.label == null) {
+        labelFilters.remove(kind);
+      }
       endSelection();
       if (incomplete.isNotEmpty) {
         selecting = true;
@@ -483,7 +786,7 @@ class _LibraryState extends State<Library> {
   }
 
   Future<void> openSupportPage(String page) async {
-    final url = Uri.https('infernal-insights.github.io', '/ManaReader/$page/');
+    final url = Uri.https('www.manareader.com', '/$page/');
     try {
       if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
     } on PlatformException {
@@ -494,8 +797,9 @@ class _LibraryState extends State<Library> {
 
   Future<void> librarySettings() async {
     final count = shelf.books.length;
-    final clear = await showDialog<bool>(
+    final clear = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         scrollable: true,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -512,6 +816,58 @@ class _LibraryState extends State<Library> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
+              if (count > 1)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.file_copy_outlined, color: teal),
+                  title: const Text('Find duplicates'),
+                  subtitle: const Text(
+                    'Compare files, ZIP and CBZ pages, and issue numbers.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(c, 'duplicates'),
+                ),
+              if (!private && wireless is ReaderLink)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.sync_rounded, color: teal),
+                  title: const Text('Wi-Fi sync'),
+                  subtitle: Text(
+                    (wireless as ReaderLink).pc == null
+                        ? 'Pair once with ManaShelf on your PC'
+                        : 'Manage downloads and reading progress',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(c, 'sync'),
+                ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.lock_outline_rounded, color: teal),
+                title: Text(private ? 'Change private PIN' : 'Private library'),
+                subtitle: private ? null : const Text('Hide books with a PIN.'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.pop(c, 'private'),
+              ),
+              if (!private)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.speed_outlined, color: teal),
+                  title: const Text('Potato Phone mode'),
+                  subtitle: Text(
+                    '${DeviceBudget.current.label} · Use less memory and storage',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(c, 'performance'),
+                ),
+              if (!private)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.save_alt_outlined, color: teal),
+                  title: const Text('Back up & restore'),
+                  subtitle: const Text('Save main-library books and progress.'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(c, 'backup'),
+                ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.privacy_tip_outlined),
@@ -526,24 +882,38 @@ class _LibraryState extends State<Library> {
                 trailing: const Icon(Icons.open_in_new, size: 18),
                 onTap: () => openSupportPage('support'),
               ),
+              if (manager == null && !private)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const BrandMark('manashelf', 26),
+                  title: const Text('ManaShelf for Windows'),
+                  subtitle: const Text(
+                    'Optional tools for organizing books on your PC.',
+                  ),
+                  onTap: () {
+                    Navigator.pop(c);
+                    openManager();
+                  },
+                ),
               const Divider(height: 24),
               Text(
-                'Clear all books, progress and ratings from Mana Reader on this device. Files in your own folders stay where they are.'
-                '${manager == null ? "" : " ManaShelf sources stay connected."}',
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(c).colorScheme.error,
-                ),
-                icon: const Icon(Icons.delete_sweep_outlined),
-                label: const Text('Clear library'),
-                onPressed: count == 0 ? null : () => Navigator.pop(c, true),
+                private
+                    ? 'Clear books, progress and ratings from the private library only. The PIN stays in place.'
+                    : 'Clear books, progress and ratings from your main library. Private books and original files stay in place.'
+                          '${manager == null ? "" : " ManaShelf sources stay connected."}',
               ),
             ],
           ),
         ),
         actions: [
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Theme.of(c).colorScheme.error,
+            ),
+            icon: const Icon(Icons.delete_sweep_outlined),
+            label: const Text('Clear library'),
+            onPressed: count == 0 ? null : () => Navigator.pop(c, 'clear'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(c),
             child: const Text('Close'),
@@ -551,7 +921,53 @@ class _LibraryState extends State<Library> {
         ],
       ),
     );
-    if (clear == true && mounted) {
+    if (clear == 'duplicates' && mounted) {
+      bool visible(Book b) =>
+          private || !b.linked || manager?.isPrivatePath(b.path) != true;
+      final review = await Navigator.of(context).push<DuplicateRemoval>(
+        MaterialPageRoute(
+          builder: (_) => LibraryDuplicates(shelf, visible: visible),
+        ),
+      );
+      if (review == null || !mounted) return;
+      await remove(
+        review.books,
+        validate: () async =>
+            review.books.every(visible) && await review.stillSafe(shelf),
+      );
+    } else if (clear == 'sync' && !private && mounted) {
+      await wifi(settings: true);
+    } else if (clear == 'backup' && !private && mounted) {
+      final before = shelf.books.length;
+      await showDialog<bool>(
+        context: context,
+        useRootNavigator: false,
+        barrierDismissible: false,
+        builder: (_) =>
+            BackupDialog(shelf, isPrivateSource: manager?.isPrivatePath),
+      );
+      if (mounted && before != shelf.books.length) setState(reset);
+    } else if (clear == 'performance' && !private && mounted) {
+      final device = await DeviceBudget.read(shelf.root);
+      if (!mounted) return;
+      final mode = await choosePotatoMode(context, device);
+      if (mode == null || !mounted) return;
+      try {
+        await device.withMode(mode).save(shelf.root);
+        if (mounted) setState(() {});
+      } on FileSystemException {
+        if (mounted) snack('Could not save this preference. Check free space.');
+      }
+    } else if (clear == 'private' && mounted) {
+      if (private) {
+        if (await requestPrivateAccess(context, access, change: true) &&
+            mounted) {
+          snack('Private PIN updated.');
+        }
+      } else {
+        await openPrivate();
+      }
+    } else if (clear == 'clear' && mounted) {
       await remove(shelf.books, clearLibrary: true);
     }
   }
@@ -575,6 +991,7 @@ class _LibraryState extends State<Library> {
         : '';
     return showDialog<bool>(
       context: context,
+      useRootNavigator: false,
       builder: (c) => AlertDialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
         title: Text(
@@ -610,7 +1027,7 @@ class _LibraryState extends State<Library> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
-                  '${book.linked ? "Linked file" : "Library copy"} · ${book.name}',
+                  '${book.linked ? "Linked file" : "Library copy"} · ${book.linked ? book.path : book.name}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -644,6 +1061,7 @@ class _LibraryState extends State<Library> {
   Future<void> remove(
     Iterable<Book> targets, {
     bool clearLibrary = false,
+    Future<bool> Function()? validate,
   }) async {
     if (_removing || progress.isNotEmpty) return;
     final existing = shelf.books.toSet();
@@ -655,6 +1073,23 @@ class _LibraryState extends State<Library> {
       if (await confirmRemoval(books, clearLibrary: clearLibrary) != true ||
           !mounted) {
         return;
+      }
+      if (validate != null) {
+        setState(() => progress = 'Verifying remaining copies…');
+        var safe = false;
+        try {
+          safe = await validate();
+        } catch (_) {
+          safe = false;
+        }
+        if (!mounted) return;
+        if (!safe) {
+          setState(() => progress = '');
+          snack(
+            'A book changed, is open or is no longer available. Check duplicates again.',
+          );
+          return;
+        }
       }
       setState(
         () => progress =
@@ -689,6 +1124,7 @@ class _LibraryState extends State<Library> {
       } else {
         await showDialog<void>(
           context: context,
+          useRootNavigator: false,
           builder: (c) => AlertDialog(
             scrollable: true,
             title: const Text('Could not update the library'),
@@ -708,43 +1144,6 @@ class _LibraryState extends State<Library> {
       }
     } finally {
       _removing = false;
-    }
-  }
-
-  Future<void> readSample() async {
-    if (progress.isNotEmpty) return;
-    setState(() => progress = 'Opening sample comic…');
-    Shelf? sample;
-    try {
-      final bytes = await rootBundle.load('assets/sample-comic.cbz');
-      sample = Shelf(await Directory.systemTemp.createTemp('mana-sample-'));
-      final book = await sample.add(
-        'The Last Lantern.cbz',
-        Stream.value(
-          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
-        ),
-      );
-      if (!mounted || book == null) return;
-      await Navigator.push<bool>(
-        context,
-        MaterialPageRoute(builder: (_) => Reader(book)),
-      );
-    } catch (_) {
-      if (mounted) {
-        snack('Could not open the sample comic. Try Add books instead.');
-      }
-    } finally {
-      if (sample != null) {
-        final root = sample.root;
-        try {
-          await sample.retrySharingViolation(
-            () => root.delete(recursive: true),
-          );
-        } on FileSystemException {
-          // The sample only writes disposable data in the system temp folder.
-        }
-      }
-      if (mounted) setState(() => progress = '');
     }
   }
 
@@ -780,21 +1179,233 @@ class _LibraryState extends State<Library> {
       }
       if (!mounted) return;
     }
+    final directionTip = takeDirectionTip(b);
     final finished = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => Reader(b)),
+      MaterialPageRoute(
+        builder: (_) => Reader(
+          b,
+          showDirectionTip: directionTip,
+          firstOpen: takeTouchGuide(),
+        ),
+      ),
     );
     b.releaseText();
     if (!mounted) {
       return;
     }
     setState(() {});
-    if (finished == true) {
-      await edit(b, finished: true);
+    if (finished == true) await completedBook(b);
+    final link = wireless;
+    if (mounted && link is ReaderLink) link.schedule();
+  }
+
+  bool takeTouchGuide() {
+    final marker = File(p.join(shelf.libraryRoot.path, '.touch-guide-seen'));
+    if (marker.existsSync()) return false;
+    try {
+      marker.createSync(exclusive: true);
+      return true;
+    } on FileSystemException {
+      return false;
     }
   }
 
-  Future<void> edit(Book b, {bool finished = false}) async {
+  // The tip belongs to the library, even if its first book is later removed.
+  // Leave ongoing reads, single pages and vertical strips uninterrupted.
+  bool takeDirectionTip(Book book) {
+    if (book.scrolled || book.count < 2 || book.touched > 0) return false;
+    final seen = File(p.join(shelf.root.path, '.direction-tip-seen'));
+    if (seen.existsSync()) return false;
+    try {
+      seen.createSync(exclusive: true);
+      return true;
+    } on FileSystemException {
+      // A missing preference must never prevent reading a book.
+      return false;
+    }
+  }
+
+  Widget rating(int stars, ValueChanged<int> onChange) => Wrap(
+    children: [
+      for (int i = 1; i <= 5; i++)
+        IconButton(
+          tooltip: i == 1 ? '1 star' : '$i stars',
+          onPressed: () => onChange(stars == i ? 0 : i),
+          icon: Icon(
+            stars >= i ? Icons.star_rounded : Icons.star_border_rounded,
+            color: const Color(0xffbb6524),
+            size: 28,
+          ),
+        ),
+    ],
+  );
+
+  Widget removeAction(BuildContext c, Book book) {
+    final label = book.linked ? 'Remove from library' : 'Delete library copy';
+    void choose() => Navigator.pop(c, 'delete');
+    final color = Theme.of(c).colorScheme.error;
+    if (MediaQuery.sizeOf(c).width < 500 ||
+        MediaQuery.textScalerOf(c).scale(14) > 17) {
+      return IconButton(
+        tooltip: label,
+        color: color,
+        onPressed: choose,
+        icon: const Icon(Icons.delete_outline),
+      );
+    }
+    return TextButton.icon(
+      style: TextButton.styleFrom(foregroundColor: color),
+      onPressed: choose,
+      label: Text(label),
+      icon: const Icon(Icons.delete_outline),
+    );
+  }
+
+  Future<void> completedBook(Book b) async {
+    final next = nextInSeries(b, shelf.books);
+    final action = await showDialog<String>(
+      context: context,
+      useRootNavigator: false,
+      builder: (c) => StatefulBuilder(
+        builder: (c, update) => AlertDialog(
+          scrollable: true,
+          insetPadding: const EdgeInsets.all(16),
+          title: const Text('Book finished'),
+          content: SizedBox(
+            width: 390,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  b.series,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (b.issue.isNotEmpty && b.issue != b.series)
+                  Text(b.issue, style: const TextStyle(color: teal)),
+                const SizedBox(height: 16),
+                const Text(
+                  'Your rating',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                rating(b.stars, (stars) {
+                  final original = b.stars;
+                  b.data['stars'] = stars;
+                  try {
+                    b.save();
+                    setState(() {});
+                    update(() {});
+                  } on FileSystemException {
+                    b.data['stars'] = original;
+                    snack('Could not save your rating. Check library access.');
+                  }
+                }),
+                if (next != null) ...[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.pop(c, 'next'),
+                    icon: const Icon(Icons.menu_book_rounded),
+                    label: Text('Read next · ${next.issue}'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            removeAction(c, b),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'delete') await remove([b]);
+    if (action == 'next' && next != null && shelf.books.contains(next)) {
+      await read(next);
+    }
+  }
+
+  bool get windowsTools =>
+      Platform.isWindows && manager != null && !private && !shelf.isPrivate;
+
+  Future<void> sendSelected(Iterable<Book> selection) async {
+    final host = wireless;
+    if (!windowsTools || host is! ShelfHost || selection.isEmpty) return;
+    final batch = selection.toList();
+    while (mounted) {
+      final target = await choosePairedReader(context, host, batch.length);
+      if (!mounted || target == null) return;
+      if (target == 'settings') {
+        await openWifi(context, host);
+        if (!mounted || host.devices.isEmpty) return;
+        continue;
+      }
+      try {
+        await host.queueLibraryBooks(target, batch);
+        if (!mounted) return;
+        if (selecting) setState(endSelection);
+        final next = host.enabled && host.active
+            ? 'Ready for the next Wi-Fi sync.'
+            : 'Turn on sharing in ManaShelf to deliver.';
+        snack(
+          'Queued ${batch.length} for Mana Reader ${shortId(target)}. $next',
+        );
+      } on FormatException catch (e) {
+        if (mounted) snack(e.message);
+      } on IOException {
+        if (mounted) {
+          snack(
+            'Could not queue these books. Check file access and disk space.',
+          );
+        }
+      }
+      return;
+    }
+  }
+
+  void translateBook(Book b) {
+    if (!windowsTools || !canTranslateBook(shelf, manager!, b)) return;
+    final queue = TranslationScope.of(context);
+    if (queue == null) {
+      snack('Open Mana Reader on Windows to translate a book.');
+      return;
+    }
+    queue.enqueue(b);
+    if (selecting) setState(endSelection);
+  }
+
+  Widget windowsActions(List<Book> books, {ValueChanged<String>? choose}) {
+    final single = books.singleOrNull;
+    return Wrap(
+      spacing: 10,
+      runSpacing: 6,
+      children: [
+        FilledButton.icon(
+          onPressed: choose == null
+              ? () => sendSelected(books)
+              : () => choose('send'),
+          icon: const Icon(Icons.send_rounded, size: 18),
+          label: const Text('Send to device'),
+        ),
+        if (single != null && canTranslateBook(shelf, manager!, single))
+          OutlinedButton.icon(
+            onPressed: choose == null
+                ? () => translateBook(single)
+                : () => choose('translate'),
+            icon: const Icon(Icons.translate_rounded, size: 18),
+            label: const Text('Translate this book'),
+          ),
+      ],
+    );
+  }
+
+  Future<void> edit(Book b) async {
     final originalName = b.series, originalIssue = b.issue;
     final format = b.isMana ? 'Mana book' : b.format;
     String? labelError;
@@ -825,6 +1436,7 @@ class _LibraryState extends State<Library> {
 
     var name = b.series,
         issue = b.issue,
+        favorite = b.data['favorite'] == true,
         stars = b.stars,
         done = b.done,
         all = false,
@@ -834,13 +1446,14 @@ class _LibraryState extends State<Library> {
         .toList();
     final action = await showDialog<String>(
       context: context,
+      useRootNavigator: false,
       builder: (c) => StatefulBuilder(
         builder: (c, update) => AlertDialog(
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 20,
           ),
-          title: Text(finished ? 'Book finished' : 'Book details'),
+          title: const Text('Book details'),
           content: SizedBox(
             width: 400,
             child: SingleChildScrollView(
@@ -864,13 +1477,19 @@ class _LibraryState extends State<Library> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              b.name,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
+                              b.title,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            if (b.title != b.name)
+                              Text(
+                                b.name,
+                                style: const TextStyle(
+                                  color: muted,
+                                  fontSize: 13,
+                                ),
+                              ),
                             const SizedBox(height: 4),
                             Text(
                               b.indexed
@@ -886,6 +1505,27 @@ class _LibraryState extends State<Library> {
                       ),
                     ],
                   ),
+                  if (windowsTools) ...[
+                    const SizedBox(height: 14),
+                    windowsActions(
+                      [b],
+                      choose: (action) {
+                        if (name != originalName ||
+                            issue != originalIssue ||
+                            stars != b.stars ||
+                            done != b.done ||
+                            favorite != (b.data['favorite'] == true) ||
+                            rtl != b.rtl) {
+                          update(
+                            () => labelError =
+                                'Save your edits before using book actions.',
+                          );
+                          return;
+                        }
+                        Navigator.pop(c, action);
+                      },
+                    ),
+                  ],
                   if (b.linked)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
@@ -894,21 +1534,18 @@ class _LibraryState extends State<Library> {
                         style: const TextStyle(color: muted, fontSize: 12),
                       ),
                     ),
-                  const SizedBox(height: 6),
-                  TextButton.icon(
-                    onPressed: () => Navigator.pop(c, 'link'),
-                    icon: const Icon(Icons.manage_search),
-                    label: const Text('Match a title'),
-                  ),
-                  if (b.data['catalogLink'] != null)
-                    TextButton.icon(
-                      onPressed: () => launchUrl(
-                        Uri.parse(b.data['catalogLink']),
-                        mode: LaunchMode.externalApplication,
-                      ),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('View catalog entry'),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      private
+                          ? Icons.lock_open_rounded
+                          : Icons.lock_outline_rounded,
+                      color: teal,
                     ),
+                    title: Text(moveLabel),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.pop(c, 'move'),
+                  ),
                   const SizedBox(height: 6),
                   Material(
                     color: Colors.white,
@@ -935,6 +1572,14 @@ class _LibraryState extends State<Library> {
                     Text(
                       labelError!,
                       style: TextStyle(color: Theme.of(c).colorScheme.error),
+                    )
+                  else
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Genres and categories save as you edit them.',
+                        style: TextStyle(fontSize: 13, color: muted),
+                      ),
                     ),
                   const SizedBox(height: 16),
                   TextFormField(
@@ -973,27 +1618,17 @@ class _LibraryState extends State<Library> {
                     value: done,
                     onChanged: (v) => update(() => done = v),
                   ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Favorite'),
+                    value: favorite,
+                    onChanged: (v) => update(() => favorite = v),
+                  ),
                   const Text(
                     'Your rating',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  Wrap(
-                    children: [
-                      for (int i = 1; i <= 5; i++)
-                        IconButton(
-                          tooltip: '$i stars',
-                          onPressed: () =>
-                              update(() => stars = stars == i ? 0 : i),
-                          icon: Icon(
-                            stars >= i
-                                ? Icons.star_rounded
-                                : Icons.star_border_rounded,
-                            color: const Color(0xffbb6524),
-                            size: 30,
-                          ),
-                        ),
-                    ],
-                  ),
+                  rating(stars, (value) => update(() => stars = value)),
                   const Text(
                     'To change the cover, open a page and tap the photo icon.',
                     style: TextStyle(fontSize: 13),
@@ -1004,27 +1639,7 @@ class _LibraryState extends State<Library> {
           ),
           actionsPadding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
           actions: [
-            if (MediaQuery.sizeOf(c).width < 500 ||
-                MediaQuery.textScalerOf(c).scale(14) > 17)
-              IconButton(
-                tooltip: b.linked
-                    ? 'Remove from library'
-                    : 'Delete library copy',
-                color: Theme.of(c).colorScheme.error,
-                onPressed: () => Navigator.pop(c, 'delete'),
-                icon: const Icon(Icons.delete_outline),
-              )
-            else
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(c).colorScheme.error,
-                ),
-                onPressed: () => Navigator.pop(c, 'delete'),
-                label: Text(
-                  b.linked ? 'Remove from library' : 'Delete library copy',
-                ),
-                icon: const Icon(Icons.delete_outline),
-              ),
+            removeAction(c, b),
             TextButton(
               onPressed: () => Navigator.pop(c),
               child: const Text('Cancel'),
@@ -1037,9 +1652,9 @@ class _LibraryState extends State<Library> {
         ),
       ),
     );
-    if (action == 'link') {
-      await connections(b);
-    }
+    if (mounted && action == 'send') await sendSelected([b]);
+    if (mounted && action == 'translate') translateBook(b);
+    if (action == 'move' && mounted) await moveBooks([b]);
     if (action == 'delete') {
       if (mounted) await remove([b]);
     }
@@ -1048,7 +1663,13 @@ class _LibraryState extends State<Library> {
         b.data['customLabels'] = true;
         b.data['issue'] = issue;
       }
-      b.data.addAll({'stars': stars, 'done': done, 'rtl': rtl});
+      if (rtl != b.rtl) b.data['directionOverride'] = true;
+      b.data.addAll({
+        'stars': stars,
+        'done': done,
+        'rtl': rtl,
+        'favorite': favorite,
+      });
       for (final x in all ? related : [b]) {
         if (name != originalName || all) {
           x.data['customLabels'] = true;
@@ -1058,16 +1679,18 @@ class _LibraryState extends State<Library> {
       }
       setState(() {
         if (series != null) {
-          series = keyFor(b.series);
+          series = b.seriesKey;
         }
       });
     }
   }
 
   bool selecting = false;
+  BookLabelKind? labelTask;
 
   void endSelection() {
     selected.clear();
+    labelTask = null;
     selecting = false;
   }
 
@@ -1086,7 +1709,7 @@ class _LibraryState extends State<Library> {
         if (!mounted) return;
         setState(() {
           if (series != null &&
-              !shelf.books.any((book) => keyFor(book.series) == series)) {
+              !shelf.books.any((book) => book.seriesKey == series)) {
             series = null;
           }
         });
@@ -1098,22 +1721,24 @@ class _LibraryState extends State<Library> {
 
   Widget cover(Book b) {
     if (b.linked && !b.indexed) {
-      return FutureBuilder<void>(
-        future: _loading.putIfAbsent(b, () => _loadCover(b)),
+      return _VisibleCover(
+        key: ObjectKey(b),
+        defer: DeviceBudget.potato || shelf.books.length >= 1000,
+        load: () => _loading.putIfAbsent(b, () => _loadCover(b)),
         builder: (_, snapshot) {
           if (snapshot.connectionState == ConnectionState.done &&
               !snapshot.hasError) {
             return cachedCover(b);
           }
           return ColoredBox(
-            color: peach,
+            color: ice,
             child: Center(
               child: Icon(
                 snapshot.hasError
                     ? Icons.broken_image_outlined
                     : Icons.menu_book_rounded,
                 size: 38,
-                color: plum,
+                color: teal,
               ),
             ),
           );
@@ -1124,187 +1749,60 @@ class _LibraryState extends State<Library> {
   }
 
   Widget cachedCover(Book b) => ColoredBox(
-    color: peach,
-    child: Image.file(
-      b.cover,
+    color: ice,
+    child: Image(
+      image: DeviceBudget.current.cover(b.cover),
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,
       errorBuilder: (_, _, _) => const Center(
-        child: Icon(Icons.menu_book_rounded, size: 38, color: plum),
+        child: Icon(Icons.menu_book_rounded, size: 38, color: teal),
       ),
     ),
   );
 
-  Widget get add => FilledButton.icon(
-    onPressed: pick,
-    icon: const Icon(Icons.add_rounded),
-    label: const Text('Add books'),
-  );
-
-  Widget get send => OutlinedButton.icon(
-    onPressed: wifi,
-    icon: const Icon(Icons.wifi_rounded),
-    label: const Text('Wi-Fi transfer'),
-  );
-
-  Widget get companion => Material(
-    color: const Color(0xfff1ebfc),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xffe3d9f6)),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: openManager,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            const BrandMark('manashelf', 44),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    manager == null
-                        ? 'Get ManaShelf for Windows'
-                        : 'Open ManaShelf',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    manager == null
-                        ? 'Organize your collection on a PC and send books to this device.'
-                        : 'Organize folders, review titles and send books to your tablet.',
-                    style: const TextStyle(height: 1.4, color: muted),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.chevron_right_rounded, color: plum),
-          ],
-        ),
-      ),
-    ),
-  );
-
-  Widget get empty => LayoutBuilder(
-    builder: (context, size) {
-      final split = size.maxWidth >= 880 && size.maxHeight > 365;
-      final compact = size.maxHeight < 610;
-      final art = SizedBox(
-        width: split
-            ? 468
-            : compact
-            ? 174
-            : 260,
-        child: const AspectRatio(
-          aspectRatio: 540 / 480,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              image: DecorationImage(image: AssetImage('assets/storybook.png')),
-            ),
-          ),
-        ),
-      );
-      final intro = ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 450),
-        child: Column(
-          crossAxisAlignment: split
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: [
-            Text(
-              'Start your library',
-              style: headline.copyWith(fontSize: split ? 40 : 30),
-              textAlign: split ? TextAlign.start : TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Add a folder of manga or comics, send books from a PC, or open a short sample to try the reader.',
-              textAlign: split ? TextAlign.start : TextAlign.center,
-              style: const TextStyle(fontSize: 17, height: 1.45, color: muted),
-            ),
-            SizedBox(height: compact ? 18 : 26),
-            Wrap(
-              alignment: split ? WrapAlignment.start : WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 10,
-              children: [
-                add,
-                OutlinedButton.icon(
-                  onPressed: bookFolder,
-                  icon: const Icon(Icons.folder_open_rounded),
-                  label: const Text('Add a folder'),
-                ),
-                send,
-                TextButton.icon(
-                  onPressed: readSample,
-                  icon: const Icon(Icons.menu_book_rounded),
-                  label: const Text('Try sample comic'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                for (final format in [
-                  'PDF',
-                  'EPUB',
-                  'CBZ / ZIP',
-                  'CBR',
-                  'CB7',
-                  'CBT',
-                  'TXT',
-                ])
-                  Text(
-                    format,
-                    style: TextStyle(
-                      fontSize: 12,
-                      letterSpacing: .55,
-                      fontWeight: FontWeight.w600,
-                      color: muted,
-                    ),
-                  ),
-              ],
-            ),
-            SizedBox(height: compact ? 22 : 32),
-            companion,
-          ],
-        ),
-      );
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1020),
-            child: split
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(child: art),
-                      const SizedBox(width: 64),
-                      intro,
-                    ],
-                  )
-                : Column(children: [art, const SizedBox(height: 8), intro]),
-          ),
-        ),
-      );
-    },
-  );
+  Widget get empty => private
+      ? PrivateWelcome(add: pick, receive: wifi)
+      : LibraryWelcome(
+          addBooks: pick,
+          addFolder: bookFolder,
+          transfer: wifi,
+          openShelf: openManager,
+          hasManaShelf: manager != null,
+          paired: hasPairedPc,
+        );
 
   Widget selectionToolbar(bool narrow) {
     final canAct = selected.isNotEmpty && progress.isEmpty;
+    if (labelTask case final kind?) {
+      return Row(
+        children: [
+          IconButton(
+            tooltip: 'Cancel selection',
+            onPressed: progress.isEmpty ? () => setState(endSelection) : null,
+            icon: const Icon(Icons.close),
+          ),
+          Expanded(
+            child: Text(
+              selected.isEmpty ? 'Choose books' : '${selected.length} selected',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+          Flexible(
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+              ),
+              onPressed: canAct ? () => addLabels(kind) : null,
+              child: Text('Add ${kind.key}', textAlign: TextAlign.center),
+            ),
+          ),
+        ],
+      );
+    }
     final showLabel = MediaQuery.sizeOf(context).width >= 1000 && !narrow;
     final action = FilledButton.icon(
       style: FilledButton.styleFrom(
@@ -1327,6 +1825,13 @@ class _LibraryState extends State<Library> {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ),
+        IconButton(
+          tooltip: moveLabel,
+          icon: Icon(
+            private ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+          ),
+          onPressed: canAct ? () => moveBooks(selected) : null,
+        ),
         PopupMenuButton<BookLabelKind>(
           tooltip: 'Add labels',
           enabled: canAct,
@@ -1338,7 +1843,7 @@ class _LibraryState extends State<Library> {
                 value: kind,
                 child: Row(
                   children: [
-                    Icon(kind.icon, color: plum, size: 20),
+                    Icon(kind.icon, color: teal, size: 20),
                     const SizedBox(width: 10),
                     Flexible(child: Text('Add ${kind.key}')),
                   ],
@@ -1356,17 +1861,17 @@ class _LibraryState extends State<Library> {
                     children: [
                       Icon(
                         Icons.new_label_outlined,
-                        color: canAct ? plum : muted,
+                        color: canAct ? teal : muted,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         'Add labels',
                         style: TextStyle(
-                          color: canAct ? plum : muted,
+                          color: canAct ? teal : muted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Icon(Icons.arrow_drop_down, color: canAct ? plum : muted),
+                      Icon(Icons.arrow_drop_down, color: canAct ? teal : muted),
                     ],
                   ),
                 )
@@ -1414,14 +1919,23 @@ class _LibraryState extends State<Library> {
   }
 
   Widget toolbar(bool narrow, bool hasBooks) {
-    if (selecting) return selectionToolbar(narrow);
-    final shelfLabel = manager == null ? 'Get the Windows app' : 'ManaShelf';
-    final labels =
-        MediaQuery.sizeOf(context).width >= (hasBooks ? 1040 : 700) &&
-        MediaQuery.textScalerOf(context).scale(14) <= 17;
+    const shelfLabel = 'ManaShelf';
+    final width = MediaQuery.sizeOf(context).width;
+    final scaled = MediaQuery.textScalerOf(context).scale(14);
+    final labels = width >= 1040 && scaled <= 17;
+    final showShelf = hasBooks && manager != null;
+    final labelShelf =
+        labels || manager != null && width >= 480 && scaled <= 17;
     return Row(
       children: [
-        const BrandMark('manareader', 36),
+        if (private)
+          IconButton(
+            tooltip: 'Lock and return to main library',
+            onPressed: widget.lock,
+            icon: const Icon(Icons.lock_outline_rounded),
+          )
+        else
+          const BrandMark('manareader', 36),
         const SizedBox(width: 10),
         Expanded(
           child: Align(
@@ -1429,15 +1943,34 @@ class _LibraryState extends State<Library> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                'Mana Reader',
-                style: headline.copyWith(fontSize: 23),
+                private ? 'Private library' : 'Mana Reader',
+                style: headline.copyWith(fontSize: 23, color: paper),
               ),
             ),
           ),
         ),
+        if (showShelf)
+          if (labelShelf)
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: ocean,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              onPressed: openManager,
+              icon: const BrandMark('manashelf', 24),
+              label: Text(shelfLabel),
+            )
+          else
+            IconButton(
+              tooltip: 'Open ManaShelf',
+              onPressed: openManager,
+              icon: const BrandMark('manashelf', 28),
+            ),
         if (narrow)
           PopupMenuButton<String>(
             tooltip: 'More tools',
+            iconColor: paper,
             onSelected: (v) {
               if (v == 'desktop') {
                 openManager();
@@ -1445,17 +1978,15 @@ class _LibraryState extends State<Library> {
                 bookFolder();
               } else if (v == 'settings') {
                 librarySettings();
-              } else {
-                connections();
               }
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: 'desktop', child: Text(shelfLabel)),
+              if (manager != null && !showShelf)
+                const PopupMenuItem(value: 'desktop', child: Text(shelfLabel)),
               const PopupMenuItem(
                 value: 'folder',
                 child: Text('Add book folder'),
               ),
-              const PopupMenuItem(value: 'connect', child: Text('Connections')),
               const PopupMenuItem(
                 value: 'settings',
                 child: Text('Library settings'),
@@ -1466,45 +1997,16 @@ class _LibraryState extends State<Library> {
           if (hasBooks)
             if (labels)
               TextButton.icon(
-                onPressed: openManager,
-                icon: const BrandMark('manashelf', 24),
-                label: Text(shelfLabel),
-              )
-            else
-              IconButton(
-                tooltip: shelfLabel,
-                onPressed: openManager,
-                icon: const BrandMark('manashelf', 26),
-              ),
-          if (labels) ...[
-            Tooltip(
-              message: 'Add book folder',
-              child: TextButton.icon(
                 onPressed: bookFolder,
                 icon: const Icon(Icons.folder_open_rounded),
                 label: const Text('Add book folder'),
+              )
+            else
+              IconButton(
+                tooltip: 'Add book folder',
+                onPressed: bookFolder,
+                icon: const Icon(Icons.folder_open_rounded),
               ),
-            ),
-            Tooltip(
-              message: 'Connections',
-              child: TextButton.icon(
-                onPressed: () => connections(),
-                icon: const Icon(Icons.cloud_outlined),
-                label: const Text('Connections'),
-              ),
-            ),
-          ] else ...[
-            IconButton(
-              tooltip: 'Add book folder',
-              onPressed: bookFolder,
-              icon: const Icon(Icons.folder_open_rounded),
-            ),
-            IconButton(
-              tooltip: 'Connections',
-              onPressed: () => connections(),
-              icon: const Icon(Icons.cloud_outlined),
-            ),
-          ],
           IconButton(
             tooltip: 'Library settings',
             onPressed: librarySettings,
@@ -1512,20 +2014,52 @@ class _LibraryState extends State<Library> {
           ),
         ],
         if (hasBooks) ...[
-          IconButton(
-            onPressed: wifi,
-            tooltip: 'Wi-Fi transfer',
-            icon: const Icon(Icons.wifi_rounded),
-          ),
+          if (hasPairedPc)
+            TextButton(
+              onPressed: wifi,
+              style: TextButton.styleFrom(
+                backgroundColor: ocean,
+                foregroundColor: mint,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!narrow) ...[
+                    const Icon(Icons.computer_rounded),
+                    const SizedBox(width: 8),
+                  ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: narrow ? 86 : 144),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('PC library'),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (manager == null && !private)
+            IconButton(
+              onPressed: wifi,
+              tooltip: 'Receive over Wi-Fi',
+              icon: const Icon(Icons.wifi_rounded),
+            ),
           const SizedBox(width: 6),
           if (narrow)
             IconButton.filled(
+              style: mintAction,
               onPressed: pick,
               tooltip: 'Add books',
               icon: const Icon(Icons.add_rounded),
             )
           else
-            add,
+            FilledButton.icon(
+              style: mintAction,
+              onPressed: pick,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add books'),
+            ),
         ],
       ],
     );
@@ -1537,8 +2071,61 @@ class _LibraryState extends State<Library> {
     _ => compareNatural(a.title.toLowerCase(), b.title.toLowerCase()),
   };
 
+  // Reserve a separate line for the volume if the full title would truncate.
+  Widget bookTitle(Book book) {
+    const style = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.bold,
+      height: 1.25,
+    );
+    Widget title(String value, int lines) => Text(
+      value,
+      style: style,
+      maxLines: lines,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (book.title == book.series) return title(book.series, 3);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final measure = TextPainter(
+          text: TextSpan(
+            text: book.title,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          maxLines: 3,
+          ellipsis: '…',
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: bounds.maxWidth);
+        final needsIssueLine = measure.didExceedMaxLines;
+        measure.dispose();
+        if (!needsIssueLine) return title(book.title, 3);
+        return Semantics(
+          label: book.title,
+          excludeSemantics: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              title(book.series, 2),
+              Text(
+                book.issue,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: teal,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget resume(Book book) => Material(
-    color: const Color(0xffeee7fb),
+    color: night,
     borderRadius: BorderRadius.circular(18),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
@@ -1560,28 +2147,76 @@ class _LibraryState extends State<Library> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    book.title,
-                    style: headline.copyWith(fontSize: 17),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (book.title != book.series)
+                        Text(
+                          book.issue,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: mint,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      Text(
+                        book.onLastPage
+                            ? (book.count == 1 ? 'Single page' : 'Last page')
+                            : 'Page ${book.index + 1} of ${book.count}',
+                        style: const TextStyle(
+                          color: ice,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'Page ${book.index + 1} of ${book.count}',
-                    style: const TextStyle(color: muted, fontSize: 13),
+                  Tooltip(
+                    message: book.title,
+                    excludeFromSemantics: true,
+                    child: Text(
+                      book.series,
+                      style: headline.copyWith(fontSize: 18, color: paper),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: (book.index + 1) / book.count,
-                    backgroundColor: const Color(0xffd9cfee),
-                    borderRadius: BorderRadius.circular(3),
+                  const Spacer(),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: book.onLastPage
+                            ? const Text(
+                                'Resume',
+                                style: TextStyle(
+                                  color: mint,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              )
+                            : LinearProgressIndicator(
+                                color: mint,
+                                value: (book.index + 1) / book.count,
+                                backgroundColor: ocean,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                      ),
+                      const SizedBox(width: 12),
+                      const Icon(
+                        Icons.play_circle_fill_rounded,
+                        color: mint,
+                        size: 34,
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 14),
-            const Icon(Icons.play_circle_fill_rounded, color: plum, size: 32),
           ],
         ),
       ),
@@ -1598,18 +2233,21 @@ class _LibraryState extends State<Library> {
           style: TextStyle(
             letterSpacing: 1.5,
             fontWeight: FontWeight.bold,
-            color: plum,
+            color: teal,
             fontSize: 12,
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            for (final (i, b) in reading.indexed) ...[
-              if (i > 0) const SizedBox(width: 14),
-              Expanded(child: resume(b)),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, b) in reading.indexed) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Expanded(child: resume(b)),
+              ],
             ],
-          ],
+          ),
         ),
       ],
     ),
@@ -1631,7 +2269,7 @@ class _LibraryState extends State<Library> {
       ),
     ),
     backgroundColor: const WidgetStatePropertyAll(Colors.white),
-    onChanged: (s) => setState(() => query = s.toLowerCase().trim()),
+    onChanged: searchChanged,
     trailing: [
       if (search.text.isNotEmpty)
         IconButton(
@@ -1663,18 +2301,49 @@ class _LibraryState extends State<Library> {
             tooltip: grouped ? 'Show individual books' : 'Group by series',
             onPressed: () => setState(() => grouped = !grouped),
             isSelected: grouped,
-            selectedIcon: const Icon(Icons.library_books_rounded, color: plum),
+            selectedIcon: const Icon(Icons.library_books_rounded, color: teal),
             icon: const Icon(Icons.library_books_outlined),
           ),
         PopupMenuButton<String>(
           tooltip: 'Sort books',
           initialValue: sort,
-          onSelected: (s) => setState(() => sort = s),
+          onSelected: (s) => setState(() {
+            if (s.endsWith(' covers')) {
+              coverSize = s;
+            } else if (['Recent', 'Title', 'Rating'].contains(s)) {
+              sort = s;
+            } else {
+              collection = s;
+            }
+          }),
           itemBuilder: (_) => [
             for (final s in ['Recent', 'Title', 'Rating'])
               CheckedPopupMenuItem(
                 value: s,
                 checked: s == sort,
+                child: Text(s),
+              ),
+            const PopupMenuDivider(),
+            for (final s in ['Small covers', 'Standard covers', 'Large covers'])
+              CheckedPopupMenuItem(
+                value: s,
+                checked: coverSize == s,
+                child: Text(s),
+              ),
+            const PopupMenuDivider(),
+            for (final s in [
+              'All collections',
+              'Favorites',
+              'Bookmarked',
+              'Recently added',
+              'Four stars & up',
+              'Unread series',
+              'Completed series',
+              'New volumes to read',
+            ])
+              CheckedPopupMenuItem(
+                value: s,
+                checked: collection == s,
                 child: Text(s),
               ),
           ],
@@ -1688,32 +2357,28 @@ class _LibraryState extends State<Library> {
     final browseButton = TextButton.icon(
       onPressed: browse,
       icon: const Icon(Icons.grid_view_rounded, size: 19),
-      label: const Text('Browse'),
+      label: const Text('Genres & categories'),
     );
-    final controls = SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final f in ['All', 'Unread', 'Reading', 'Finished'])
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: ChoiceChip(
-                showCheckmark: false,
-                label: Text(f),
-                selected: filter == f,
-                backgroundColor: Colors.transparent,
-                selectedColor: peach,
-                shape: const StadiumBorder(),
-                labelStyle: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: filter == f ? plum : muted,
-                ),
-                side: BorderSide(color: filter == f ? peach : rule),
-                onSelected: (_) => setState(() => filter = f),
-              ),
+    final controls = Wrap(
+      spacing: 6,
+      children: [
+        for (final f in ['All', 'Unread', 'Reading', 'Finished'])
+          ChoiceChip(
+            labelPadding: EdgeInsets.symmetric(horizontal: wide ? 8 : 3),
+            showCheckmark: false,
+            label: Text(f),
+            selected: filter == f,
+            backgroundColor: Colors.transparent,
+            selectedColor: night,
+            shape: const StadiumBorder(),
+            labelStyle: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: filter == f ? paper : muted,
             ),
-        ],
-      ),
+            side: BorderSide(color: filter == f ? night : rule),
+            onSelected: (_) => setState(() => filter = f),
+          ),
+      ],
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -1725,17 +2390,16 @@ class _LibraryState extends State<Library> {
               if (series != null)
                 BackButton(onPressed: () => setState(() => series = null)),
               Expanded(
-                child: Row(
+                child: Wrap(
+                  spacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Flexible(
-                      child: Text(
-                        heading,
-                        style: headline.copyWith(fontSize: wide ? 30 : 25),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Text(
+                      heading,
+                      style: headline.copyWith(fontSize: wide ? 30 : 25),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(width: 10),
                     Text(
                       '$count ${count == 1 ? "book" : "books"}',
                       style: const TextStyle(
@@ -1757,8 +2421,6 @@ class _LibraryState extends State<Library> {
                     ),
                   ),
                 ),
-              ] else ...[
-                browseButton,
               ],
             ],
           ),
@@ -1772,26 +2434,36 @@ class _LibraryState extends State<Library> {
             ),
           ],
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: controls),
-              if (wide) ...[
+          if (wide)
+            Row(
+              children: [
+                Expanded(child: controls),
                 browseButton,
                 const SizedBox(width: 8),
                 libraryTools(true),
-              ] else if (!selecting) ...[
-                const SizedBox(width: 8),
-                selectBooksButton(),
               ],
-            ],
-          ),
+            )
+          else ...[
+            controls,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
+              children: [browseButton, if (!selecting) selectBooksButton()],
+            ),
+          ],
+          if (collection != 'All collections')
+            InputChip(
+              label: Text(collection),
+              onDeleted: () => setState(() => collection = 'All collections'),
+            ),
           if (labelFilters.isNotEmpty)
             Wrap(
               spacing: 8,
               children: [
                 for (final label in labelFilters.values)
                   InputChip(
-                    backgroundColor: peach,
+                    backgroundColor: ice,
                     side: BorderSide.none,
                     shape: const StadiumBorder(),
                     label: Text(label.title, overflow: TextOverflow.ellipsis),
@@ -1817,13 +2489,15 @@ class _LibraryState extends State<Library> {
         ? completed == 0
               ? 'Series'
               : '$completed of ${group.length} finished'
+        : b.status == 'Reading' && b.onLastPage && b.count > 1
+        ? 'Last page'
         : b.status;
     void open() {
       if (selecting) {
         toggle(group);
       } else if (stack) {
         setState(() {
-          series = keyFor(b.series);
+          series = b.seriesKey;
         });
       } else {
         read(b);
@@ -1834,9 +2508,12 @@ class _LibraryState extends State<Library> {
       color: Colors.transparent,
       child: InkWell(
         onTap: open,
+        onSecondaryTap: windowsTools && !stack && !selecting
+            ? () => edit(b)
+            : null,
         onLongPress: stack
             ? () => setState(() {
-                series = keyFor(b.series);
+                series = b.seriesKey;
                 selecting = true;
               })
             : () => toggle(group),
@@ -1851,18 +2528,18 @@ class _LibraryState extends State<Library> {
                   boxShadow: [
                     if (stack) ...const [
                       BoxShadow(
-                        color: Color(0xffc9bedf),
+                        color: Color(0xffc4d9df),
                         offset: Offset(0, -10),
                         spreadRadius: -4,
                       ),
                       BoxShadow(
-                        color: Color(0xff877aa7),
+                        color: Color(0xff648899),
                         offset: Offset(0, -5),
                         spreadRadius: -2,
                       ),
                     ],
                     const BoxShadow(
-                      color: Color(0x24322646),
+                      color: Color(0x2404192f),
                       blurRadius: 10,
                       offset: Offset(0, 4),
                     ),
@@ -1874,16 +2551,28 @@ class _LibraryState extends State<Library> {
                     fit: StackFit.expand,
                     children: [
                       cover(b),
-                      if (marked) const ColoredBox(color: Color(0x665531ad)),
-                      if (!stack && (b.touched > 0 || b.done))
+                      if (!selecting && !stack && b.data['favorite'] == true)
+                        const Positioned(
+                          left: 7,
+                          top: 7,
+                          child: CircleAvatar(
+                            radius: 14,
+                            backgroundColor: night,
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              color: mint,
+                              size: 17,
+                            ),
+                          ),
+                        ),
+                      if (marked) const ColoredBox(color: Color(0x80006d62)),
+                      if (!stack && (b.done || b.touched > 0 && !b.onLastPage))
                         Align(
                           alignment: Alignment.bottomCenter,
                           child: LinearProgressIndicator(
                             minHeight: 5,
                             backgroundColor: Colors.black45,
-                            color: b.done
-                                ? const Color(0xff51dbb1)
-                                : const Color(0xffc6a4ff),
+                            color: b.done ? mint : const Color(0xff76c8ff),
                             value: b.done ? 1 : (b.index + 1) / b.count,
                           ),
                         ),
@@ -1892,7 +2581,7 @@ class _LibraryState extends State<Library> {
                         right: 8,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
-                            color: const Color(0xeb292039),
+                            color: const Color(0xeb04192f),
                             borderRadius: BorderRadius.circular(7),
                           ),
                           child: Padding(
@@ -1901,9 +2590,7 @@ class _LibraryState extends State<Library> {
                               vertical: 4,
                             ),
                             child: Text(
-                              stack
-                                  ? '${group.length} books'
-                                  : formatLabel(b.name),
+                              stack ? '${group.length} books' : b.format,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
@@ -1937,101 +2624,104 @@ class _LibraryState extends State<Library> {
             ),
             const SizedBox(height: 8),
             SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(15) * 4.4,
-              child: Row(
+              height: tileCaptionHeight,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          stack ? b.series : b.title,
-                          maxLines: 2,
+                  if (!stack)
+                    bookTitle(b)
+                  else
+                    Text(
+                      b.series,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        height: 1.25,
+                      ),
+                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          status,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            height: 1.25,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: !stack && b.done
+                                ? const Color(0xff22705f)
+                                : b.status == 'Reading'
+                                ? teal
+                                : muted,
                           ),
                         ),
-                        const SizedBox(height: 3),
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                status,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: !stack && b.done
-                                      ? const Color(0xff22705f)
-                                      : b.status == 'Reading'
-                                      ? plum
-                                      : muted,
-                                ),
-                              ),
-                            ),
-                            if (!stack && b.stars > 0) ...[
-                              const SizedBox(width: 6),
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 15,
-                                color: Color(0xffb86914),
-                              ),
-                              Text(
-                                '${b.stars}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: muted,
-                                ),
-                              ),
-                            ],
-                          ],
+                      ),
+                      if (!stack && b.stars > 0) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 15,
+                          color: Color(0xffb86914),
+                        ),
+                        Text(
+                          '${b.stars}',
+                          style: const TextStyle(fontSize: 12.5, color: muted),
                         ),
                       ],
-                    ),
-                  ),
-                  if (!selecting)
-                    SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: stack
-                          ? PopupMenuButton<String>(
-                              tooltip: 'Series options',
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.more_horiz_rounded),
-                              onSelected: (action) {
-                                if (action == 'select') toggle(group);
-                                if (action == 'remove') remove(group);
-                              },
-                              itemBuilder: (c) => [
-                                PopupMenuItem(
-                                  value: 'select',
-                                  child: Text(
-                                    'Select all ${group.length} books',
-                                  ),
-                                ),
-                                PopupMenuItem(
-                                  value: 'remove',
-                                  child: Text(
-                                    '${removalLabel(group)}…',
-                                    style: TextStyle(
-                                      color: Theme.of(c).colorScheme.error,
+                      if (!selecting)
+                        SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: stack
+                              ? PopupMenuButton<String>(
+                                  tooltip: 'Series options',
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(Icons.more_horiz_rounded),
+                                  onSelected: (action) {
+                                    if (action == 'send') sendSelected(group);
+                                    if (action == 'select') toggle(group);
+                                    if (action == 'move') moveBooks(group);
+                                    if (action == 'remove') remove(group);
+                                  },
+                                  itemBuilder: (c) => [
+                                    if (windowsTools)
+                                      const PopupMenuItem(
+                                        value: 'send',
+                                        child: Text('Send to device'),
+                                      ),
+                                    PopupMenuItem(
+                                      value: 'select',
+                                      child: Text(
+                                        'Select all ${group.length} books',
+                                      ),
                                     ),
-                                  ),
+                                    PopupMenuItem(
+                                      value: 'move',
+                                      child: Text(moveLabel),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child: Text(
+                                        '${removalLabel(group)}…',
+                                        style: TextStyle(
+                                          color: Theme.of(c).colorScheme.error,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : IconButton(
+                                  tooltip: 'Book details',
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(Icons.more_horiz_rounded),
+                                  onPressed: () => edit(b),
                                 ),
-                              ],
-                            )
-                          : IconButton(
-                              tooltip: 'Book details',
-                              padding: EdgeInsets.zero,
-                              icon: const Icon(Icons.more_horiz_rounded),
-                              onPressed: () => edit(b),
-                            ),
-                    ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -2041,17 +2731,52 @@ class _LibraryState extends State<Library> {
     );
   }
 
+  double get tileCaptionHeight =>
+      MediaQuery.textScalerOf(context).scale(15) * 4 + 42;
+
   @override
   Widget build(BuildContext context) {
+    // A direct ManaShelf launch can import books before Reader first appears.
+    // Refresh this view when its route becomes current, including that first pop.
+    if (manager != null) ModalRoute.isCurrentOf(context);
     final books = shelf.books;
     final screen = MediaQuery.sizeOf(context);
     final scaling = MediaQuery.textScalerOf(context).scale(14) / 14;
     final narrow = screen.width < 620 || scaling > 1.25;
     final wide = screen.width >= 800 && scaling <= 1.2;
     final padding = narrow ? 16.0 : 32.0;
+    final split =
+        series != null && !selecting && screen.width >= 1180 && scaling <= 1.2;
+    final groupedBooks =
+        split ||
+            collection.endsWith('series') ||
+            collection == 'New volumes to read'
+        ? groupBy(books, (b) => b.seriesKey)
+        : <String, List<Book>>{};
+    _completed = {
+      for (final e in groupedBooks.entries)
+        if (e.value.every((b) => b.done)) e.key,
+    };
+    _unreadSeries = {
+      for (final e in groupedBooks.entries)
+        if (e.value.every((b) => b.status == 'Unread')) e.key,
+    };
+    _nextSeries = {
+      for (final e in groupedBooks.entries)
+        if (e.value.any((b) => b.done)) e.key,
+    };
+    final rail = split
+        ? groupedBooks.entries
+              .where((e) => e.value.any(inCollection))
+              .sorted(
+                (a, b) =>
+                    compareNatural(a.value.first.series, b.value.first.series),
+              )
+        : const <MapEntry<String, List<Book>>>[];
     final reading =
         !selecting &&
             series == null &&
+            collection == 'All collections' &&
             query.isEmpty &&
             filter == 'All' &&
             labelFilters.isEmpty
@@ -2074,13 +2799,13 @@ class _LibraryState extends State<Library> {
         );
     // Selection shows individual books even if the library normally stacks a series.
     final groups = grouped && series == null && !selecting
-        ? groupBy(visible, (book) => keyFor(book.series)).values.toList()
+        ? groupBy(visible, (book) => book.seriesKey).values.toList()
         : [
             for (final book in visible) [book],
           ];
     final heading = series == null
-        ? 'My library'
-        : books.firstWhereOrNull((b) => keyFor(b.series) == series)?.series ??
+        ? (private ? 'Private books' : 'My library')
+        : books.firstWhereOrNull((b) => b.seriesKey == series)?.series ??
               'Series';
     return PopScope(
       canPop:
@@ -2091,24 +2816,67 @@ class _LibraryState extends State<Library> {
         }
       },
       child: Scaffold(
-        body: SafeArea(
+        body: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: selecting
+              ? SystemUiOverlayStyle.dark
+              : SystemUiOverlayStyle.light,
           child: AbsorbPointer(
             absorbing: progress.isNotEmpty,
             child: Column(
               children: [
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1480),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: padding,
-                        vertical: narrow ? 8 : 14,
+                Material(
+                  color: selecting ? ice : night,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1480),
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: padding,
+                            vertical: narrow ? 8 : 14,
+                          ),
+                          child: selecting
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    selectionToolbar(narrow),
+                                    if (windowsTools &&
+                                        labelTask == null &&
+                                        selected.isNotEmpty) ...[
+                                      const SizedBox(height: 6),
+                                      windowsActions(selected.toList()),
+                                    ],
+                                  ],
+                                )
+                              : IconButtonTheme(
+                                  data: const IconButtonThemeData(
+                                    style: ButtonStyle(
+                                      foregroundColor: WidgetStatePropertyAll(
+                                        paper,
+                                      ),
+                                    ),
+                                  ),
+                                  child: TextButtonTheme(
+                                    data: TextButtonThemeData(
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: paper,
+                                        textStyle: const TextStyle(
+                                          fontFamily: 'DM Sans',
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    child: toolbar(narrow, books.isNotEmpty),
+                                  ),
+                                ),
+                        ),
                       ),
-                      child: toolbar(narrow, books.isNotEmpty),
                     ),
                   ),
                 ),
-                const Divider(color: rule, height: 1),
                 if (shelf.failed > 0)
                   Text('${shelf.failed} saved entries could not be opened.'),
                 if (progress.isNotEmpty) ...[
@@ -2116,96 +2884,170 @@ class _LibraryState extends State<Library> {
                   Text(progress, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
                 Expanded(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1480),
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: padding),
+                  child: SafeArea(
+                    top: false,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: books.isEmpty ? double.infinity : 1480,
+                        ),
                         child: books.isEmpty
                             ? empty
-                            : CustomScrollView(
-                                key: ValueKey(series),
-                                slivers: [
-                                  SliverToBoxAdapter(
-                                    child: SizedBox(height: narrow ? 14 : 22),
-                                  ),
-                                  SliverToBoxAdapter(
-                                    child: reading.isEmpty
-                                        ? null
-                                        : resumeRow(reading),
-                                  ),
-                                  SliverToBoxAdapter(
-                                    child: libraryHeader(
-                                      heading,
-                                      visible.length,
-                                      wide,
-                                    ),
-                                  ),
-                                  if (groups.isEmpty)
-                                    SliverFillRemaining(
-                                      hasScrollBody: false,
-                                      child: Center(
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.search_off_rounded,
-                                              color: muted,
-                                              size: 42,
-                                            ),
-                                            const SizedBox(height: 10),
-                                            const Text(
-                                              'No books match this search or filter.',
-                                              textAlign: TextAlign.center,
-                                            ),
-                                            TextButton(
-                                              onPressed: () => setState(() {
-                                                filter = 'All';
-                                                labelFilters.clear();
-                                                query = '';
-                                                search.clear();
-                                              }),
-                                              child: const Text(
-                                                'Clear search and filters',
-                                              ),
-                                            ),
-                                          ],
+                            : Row(
+                                children: [
+                                  if (split) ...[
+                                    SizedBox(
+                                      width: 244,
+                                      child: ListView.builder(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 20,
+                                          horizontal: 8,
                                         ),
+                                        itemCount: rail.length,
+                                        itemBuilder: (_, i) {
+                                          final item = rail[i];
+                                          final done = item.value
+                                              .where((b) => b.done)
+                                              .length;
+                                          return ListTile(
+                                            selected: series == item.key,
+                                            selectedTileColor: ice,
+                                            selectedColor: teal,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            title: Text(
+                                              item.value.first.series,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                            subtitle: Text(
+                                              '$done of ${item.value.length} finished',
+                                            ),
+                                            onTap: () => setState(
+                                              () => series = item.key,
+                                            ),
+                                          );
+                                        },
                                       ),
-                                    )
-                                  else
-                                    SliverLayoutBuilder(
-                                      builder: (context, bounds) {
-                                        final gap = narrow ? 14.0 : 22.0;
-                                        final columns =
-                                            ((bounds.crossAxisExtent + gap) /
-                                                    (narrow ? 162 : 192))
-                                                .round()
-                                                .clamp(1, 9);
-                                        final width =
-                                            (bounds.crossAxisExtent -
-                                                (columns - 1) * gap) /
-                                            columns;
-                                        return SliverGrid.builder(
-                                          gridDelegate:
-                                              SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: columns,
-                                                crossAxisSpacing: gap,
-                                                mainAxisSpacing: 12,
-                                                mainAxisExtent:
-                                                    width * 1.43 +
-                                                    8 +
-                                                    MediaQuery.textScalerOf(
-                                                          context,
-                                                        ).scale(15) *
-                                                        4.4,
-                                              ),
-                                          itemCount: groups.length,
-                                          itemBuilder: (_, i) =>
-                                              bookTile(groups[i]),
-                                        );
-                                      },
                                     ),
+                                    const VerticalDivider(width: 1),
+                                  ],
+                                  Expanded(
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: padding,
+                                      ),
+                                      child: CustomScrollView(
+                                        scrollCacheExtent: DeviceBudget.potato
+                                            ? const ScrollCacheExtent.pixels(32)
+                                            : null,
+                                        key: ValueKey(series),
+                                        slivers: [
+                                          SliverToBoxAdapter(
+                                            child: SizedBox(
+                                              height: narrow ? 14 : 22,
+                                            ),
+                                          ),
+                                          SliverToBoxAdapter(
+                                            child: reading.isEmpty
+                                                ? null
+                                                : resumeRow(reading),
+                                          ),
+                                          SliverToBoxAdapter(
+                                            child: libraryHeader(
+                                              heading,
+                                              visible.length,
+                                              wide,
+                                            ),
+                                          ),
+                                          if (groups.isEmpty)
+                                            SliverFillRemaining(
+                                              hasScrollBody: false,
+                                              child: Center(
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.search_off_rounded,
+                                                      color: muted,
+                                                      size: 42,
+                                                    ),
+                                                    const SizedBox(height: 10),
+                                                    const Text(
+                                                      'No books match this search or filter.',
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                    ),
+                                                    TextButton(
+                                                      onPressed: () => setState(
+                                                        () {
+                                                          filter = 'All';
+                                                          labelFilters.clear();
+                                                          query = '';
+                                                          search.clear();
+                                                        },
+                                                      ),
+                                                      child: const Text(
+                                                        'Clear search and filters',
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                          else
+                                            SliverLayoutBuilder(
+                                              builder: (context, bounds) {
+                                                final gap = narrow
+                                                    ? 14.0
+                                                    : 22.0;
+                                                final columns =
+                                                    ((bounds.crossAxisExtent +
+                                                                gap) /
+                                                            ((coverSize ==
+                                                                        'Small covers'
+                                                                    ? 136
+                                                                    : coverSize ==
+                                                                          'Large covers'
+                                                                    ? 248
+                                                                    : narrow
+                                                                    ? 162
+                                                                    : 192) *
+                                                                scaling.clamp(
+                                                                  1.0,
+                                                                  1.6,
+                                                                )))
+                                                        .round()
+                                                        .clamp(1, 9);
+                                                final width =
+                                                    (bounds.crossAxisExtent -
+                                                        (columns - 1) * gap) /
+                                                    columns;
+                                                return SliverGrid.builder(
+                                                  gridDelegate:
+                                                      SliverGridDelegateWithFixedCrossAxisCount(
+                                                        crossAxisCount: columns,
+                                                        crossAxisSpacing: gap,
+                                                        mainAxisSpacing: 12,
+                                                        mainAxisExtent:
+                                                            width * 1.43 +
+                                                            8 +
+                                                            tileCaptionHeight,
+                                                      ),
+                                                  itemCount: groups.length,
+                                                  itemBuilder: (_, i) =>
+                                                      bookTile(groups[i]),
+                                                );
+                                              },
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                       ),

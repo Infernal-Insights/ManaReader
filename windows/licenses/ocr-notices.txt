@@ -1,0 +1,25 @@
+Mana Reader offline text recognition
+
+Tesseract OCR and tessdata_fast (Japanese, vertical Japanese and English)
+https://github.com/tesseract-ocr/tesseract
+https://github.com/tesseract-ocr/tessdata_fast
+Apache License 2.0, included in ocr-Apache-2.0.txt
+
+Windows native libraries from Tesseract 5.2.0 by Charles Weld
+Copyright 2012–2020 Charles Weld
+https://github.com/charlesw/tesseract/
+Apache License 2.0
+
+Leptonica 1.82.0
+https://github.com/DanBloomberg/leptonica
+See leptonica-license.txt.
+
+Optional Windows x64 second opinion
+Manga OCR by kha-white, vocabulary and ONNX Community quantized models
+https://huggingface.co/kha-white/manga-ocr-base
+https://huggingface.co/onnx-community/manga-ocr-base-ONNX
+Apache License 2.0, included in ocr-Apache-2.0.txt
+
+Microsoft ONNX Runtime 1.21.0 (CPU)
+https://github.com/microsoft/onnxruntime
+See manga/LICENSE and manga/ThirdPartyNotices.txt.

@@ -85,6 +85,7 @@ Future<List<MatchEntry>> lookup(
   String token = '',
   bool list = false,
   int page = 1,
+  void Function(String link, List<String> aliases, String? cover)? details,
 }) async {
   if (storeBuild && service != Catalog.aniList) {
     throw const FormatException('This catalog is unavailable in this build.');
@@ -122,9 +123,30 @@ Future<List<MatchEntry>> lookup(
         'limit': '20',
         'offset': '${(page - 1) * 20}',
         'contentRating[]': 'safe',
+        if (details != null) 'includes[]': 'cover_art',
         'order[relevance]': 'desc',
       }),
     );
+    if (details != null) {
+      for (final row in result['data']) {
+        final a = row['attributes'];
+        final id = row['id'];
+        final file = (row['relationships'] as List? ?? [])
+            .where((r) => r['type'] == 'cover_art')
+            .firstOrNull?['attributes']?['fileName'];
+        details(
+          'https://mangadex.org/title/$id',
+          [
+            ...a['title'].values.whereType<String>(),
+            for (final title in a['altTitles'] ?? [])
+              ...title.values.whereType<String>(),
+          ],
+          file is String && RegExp(r'^[\w.-]+$').hasMatch(file)
+              ? 'https://uploads.mangadex.org/covers/$id/$file.256.jpg'
+              : null,
+        );
+      }
+    }
     return [
       for (final row in result['data'])
         (
@@ -163,9 +185,24 @@ Future<List<MatchEntry>> lookup(
         if (!list) 'q': query,
         'fields': list
             ? 'list_status,num_chapters,genres'
-            : 'num_chapters,status,genres',
+            : 'num_chapters,status,genres,alternative_titles,main_picture',
       }),
     );
+    if (details != null) {
+      for (final row in data['data']) {
+        final node = row['node'];
+        final alt = node['alternative_titles'];
+        details(
+          'https://myanimelist.net/manga/${node['id']}',
+          [
+            if (alt?['en'] is String) alt['en'],
+            if (alt?['ja'] is String) alt['ja'],
+            ...(alt?['synonyms'] as List? ?? []).whereType<String>(),
+          ],
+          node['main_picture']?['medium'],
+        );
+      }
+    }
     return [
       for (final row in data['data'])
         (
@@ -194,7 +231,7 @@ Future<List<MatchEntry>> lookup(
   final data = await send(Uri.parse(host), {
     'query': list
         ? r'query($term:String,$page:Int){Page(page:$page,perPage:20){mediaList(userName:$term,type:MANGA,sort:UPDATED_TIME_DESC){status progress media{id genres title{english romaji}}}}}'
-        : r'query($term:String,$page:Int){Page(page:$page,perPage:20){media(search:$term,type:MANGA,isAdult:false){id status genres title{english romaji}}}}',
+        : r'query($term:String,$page:Int){Page(page:$page,perPage:20){media(search:$term,type:MANGA,isAdult:false){id status genres title{english romaji native} synonyms coverImage{medium}}}}',
     'variables': {'term': user, 'page': page},
   });
   if (data['errors'] != null) {
@@ -203,6 +240,10 @@ Future<List<MatchEntry>> lookup(
   final entries = <MatchEntry>[];
   for (final row in data['data']['Page'][list ? 'mediaList' : 'media']) {
     final media = list ? row['media'] : row;
+    details?.call('https://anilist.co/manga/${media['id']}', [
+      ...(media['title'] as Map).values.whereType<String>(),
+      ...(media['synonyms'] as List? ?? []).whereType<String>(),
+    ], media['coverImage']?['medium']);
     entries.add((
       name: (media['title']['english'] ?? media['title']['romaji']).toString(),
       link: 'https://anilist.co/manga/${media['id']}',

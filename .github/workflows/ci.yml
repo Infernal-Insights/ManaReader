@@ -22,6 +22,8 @@ jobs:
       - run: dart analyze lib test
       - run: flutter build windows --release --no-pub
       - run: flutter test --no-pub --dart-define=MANA_TEST_CWEBP=build/windows/x64/runner/Release/data/webp/cwebp.exe
+      - run: flutter test --no-pub --dart-define=MANA_STORE_BUILD=true --dart-define=DESKTOP_URL=https://www.manareader.com/windows/ --dart-define=MANA_TEST_CWEBP=build/windows/x64/runner/Release/data/webp/cwebp.exe
+      - run: flutter test --no-pub --dart-define=MANA_CHATGPT_PREVIEW=true test/title_assistant_test.dart test/chatgpt_librarian_test.dart
 
   ios:
     runs-on: macos-15
@@ -37,7 +39,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --release --no-codesign --no-pub --dart-define=MANA_STORE_BUILD=true --dart-define=DESKTOP_URL=https://infernal-insights.github.io/ManaReader/windows/
+      - run: flutter build ios --release --no-codesign --no-pub --dart-define=MANA_STORE_BUILD=true --dart-define=DESKTOP_URL=https://www.manareader.com/windows/
       - run: |
           plutil -lint build/ios/iphoneos/Runner.app/PrivacyInfo.xcprivacy
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' build/ios/iphoneos/Runner.app/Info.plist)" = com.infernalinsights.manareader

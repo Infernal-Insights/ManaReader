@@ -3,14 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'brand.dart';
 import 'catalog.dart';
+import 'device_budget.dart';
+import 'format_help.dart';
 import 'folder_import.dart';
 
-enum AddSource { folder, files, images, remote }
+enum AddSource { folder, files, images, transfer }
 
-Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
+Future<AddSource?> chooseSource(
+  BuildContext context, {
+  bool private = false,
+}) => showDialog<AddSource>(
   context: context,
+  useRootNavigator: false,
   builder: (c) => SimpleDialog(
-    title: Text('Add books', style: headline.copyWith(fontSize: 24)),
+    title: Text(
+      private ? 'Add private books' : 'Add books',
+      style: headline.copyWith(fontSize: 24),
+    ),
     insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
     children: [
       for (final (choice, icon, title, detail) in [
@@ -33,21 +42,30 @@ Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
           'Turn loose images in one folder into a single comic.',
         ),
         (
-          AddSource.remote,
-          Icons.cloud_download_outlined,
-          'Wi-Fi or server',
-          'Receive books or browse a remote library.',
+          AddSource.transfer,
+          Icons.wifi_rounded,
+          'Receive over Wi-Fi',
+          'Receive books from ManaShelf or a web browser.',
         ),
       ])
         SizedBox(
           width: 420,
           child: ListTile(
-            leading: Icon(icon, color: plum),
+            leading: DecoratedBox(
+              decoration: BoxDecoration(
+                color: ice,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: Icon(icon, size: 22, color: teal),
+              ),
+            ),
             title: Text(
               title,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            subtitle: Text(detail),
+            subtitle: Text(detail, style: const TextStyle(color: muted)),
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 24,
               vertical: 4,
@@ -63,14 +81,17 @@ Future<AddSource?> chooseSource(BuildContext context) => showDialog<AddSource>(
           style: TextStyle(color: muted),
         ),
       ),
-      Align(
-        alignment: Alignment.centerRight,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 16),
-          child: TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            const FormatHelp(),
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+          ],
         ),
       ),
     ],
@@ -90,12 +111,16 @@ class FolderDialog extends StatefulWidget {
     this.folder,
     this.approved, {
     super.key,
+    this.matches = const {},
+    this.isPrivateSource,
     this.selection,
   });
   final Shelf shelf;
   final String? folder;
   final FolderScan? selection;
+  final bool Function(String path)? isPrivateSource;
   final Map<String, Labels> approved;
+  final Map<String, CatalogMatch> matches;
   @override
   State<FolderDialog> createState() => _FolderDialogState();
 }
@@ -108,6 +133,7 @@ class _FolderDialogState extends State<FolderDialog> {
   bool link = Platform.isWindows;
   bool importing = false, stopping = false;
   int position = 0;
+  int copied = 0;
   String current = '';
 
   @override
@@ -118,17 +144,28 @@ class _FolderDialogState extends State<FolderDialog> {
 
   Future<void> locate() async {
     try {
-      final found =
+      final all =
           widget.selection ??
-          await scanFolder(widget.folder!, widget.shelf.root);
+          await scanFolder(widget.folder!, widget.shelf.libraryRoot);
       if (!mounted) return;
+      final hidden = widget.isPrivateSource;
+      final found = hidden == null || widget.shelf.isPrivate
+          ? all
+          : FolderScan(
+              all.files.where((f) => !hidden(f.path)).toList(),
+              all.skipped.where((path) => !hidden(path)).toList(),
+            );
       final space = await freeBytes(widget.shelf.root);
       if (!mounted) return;
       setState(() {
         scan = found;
-        available = space;
+        available = space == null
+            ? null
+            : (space - DeviceBudget.current.reserve).clamp(0, space);
         if (found.files.isEmpty) {
-          error = widget.selection != null
+          error = all.files.isNotEmpty
+              ? 'Open Private library to add books from this folder.'
+              : widget.selection != null
               ? "No supported books selected."
               : found.skipped.isNotEmpty
               ? 'Could not read all folders. Check folder access and try again.'
@@ -154,14 +191,19 @@ class _FolderDialogState extends State<FolderDialog> {
         scan!,
         link: link,
         approved: widget.approved,
+        matches: widget.matches,
         cancelled: () => stopping || !mounted,
         progress: (n, path) {
           if (mounted) {
             setState(() {
               position = n;
+              copied = 0;
               current = path;
             });
           }
+        },
+        copyProgress: (bytes) {
+          if (mounted) setState(() => copied = bytes);
         },
       );
       if (mounted) setState(() => report = result);
@@ -187,7 +229,7 @@ class _FolderDialogState extends State<FolderDialog> {
         style: const TextStyle(
           fontSize: 19,
           fontWeight: FontWeight.bold,
-          color: plum,
+          color: teal,
         ),
       ),
       const SizedBox(height: 6),
@@ -215,14 +257,16 @@ class _FolderDialogState extends State<FolderDialog> {
                 value: true,
                 title: Text('Read in place'),
                 subtitle: Text(
-                  'Keep books where they are. Leave the drive connected to read them.',
+                  'Link the originals without making copies. Keep the drive connected to read.',
                 ),
               ),
               const RadioListTile<bool>(
                 contentPadding: EdgeInsets.zero,
                 value: false,
                 title: Text('Copy into library'),
-                subtitle: Text('Keep a separate copy on this PC.'),
+                subtitle: Text(
+                  'Use extra space on this PC to read even when the drive is disconnected.',
+                ),
               ),
             ],
           ),
@@ -239,10 +283,15 @@ class _FolderDialogState extends State<FolderDialog> {
         )
       else if (available != null)
         Text(
-          '${_size(available!)} available. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${Platform.isWindows ? " or read in place" : ""}."}',
+          '${_size(available!)} available${DeviceBudget.potato ? ' after reserving 128 MiB' : ''}. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${Platform.isWindows ? " or read in place" : ""}."}',
           style: TextStyle(
             color: fits ? muted : Theme.of(context).colorScheme.error,
           ),
+        )
+      else
+        const Text(
+          'Identical copies are skipped. Check that your device has room for the books.',
+          style: TextStyle(color: muted),
         ),
     ],
   );
@@ -258,6 +307,16 @@ class _FolderDialogState extends State<FolderDialog> {
           '${result.added} added  ·  ${result.duplicates} already in your library',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
+        if (result.duplicates > 0)
+          const Text(
+            'Already linked paths, identical files and verified copies of the same ZIP or CBZ pages are skipped.',
+          ),
+        if (widget.shelf.isPrivate && result.duplicates > 0) ...[
+          const SizedBox(height: 10),
+          const Text(
+            'Duplicates stay in their current library. To hide a book already on the main shelf, use Move to private library there.',
+          ),
+        ],
         if (result.errors.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(
@@ -287,6 +346,7 @@ class _FolderDialogState extends State<FolderDialog> {
   @override
   Widget build(BuildContext context) {
     final found = scan, result = report;
+    final size = position == 0 ? 0 : found!.files[position - 1].size;
     final done = error != null || result != null;
     final fits =
         found == null || available == null || found.copyBytes < available!;
@@ -320,15 +380,17 @@ class _FolderDialogState extends State<FolderDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     LinearProgressIndicator(
-                      value: found == null
+                      value: found == null || (importing && !link && size <= 0)
                           ? null
-                          : position / found.files.length,
+                          : link
+                          ? position / found.files.length
+                          : (position - 1 + copied / size) / found.files.length,
                     ),
                     const SizedBox(height: 14),
                     if (found != null) ...[
                       Text(
                         stopping
-                            ? 'Stopping after the current book…'
+                            ? 'Stopping import…'
                             : '$position of ${found.files.length}',
                       ),
                       Text(
@@ -337,6 +399,17 @@ class _FolderDialogState extends State<FolderDialog> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: muted),
                       ),
+                      if (!link &&
+                          position > 0 &&
+                          (size >= (1 << 20) || size < 0))
+                        Text(
+                          size <= 0
+                              ? '${_size(copied)} copied'
+                              : copied == size
+                              ? 'Preparing book…'
+                              : '${_size(copied)} of ${_size(size)}',
+                          style: const TextStyle(color: teal),
+                        ),
                     ] else
                       const Text(
                         'Looking for books in the selected folder and all subfolders.',

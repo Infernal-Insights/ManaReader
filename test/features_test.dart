@@ -1,9 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mana_reader/catalog.dart';
+import 'package:mana_reader/connections.dart';
+import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/formats.dart';
-import 'package:mana_reader/main.dart';
+import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/remote.dart';
 import 'package:mana_reader/services.dart';
 import 'package:koni_archive/io.dart' as ka;
@@ -163,16 +166,23 @@ void main() {
         200,
       );
     });
-    expect(
-      (await lookup(
-        client,
-        Catalog.mal,
-        'test',
-        list: true,
-        clientId: 'key',
-      )).single.info,
-      contains('7 chapters'),
-    );
+    if (storeBuild) {
+      await expectLater(
+        lookup(client, Catalog.mal, 'test', list: true, clientId: 'key'),
+        throwsFormatException,
+      );
+    } else {
+      expect(
+        (await lookup(
+          client,
+          Catalog.mal,
+          'test',
+          list: true,
+          clientId: 'key',
+        )).single.info,
+        contains('7 chapters'),
+      );
+    }
     expect(
       (await lookup(
         client,
@@ -183,24 +193,41 @@ void main() {
       )).single.info,
       contains('8 chapters'),
     );
-    expect(
-      (await lookup(
-        client,
-        Catalog.dex,
+    if (storeBuild) {
+      await expectLater(
+        lookup(client, Catalog.dex, 'Example', token: 'ignore'),
+        throwsFormatException,
+      );
+    } else {
+      expect(
+        (await lookup(
+          client,
+          Catalog.dex,
+          'Example',
+          token: 'ignore',
+        )).single.name,
         'Example',
-        token: 'ignore',
-      )).single.name,
-      'Example',
-    );
+      );
+    }
     client.close();
   });
-  testWidgets('navigate to the connections screen', (t) async {
-    await t.pumpWidget(ManaReader(Shelf(root)));
-    await t.tap(find.byTooltip('Connections'));
+  testWidgets('ManaShelf routes Komga downloads through its own manager', (
+    t,
+  ) async {
+    final manager = Manager(root);
+    addTearDown(manager.dispose);
+    await t.pumpWidget(MaterialApp(home: DesktopManager(manager, Shelf(root))));
+    await t.tap(find.text('Connections'));
     await t.pumpAndSettle();
+    expect(find.text('Download folder'), findsOneWidget);
     expect(find.text('Komga'), findsOneWidget);
+    await t.ensureVisible(find.text('Komga'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Komga'));
     await t.pumpAndSettle();
+    final browser = t.widget<Browse>(find.byType(Browse));
+    expect(browser.manager.sessions, same(manager.sessions));
+    expect(browser.server, Server.komga);
     expect(find.text('Connect'), findsOneWidget);
   });
   const cbr = String.fromEnvironment('CBR');

@@ -60,6 +60,15 @@ void main() {
     });
     addTearDown(mock.close);
     for (final service in Catalog.values) {
+      if (storeBuild && service != Catalog.aniList) {
+        final before = requests;
+        await expectLater(
+          lookup(mock, service, 'example'),
+          throwsFormatException,
+        );
+        expect(requests, before);
+        continue;
+      }
       for (final list in [false, if (service != Catalog.dex) true]) {
         final result = await lookup(
           mock,
@@ -71,7 +80,7 @@ void main() {
         expect(result.single.genres, ['Comedy', 'Slice of Life']);
       }
     }
-    expect(requests, 5);
+    expect(requests, storeBuild ? 2 : 5);
   });
 
   test(

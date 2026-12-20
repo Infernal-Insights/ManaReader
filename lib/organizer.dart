@@ -35,21 +35,24 @@ Map<int, Labels> parseSuggestions(String response, int count) {
       throw const FormatException('Unexpected fields');
     }
     final id = row['id'], series = row['series'], issue = row['issue'];
-    if (id is! int ||
-        id < 0 ||
-        id >= count ||
-        changes.containsKey(id) ||
-        series is! String ||
-        series.trim().isEmpty ||
-        series.length > 300 ||
-        issue is! String ||
-        issue.length > 100 ||
-        RegExp(r'[\x00-\x1f]').hasMatch(series + issue)) {
+    if (id is! int || id < 0 || id >= count || changes.containsKey(id)) {
       throw const FormatException('Invalid suggestion.');
     }
-    changes[id] = (series: series.trim(), issue: issue.trim());
+    changes[id] = checkedLabels(series, issue);
   }
   return changes;
+}
+
+Labels checkedLabels(Object? series, Object? issue) {
+  if (series is! String ||
+      series.trim().isEmpty ||
+      series.length > 300 ||
+      issue is! String ||
+      issue.length > 100 ||
+      RegExp(r'[\x00-\x1f]').hasMatch(series + issue)) {
+    throw const FormatException('Invalid suggestion.');
+  }
+  return (series: series.trim(), issue: issue.trim());
 }
 
 enum Provider {

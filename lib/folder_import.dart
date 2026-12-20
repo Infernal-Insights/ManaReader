@@ -1,18 +1,16 @@
-import 'dart:ffi';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
-import 'package:ffi/ffi.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
-import 'package:win32/win32.dart' show GetDiskFreeSpaceEx;
 import 'catalog.dart';
 import 'formats.dart';
 import 'manager.dart';
+import 'storage.dart';
+export 'storage.dart' show freeBytes, folderChannel;
 
-const folderChannel = MethodChannel('mana_reader/folder');
 typedef FolderFile = ({
   String path,
   String name,
@@ -27,14 +25,8 @@ class FolderScan {
   final List<String> skipped;
   late final bytes = files.fold(0, (total, f) => total + math.max(0, f.size));
   late final unknownSize = files.any((f) => f.size < 0);
-  // SAF stages only the current document, not the entire folder.
-  int get copyBytes =>
-      bytes +
-      (Platform.isAndroid
-          ? files
-                .where((f) => f.path.startsWith('content://'))
-                .fold(0, (size, f) => math.max(size, f.size))
-          : 0);
+  // Folder imports stream into the library's staging file, including SAF.
+  int get copyBytes => bytes;
 }
 
 Future<String?> pickBookFolder() => Platform.isAndroid || Platform.isIOS
@@ -50,18 +42,6 @@ Future<void> releaseBookFolder() async {
   } on MissingPluginException {
     // A detached engine has already dropped the native session.
   }
-}
-
-Future<int?> freeBytes(Directory root) async {
-  if (Platform.isAndroid) return folderChannel.invokeMethod<int>('freeBytes');
-  if (!Platform.isWindows) return null;
-  return using((arena) {
-    final value = arena<Uint64>();
-    final path = root.absolute.path.toNativeUtf16(allocator: arena);
-    return GetDiskFreeSpaceEx(path, value, nullptr, nullptr) == 0
-        ? null
-        : value.value;
-  });
 }
 
 FolderScan _localScan((String, String) paths) {
@@ -111,23 +91,45 @@ class ImportReport {
   final errors = <String>[];
 }
 
-Future<Book?> _copy(Shelf shelf, FolderFile f, Labels? override) async {
-  File? temp;
+Stream<List<int>> readFolderDocument(String path) async* {
+  await folderChannel.invokeMethod<bool>('openBook', {'path': path});
   try {
-    if (Platform.isAndroid && f.path.startsWith("content://")) {
-      final path = await folderChannel.invokeMethod<String>('stage', {
-        'path': f.path,
-      });
-      temp = File(path!);
+    while (true) {
+      final chunk = await folderChannel.invokeMethod<Uint8List>('readBook');
+      if (chunk == null) throw const FormatException('Document unavailable');
+      if (chunk.isEmpty) return;
+      yield chunk;
     }
-    return await shelf.add(
-      f.name,
-      (temp ?? File(f.path)).openRead(),
-      override: override,
-    );
   } finally {
-    if (temp != null && await temp.exists()) await temp.delete();
+    await folderChannel.invokeMethod<bool>('closeBook');
   }
+}
+
+class _StopCopy implements Exception {}
+
+Stream<List<int>> _copyBytes(
+  FolderFile file,
+  void Function(int)? progress,
+  bool Function() cancelled,
+) async* {
+  final source = Platform.isAndroid && file.path.startsWith('content://')
+      ? readFolderDocument(file.path)
+      : File(file.path).openRead();
+  final timer = Stopwatch()..start();
+  var received = 0;
+  const incomplete = FormatException('File changed or the copy was incomplete');
+  await for (final chunk in source) {
+    if (cancelled()) throw _StopCopy();
+    received += chunk.length;
+    if (file.size >= 0 && received > file.size) throw incomplete;
+    yield chunk;
+    if (timer.elapsedMilliseconds >= 200 || received == file.size) {
+      progress?.call(received);
+      timer.reset();
+    }
+  }
+  if (cancelled()) throw _StopCopy();
+  if (file.size >= 0 && received != file.size) throw incomplete;
 }
 
 Future<ImportReport> importFolder(
@@ -136,20 +138,26 @@ Future<ImportReport> importFolder(
   required bool link,
   required bool Function() cancelled,
   required void Function(int index, String name) progress,
+  void Function(int bytes)? copyProgress,
   Map<String, Labels> approved = const {},
+  Map<String, CatalogMatch> matches = const {},
 }) async {
   final report = ImportReport()
     ..errors.addAll(scan.skipped.map((x) => 'Skipped inaccessible item · $x'));
   final known = <String>{};
   final copies = <int, Set<String>>{};
   final pending = <Book>[];
+  final other = Platform.isAndroid ? <String>{} : shelf.otherEntryIds();
+  if (link) {
+    for (final id in other.where((id) => !id.startsWith('link-'))) {
+      final file = File(p.join(shelf.otherRoot.path, id, 'source'));
+      final size = (await file.stat()).size;
+      (copies[size] ??= {}).add(id);
+    }
+  }
   for (final b in shelf.books) {
     if (b.linked) {
       known.add(p.canonicalize(b.path));
-    } else if (link) {
-      // Only hash candidates that could be an existing copied book.
-      final size = (await File(b.path).stat()).size;
-      (copies[size] ??= {}).add(p.basename(b.dir.path));
     }
   }
   final tick = Stopwatch()..start();
@@ -159,15 +167,21 @@ Future<ImportReport> importFolder(
       report.stopped = true;
       break;
     }
-    if (i == 0 || tick.elapsedMilliseconds > 90 || i == scan.files.length - 1) {
+    if (!link ||
+        i == 0 ||
+        tick.elapsedMilliseconds > 90 ||
+        i == scan.files.length - 1) {
       progress(i + 1, f.relative);
       tick.reset();
       await Future<void>.delayed(Duration.zero);
     }
     try {
       Labels? override;
+      CatalogMatch? match;
       if (!Platform.isAndroid) {
-        if (!known.add(p.canonicalize(f.path))) {
+        if (!known.add(p.canonicalize(f.path)) ||
+            (other.isNotEmpty &&
+                other.contains(p.basename(shelf.linkDir(f.path).path)))) {
           report.duplicates++;
           continue;
         }
@@ -175,8 +189,10 @@ Future<ImportReport> importFolder(
         if (stat.type != FileSystemEntityType.file || stat.size != f.size) {
           throw const FormatException('File changed or is unavailable');
         }
-        override =
-            approved['${stat.modified.millisecondsSinceEpoch}/${f.size}/${f.path}'];
+        final stamp =
+            '${stat.modified.millisecondsSinceEpoch}/${f.size}/${f.path}';
+        override = approved[stamp];
+        match = matches[stamp];
       }
       if (link) {
         final matches = copies[f.size];
@@ -194,13 +210,23 @@ Future<ImportReport> importFolder(
             'series': labels.series,
             'issue': labels.issue,
             'customLabels': override != null,
+            ...catalogFields(match),
           }),
         );
-      } else if (await _copy(shelf, f, override) == null) {
+      } else if (await shelf.add(
+            f.name,
+            _copyBytes(f, copyProgress, cancelled),
+            override: override,
+            match: match,
+          ) ==
+          null) {
         report.duplicates++;
       } else {
         report.added++;
       }
+    } on _StopCopy {
+      report.stopped = true;
+      break;
     } catch (e) {
       final osError = e is FileSystemException ? e.osError?.errorCode : null;
       final full =
@@ -226,8 +252,13 @@ Future<ImportReport> importFolder(
     }
   }
   if (pending.isNotEmpty) {
-    await shelf.addLinks(pending);
-    report.added += pending.length;
+    final count = await shelf.addLinks(pending, cancelled: cancelled);
+    report.added += count;
+    if (cancelled() && count == 0) {
+      report.stopped = true;
+    } else {
+      report.duplicates += pending.length - count;
+    }
   }
   return report;
 }

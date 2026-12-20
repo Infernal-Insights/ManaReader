@@ -216,7 +216,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
   Widget summary(int before, int after, {bool estimated = false}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     decoration: BoxDecoration(
-      color: peach,
+      color: ice,
       borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
@@ -235,7 +235,7 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
               ? 'Same quality. Smaller file expected.'
               : 'Smaller file. Same image quality.',
           style: const TextStyle(
-            color: plum,
+            color: teal,
             fontWeight: FontWeight.bold,
             fontSize: 16,
           ),
@@ -279,10 +279,6 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
       if (showEstimate) ...[estimate(), const SizedBox(height: 12)],
       SegmentedButton<bool>(
         showSelectedIcon: false,
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: plum,
-          selectedForegroundColor: Colors.white,
-        ),
         segments: const [
           ButtonSegment(
             value: true,
@@ -473,8 +469,6 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
       ),
       const SizedBox(height: 8),
       SelectableText(copy!.path, style: const TextStyle(color: muted)),
-      if (saved.outputBytes > 1073741824)
-        const Text('This copy exceeds the 1 GiB Wi-Fi transfer limit.'),
     ],
   );
 
@@ -483,7 +477,6 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
     canPop: !exporting && !choosing,
     child: Dialog(
       insetPadding: const EdgeInsets.all(16),
-      backgroundColor: cream,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: exporting || result != null ? 520 : 1080,
@@ -533,7 +526,9 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
                     error!,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Color(0xff8a3816)),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
               ),
@@ -572,13 +567,12 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
                             onPressed: () => Navigator.pop(context),
                             child: const Text('Done'),
                           ),
-                          if (copy!.size <= 1073741824)
-                            FilledButton.icon(
-                              style: actionStyle,
-                              onPressed: () => Navigator.pop(context, copy),
-                              icon: const Icon(Icons.wifi_rounded),
-                              label: const Text('Send over Wi-Fi'),
-                            ),
+                          FilledButton.icon(
+                            style: actionStyle,
+                            onPressed: () => Navigator.pop(context, copy),
+                            icon: const Icon(Icons.wifi_rounded),
+                            label: const Text('Send over Wi-Fi'),
+                          ),
                         ] else ...[
                           TextButton(
                             onPressed: choosing
@@ -665,7 +659,7 @@ class _ComparisonState extends State<_Comparison> {
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: ColoredBox(
-            color: const Color(0xffeee9e4),
+            color: canvas,
             child: SizedBox(
               height: size.height,
               child: InteractiveViewer(

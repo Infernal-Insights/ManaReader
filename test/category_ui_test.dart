@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/categories.dart';
 import 'package:mana_reader/connections.dart';
+import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/formats.dart';
 import 'package:mana_reader/main.dart';
+import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/services.dart';
 import 'package:path/path.dart' as p;
 
@@ -68,7 +70,7 @@ void main() {
     volume('River', genres: ['Fantasy']);
     final unseen = volume('Stars', genres: ['Sci-Fi']);
     await show(t);
-    await tap(t, find.text('Browse'));
+    await tap(t, find.text('Genres & categories'));
     await tap(t, find.text('Fantasy'));
     await tap(t, find.text('River'));
     await tap(t, find.byTooltip('Back'));
@@ -80,6 +82,29 @@ void main() {
     expect(find.text('My library'), findsOneWidget);
     expect(find.text('Genres · Fantasy'), findsOneWidget);
     expect(find.text(unseen.title), findsNothing);
+  });
+
+  testWidgets('An unlabeled library starts a focused category selection', (
+    t,
+  ) async {
+    createShelf();
+    final book = volume('River');
+    final other = volume('Forest');
+    await show(t, size: const Size(360, 720));
+    await tap(t, find.text('Genres & categories'));
+    await tap(t, find.text('Categories'));
+    await tap(t, find.text('Choose books to add categories'));
+    expect(find.text('Choose books'), findsOneWidget);
+    await tap(t, find.text(book.title));
+    await tap(t, find.text('Add categories'));
+    await t.enterText(
+      find.widgetWithText(TextField, 'New category'),
+      'Weekend',
+    );
+    await tap(t, find.text('Add to 1 book'));
+    expect(book.labels(BookLabelKind.category), ['Weekend']);
+    expect(other.labels(BookLabelKind.category), isEmpty);
+    expect(find.text('Select'), findsOneWidget);
   });
 
   testWidgets('Save labels directly from Book details and reuse a category', (
@@ -138,16 +163,16 @@ void main() {
       );
       volume('Stars', genres: ['Sci-Fi'], subgenres: ['Mecha']);
       await show(t);
-      await tap(t, find.text('Browse'));
+      await tap(t, find.text('Genres & categories'));
       expect(find.text('3'), findsOneWidget);
       await tap(t, find.text('Fantasy'));
       expect(find.text('3 books'), findsOneWidget);
-      await tap(t, find.text('Browse'));
+      await tap(t, find.text('Genres & categories'));
       await tap(t, find.text('Subgenres'));
       expect(find.text('Mecha'), findsNothing);
       await tap(t, find.text('Isekai'));
       expect(find.text(other.title), findsNothing);
-      await tap(t, find.text('Browse'));
+      await tap(t, find.text('Genres & categories'));
       await tap(t, find.text('Categories'));
       expect(find.text('Uncategorized (category)'), findsOneWidget);
       await tap(t, find.text('Uncategorized'));
@@ -194,7 +219,21 @@ void main() {
   );
 
   testWidgets(
-    'A linked catalog result merges only chosen genres into the current book',
+    'Reader book details keep local labels but leave catalogs in ManaShelf',
+    (t) async {
+      createShelf();
+      volume('River').data['catalogLink'] = 'https://anilist.co/manga/21';
+      await show(t);
+      await tap(t, find.byTooltip('Book details'));
+      expect(find.text('Edit genres'), findsOneWidget);
+      expect(find.text('Match a title'), findsNothing);
+      expect(find.text('View catalog entry'), findsNothing);
+      expect(find.byTooltip('View catalog entry'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Matching in ManaShelf merges only chosen genres into the selected Reader book',
     (t) async {
       createShelf();
       final other = volume('River');
@@ -204,22 +243,65 @@ void main() {
         subgenres: ['Time Travel'],
         categories: ['Travel'],
       );
-      await show(t);
-      await tap(t, find.byTooltip('Book details').first);
+      if (Platform.isWindows) {
+        await show(t);
+        expect(find.text('Connections'), findsNothing);
+        await tap(t, find.text('ManaShelf'));
+      } else {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1180, 760);
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final manager = Manager(shelf.root);
+        addTearDown(manager.dispose);
+        await t.pumpWidget(MaterialApp(home: DesktopManager(manager, shelf)));
+      }
+      await tap(t, find.text('Connections'));
       await tap(t, find.text('Match a title'));
-      Navigator.of(t.element(find.byType(Connections))).pop<MatchEntry>((
+      final search = find.widgetWithText(
+        TextField,
+        'Search by title or filename',
+      );
+      await t.enterText(search, 'missing');
+      await t.pumpAndSettle();
+      expect(find.text('No books match your search.'), findsOneWidget);
+      await t.enterText(search, 'VOLUME-2');
+      await t.pumpAndSettle();
+      expect(find.text(other.title), findsNothing);
+      await tap(t, find.text(book.title));
+      expect(find.text('Choose a catalog'), findsOneWidget);
+      expect(find.text('Servers'), findsNothing);
+      await tap(t, find.text('AniList'));
+      expect(
+        t.widget<SearchCatalog>(find.byType(SearchCatalog)).book,
+        same(book),
+      );
+      Navigator.of(t.element(find.byType(SearchCatalog))).pop<MatchEntry>((
         name: 'Tower',
-        link: 'https://example.org/tower',
+        link: 'https://anilist.co/manga/21',
         info: 'Example',
         genres: ['drama', 'Action'],
       ));
       await t.pumpAndSettle();
       expect(book.series, 'Tower');
+      expect(book.data['catalogLink'], 'https://anilist.co/manga/21');
       expect(book.labels(BookLabelKind.genre), ['Drama', 'Action']);
       expect(book.labels(BookLabelKind.subgenre), ['Time Travel']);
       expect(book.labels(BookLabelKind.category), ['Travel']);
       expect(other.labels(BookLabelKind.genre), isEmpty);
       expect(find.textContaining('1 genre added'), findsOneWidget);
+      await tap(t, find.text('Match a title'));
+      expect(find.byTooltip('View catalog entry'), findsOneWidget);
+      await t.enterText(search, 'tower');
+      await t.pumpAndSettle();
+      expect(find.text(book.title), findsOneWidget);
+      expect(find.text(other.title), findsNothing);
+      if (Platform.isWindows) {
+        await t.pageBack();
+        await t.pumpAndSettle();
+        await tap(t, find.text('Back to Mana Reader'));
+        expect(find.text(book.title), findsOneWidget);
+      }
     },
   );
 
@@ -233,7 +315,7 @@ void main() {
       );
       volume('Hills');
       await show(t, size: const Size(320, 620));
-      await tap(t, find.text('Browse'));
+      await tap(t, find.text('Genres & categories'));
       await t.enterText(
         find.widgetWithText(TextField, 'Search genres'),
         'genre 16',

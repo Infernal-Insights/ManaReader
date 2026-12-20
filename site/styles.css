@@ -266,7 +266,6 @@ summary:hover, details[open] summary { color: var(--teal); }
 }
 .ember { background-position: center; }
 .moon { background-position: right center; }
-.artist { background: url("./assets/human-artist.webp") center / cover; }
 .jackets .cover {
   width: 131%;
   margin-left: -15.5%;

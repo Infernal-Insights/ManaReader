@@ -105,7 +105,8 @@ class Remote {
     }
     final res = await httpClient.send(req).timeout(const Duration(seconds: 25));
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      await res.stream.listen(null).cancel();
+      // A slow response body must not block sign-in after a rejected session.
+      res.stream.listen(null).cancel().ignore();
       throw FormatException(
         'Server returned HTTP ${res.statusCode}. Check the path and permissions.',
       );
@@ -152,8 +153,32 @@ class Remote {
             ((data['totalPages'] ?? 0) > int.parse(path) + 1);
         for (final row in data['content']) {
           final name = row['name'] as String;
+          final media = row['media']?['mediaType']
+              ?.toString()
+              .split(';')
+              .first
+              .trim()
+              .toUpperCase();
           final ext = {
-            'EPUB': '.epub',
+            for (final ext in bookExtensions)
+              ext.substring(1).toUpperCase(): ext,
+            'APPLICATION/X-MOBIPOCKET-EBOOK': '.mobi',
+            'APPLICATION/VND.AMAZON.EBOOK': '.azw',
+            'APPLICATION/VND.AMAZON.MOBI8-EBOOK': '.azw3',
+            'APPLICATION/X-FICTIONBOOK+XML': '.fb2',
+            'APPLICATION/X-FB2+XML': '.fb2',
+            'IMAGE/VND.DJVU': '.djvu',
+            'IMAGE/X-DJVU': '.djvu',
+            'APPLICATION/VND.OPENXMLFORMATS-OFFICEDOCUMENT.WORDPROCESSINGML.DOCUMENT':
+                '.docx',
+            'APPLICATION/VND.OASIS.OPENDOCUMENT.TEXT': '.odt',
+            'APPLICATION/RTF': '.rtf',
+            'TEXT/RTF': '.rtf',
+            'TEXT/HTML': '.html',
+            'TEXT/MARKDOWN': '.md',
+            'APPLICATION/VND.MS-HTMLHELP': '.chm',
+            'MULTIPART/RELATED': '.mhtml',
+            'TEXT/PLAIN': '.txt',
             'APPLICATION/EPUB+ZIP': '.epub',
             'APPLICATION/PDF': '.pdf',
             'APPLICATION/ZIP': '.cbz',
@@ -163,13 +188,7 @@ class Remote {
             'APPLICATION/X-RAR-COMPRESSED': '.cbr',
             'APPLICATION/VND.RAR': '.cbr',
             'APPLICATION/X-7Z-COMPRESSED': '.cb7',
-            'PDF': '.pdf',
-            'CBZ': '.cbz',
-            'CBR': '.cbr',
-            'ZIP': '.zip',
-            'RAR': '.rar',
-            'CB7': '.cb7',
-          }[row['media']?['mediaType']?.toString().toUpperCase()];
+          }[media];
           final file = Uri.tryParse(row['url'] ?? '')?.pathSegments.lastOrNull;
           final filename = file != null && supported(file)
               ? file
@@ -237,10 +256,26 @@ class Remote {
         await file.close();
       }
     } else {
-      yield* (await request(
-        'GET',
-        Uri.parse(item.path),
-      )).stream.timeout(const Duration(seconds: 60));
+      final response = await request('GET', Uri.parse(item.path));
+      final expected = response.headers.containsKey('content-encoding')
+          ? null
+          : response.contentLength;
+      if (response.statusCode == 206) {
+        response.stream.listen(null).cancel().ignore();
+        throw const FormatException('Only part of the book was returned.');
+      }
+      var received = 0;
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 60),
+      )) {
+        received += chunk.length;
+        yield chunk;
+      }
+      if (expected != null && received != expected) {
+        throw const FormatException(
+          'The download was incomplete. Please retry.',
+        );
+      }
     }
   }
 

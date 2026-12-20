@@ -84,10 +84,7 @@ void main() {
         ..sort((a, b) => lengths[a]!.compareTo(lengths[b]!));
       final samples = {
         sorted.first,
-        sorted.lastWhere(
-          (f) => f.lengthSync() <= 1073741824,
-          orElse: () => sorted.last,
-        ),
+        sorted.last,
         sorted[sorted.length ~/ 2],
         for (final ext in ['.zip', '.cbz'])
           ...sorted

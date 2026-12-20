@@ -1,7 +1,7 @@
 name: mana_reader
 description: Offline comic and book library for tablets
 publish_to: none
-version: 1.0.0+5
+version: 1.0.0+7
 environment:
   sdk: ^3.12.0
 dependencies:
@@ -15,7 +15,10 @@ dependencies:
   path_provider: ^2.1.5
   pdfrx: ^2.2.0
   path: ^1.9.1
-  xml: ^6.5.0
+  pointycastle: ^4.0.0
+  xml: ^7.0.1
+  unseal: 1.3.0
+  mime: ^2.0.0
   collection: ^1.19.1
   koni_archive: ^0.9.0
   dartssh2: ^4.4.0
@@ -23,6 +26,9 @@ dependencies:
   html: ^0.15.8
   url_launcher: ^6.3.3
   http: ^1.7.0
+  basic_utils: 5.8.2
+  bonsoir: ^7.1.5
+  flutter_secure_storage: ^10.3.4
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -32,6 +38,17 @@ flutter:
   assets:
     - assets/manareader.png
     - assets/manashelf.png
-    - assets/storybook.png
-    - assets/shelf_scene.png
-    - assets/sample-comic.cbz
+    - assets/licenses/unseal-notices.txt
+    - site/assets/night-reader.webp
+    - site/assets/desktop-reader.webp
+    - site/assets/fonts/dm-sans-LICENSE.txt
+    - site/assets/fonts/fraunces-LICENSE.txt
+  fonts:
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/dm-sans.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/fraunces.ttf
+        - asset: assets/fonts/fraunces-italic.ttf
+          style: italic

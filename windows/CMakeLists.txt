@@ -57,6 +57,17 @@ add_subdirectory("runner")
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# The secure storage plugin uses two string conversions from optional ATL.
+# Keep the fallback local to that plugin on machines with the core C++ tools.
+if(TARGET flutter_secure_storage_windows_plugin)
+  include(CheckIncludeFileCXX)
+  check_include_file_cxx("atlstr.h" MANA_HAS_ATL)
+  if(NOT MANA_HAS_ATL)
+    target_include_directories(flutter_secure_storage_windows_plugin PRIVATE
+      "${CMAKE_CURRENT_SOURCE_DIR}/runner/secure_storage_compat")
+  endif()
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can
@@ -74,8 +85,9 @@ set(INSTALL_BUNDLE_LIB_DIR "${CMAKE_INSTALL_PREFIX}")
 
 # The optimizer runs offline and never searches PATH for an encoder.
 include("${CMAKE_CURRENT_SOURCE_DIR}/webp.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/ocr.cmake")
 
-install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+install(TARGETS ${BINARY_NAME} mana_ocr RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 
 install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"

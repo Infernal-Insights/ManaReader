@@ -10,18 +10,40 @@ import 'package:xml/xml.dart';
 import 'package:archive/archive_io.dart';
 
 const otherArchives = {'.rar', '.cbr', '.7z', '.cb7', '.cbt', '.tar'};
+// Shared by Reader, the folder pickers, Wi-Fi uploads and ManaShelf sources.
+const documentExtensions = {
+  '.mobi',
+  '.azw',
+  '.azw3',
+  '.prc',
+  '.fb2',
+  '.djvu',
+  '.djv',
+  '.docx',
+  '.odt',
+  '.rtf',
+  '.md',
+  '.markdown',
+  '.html',
+  '.htm',
+  '.mht',
+  '.mhtml',
+  '.chm',
+  '.umd',
+};
 const bookExtensions = {
   '.pdf',
   '.cbz',
   '.zip',
   '.epub',
   '.txt',
+  ...documentExtensions,
   ...otherArchives,
 };
 const images = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.gif'};
 const maxPage = 64 << 20;
 // ZIP comics and CBZ files have the same layout. Keep the original name
-// for reading and transfers, and group them under one label in the library.
+// for display and transfers. Search and archive processing use a shared type.
 String formatLabel(String name) {
   final ext = p.extension(name).toUpperCase();
   return ext == '.ZIP' ? 'CBZ' : ext.replaceFirst('.', '');
@@ -65,21 +87,24 @@ Future<Uint8List> archivePage(String path, String name) async {
 typedef Publication = ({List<String> pages, String? title, bool rtl});
 const textPrefix = '\u0000text:';
 void appendText(List<String> pages, String text) {
-  var rest = text.trim();
-  while (rest.isNotEmpty) {
-    var end = rest.length;
-    if (end > 1300) {
-      end = rest.lastIndexOf(RegExp(r'\s'), 1300);
-      if (end < 650) {
-        end = 1300;
-      }
-      if (rest.codeUnitAt(end - 1) >= 0xd800 &&
-          rest.codeUnitAt(end - 1) <= 0xdbff) {
+  // Some documents arrive as one long section. Use a cursor instead of
+  // copying the unread portion of the book after every page.
+  final value = text.trim();
+  final space = RegExp(r'\s');
+  final gap = RegExp(r'\s+');
+  var start = 0;
+  while (start < value.length) {
+    var end = value.length;
+    if (end - start > 1300) {
+      final cut = value.substring(start, start + 1301).lastIndexOf(space);
+      end = start + (cut < 650 ? 1300 : cut);
+      if (value.codeUnitAt(end - 1) >= 0xd800 &&
+          value.codeUnitAt(end - 1) <= 0xdbff) {
         end--;
       }
     }
-    pages.add('$textPrefix${rest.substring(0, end).trimRight()}');
-    rest = rest.substring(end).trimLeft();
+    pages.add('$textPrefix${value.substring(start, end).trimRight()}');
+    start = gap.matchAsPrefix(value, end)?.end ?? end;
   }
 }
 

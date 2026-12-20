@@ -33,6 +33,81 @@ void main() {
       () => root.delete(recursive: true),
     );
   });
+  test(
+    'Review retires saved title fragments and keeps valid pending and approved labels',
+    () {
+      const title = 'Backstabbed in a Backwater Dungeon';
+      DesktopFile book(String name) =>
+          DesktopFile(p.join(source.path, name), 20, 5, 'Test');
+      final first = book('$title v01 [Publisher].epub');
+      final second = book('$title v02 [Publisher].epub');
+      final japanese = book('星空の旅 第03巻.zip');
+      final edited = book('scan004.cbz');
+      final short = book('Backwater v05.cbz');
+      m.resolve(edited, (series: title, issue: 'Vol. 4'));
+      m.pending.addAll({
+        first.stamp: (series: 'Backwater', issue: 'Vol. 1'),
+        second.stamp: (series: 'Backwater Dungeon', issue: 'Vol. 2'),
+        japanese.stamp: (series: '星空の旅', issue: 'Vol. 3'),
+        edited.stamp: (series: 'Backwater', issue: 'Vol. 4'),
+        short.stamp: (series: 'Backwater', issue: 'Book 5'),
+      });
+      m.save();
+
+      final restored = Manager(m.root);
+      addTearDown(restored.dispose);
+      restored.files.addAll([first, second, japanese, edited, short]);
+      expect(
+        restored.pending.keys,
+        unorderedEquals([japanese.stamp, short.stamp]),
+      );
+      expect(restored.unreviewed, isEmpty);
+      expect(restored.label(first), (series: title, issue: 'Vol. 1'));
+      expect(restored.label(edited), (series: title, issue: 'Vol. 4'));
+      restored.save();
+      final reopened = Manager(m.root);
+      addTearDown(reopened.dispose);
+      expect(reopened.pending, restored.pending);
+      expect(reopened.reviewed, restored.reviewed);
+      expect(reopened.approved, m.approved);
+    },
+  );
+
+  test('a local batch cannot undo an approved label or queue fragments', () {
+    final edited = DesktopFile('scan_123.cbz', 20, 4, 'Test');
+    final long = DesktopFile('A Very Long Title v01.epub', 20, 5, 'Test');
+    final valid = DesktopFile('blue_reading_room_v02.cbz', 20, 6, 'Test');
+    m.files.addAll([edited, long, valid]);
+    m.resolve(edited, (series: 'My Preferred Title', issue: 'Vol. 3'));
+    m.applyReply(
+      m.files,
+      jsonEncode([
+        {'id': 0, 'series': 'scan', 'issue': '#123'},
+        {'id': 1, 'series': 'Long Title', 'issue': 'Vol. 1'},
+        {'id': 2, 'series': 'Blue Reading Room', 'issue': 'Vol. 2'},
+      ]),
+    );
+    expect(m.pending.keys, [valid.stamp]);
+    expect(m.unreviewed, isEmpty);
+    expect(m.label(edited).series, 'My Preferred Title');
+    expect(m.label(long).series, 'A Very Long Title');
+    m.resolve(long, (series: 'Long Title', issue: 'Vol. 1'));
+    expect(m.label(long).series, 'Long Title');
+  });
+
+  test(
+    'short complete titles survive Review when only the credit was removed',
+    () {
+      final file = DesktopFile('[Team] Rain {Lighthouse}.zip', 20, 5, 'Test');
+      m.applyReply([file], '[{"id":0,"series":"Rain","issue":""}]');
+      final restored = Manager(m.root);
+      addTearDown(restored.dispose);
+      expect(restored.pending[file.stamp], (series: 'Rain', issue: ''));
+      expect(restored.approved, isEmpty);
+      expect(restored.label(file).series, 'Rain {Lighthouse}');
+    },
+  );
+
   test('offline sources do not hide readable books', () async {
     File(p.join(source.path, 'book.txt')).writeAsStringSync('one');
     m.roots.addAll([p.join(root.path, 'offline'), source.path]);
@@ -113,7 +188,7 @@ void main() {
     );
   });
   test(
-    'all provider routes restrict input to the selected filenames and suggest once',
+    'all developer API routes require manual selection and never run on a scan',
     () async {
       final f = File(p.join(source.path, 'Example.cbz'))
         ..writeAsStringSync('file content');
@@ -166,6 +241,8 @@ void main() {
         );
         m.automatic = true;
         await m.scan();
+        expect(calls, 0);
+        await m.ask(m.files);
         await m.scan();
         expect(calls, 1, reason: m.status);
         expect(m.pending.values.single.series, 'Clean');
@@ -259,32 +336,24 @@ void main() {
       await t.ensureVisible(find.text('Open ManaShelf'));
       await t.tap(find.text('Open ManaShelf'));
       await t.pumpAndSettle();
-      await t.tap(find.text('AI'));
+      expect(find.text('AI cleanup'), findsNothing);
+      await t.tap(find.text('Review'));
       await t.pumpAndSettle();
-      expect(find.text('AI cleanup preferences'), findsOneWidget);
-      await t.tap(find.text('Cancel'));
+      expect(find.text('Title settings'), findsOneWidget);
+      await t.tap(find.text('Files'));
       await t.pumpAndSettle();
-      expect(find.text('Connect qBittorrent'), findsOneWidget);
-      await t.tap(find.text('Sources & schedule'));
-      await t.pumpAndSettle();
-      final add = find.widgetWithText(FilledButton, 'Add folder');
-      final connect = find.widgetWithText(
-        OutlinedButton,
-        'Connect qBittorrent',
-      );
+      expect(find.textContaining('qBittorrent'), findsNothing);
+      final add = find.widgetWithText(FilledButton, 'Choose a folder');
+      final connect = find.widgetWithText(OutlinedButton, 'Browse connections');
       expect(t.getRect(add).height, t.getRect(connect).height);
-      expect(t.getRect(add).top, t.getRect(connect).top);
-      await t.scrollUntilVisible(
-        find.text('Cleanup preferences'),
-        150,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.text('Cleanup preferences'), findsOneWidget);
+      await t.tap(find.text('Connections'));
+      await t.pumpAndSettle();
+      expect(find.text('qBittorrent'), findsOneWidget);
+      await t.tap(find.text('Watched folders'));
+      await t.pumpAndSettle();
+      expect(find.text('Add folder'), findsOneWidget);
+      expect(find.text('Scan schedule'), findsOneWidget);
+      expect(find.textContaining('qBittorrent'), findsNothing);
     },
     skip: !Platform.isWindows,
   );
@@ -299,19 +368,23 @@ void main() {
       await t.pumpAndSettle();
       expect(
         t.widget<Text>(find.text('ManaShelf')).style,
-        headline.copyWith(fontSize: 22),
+        headline.copyWith(fontSize: 22, color: paper),
       );
       expect(
         find.byWidgetPredicate((w) => w is BrandMark && w.asset == 'manashelf'),
-        findsNWidgets(2),
+        findsOneWidget,
+      );
+      expect(
+        find.image(const AssetImage('site/assets/desktop-reader.webp')),
+        findsOneWidget,
       );
       expect(find.text('Back to Mana Reader'), findsOneWidget);
-      await t.tap(find.text('AI cleanup'));
-      await t.pumpAndSettle();
-      expect(find.text('AI cleanup preferences'), findsOneWidget);
-      await t.tap(find.text('Cancel'));
-      await t.pumpAndSettle();
       await t.tap(find.text('Review'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Title settings'));
+      await t.pumpAndSettle();
+      expect(find.text('Suggest titles with'), findsOneWidget);
+      await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
       expect(find.text('No titles to review'), findsOneWidget);
       m.files.add(DesktopFile('Book.cbz', 4096, 1, 'Books'));
@@ -324,7 +397,9 @@ void main() {
       t.view.physicalSize = const Size(520, 600);
       await t.pumpAndSettle();
       expect(find.text('Back to Mana Reader'), findsNothing);
-      await t.tap(find.text('Sources & schedule'));
+      await t.tap(find.text('Connections'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Watched folders'));
       await t.pumpAndSettle();
       expect(find.text('Watch folders'), findsOneWidget);
       expect(t.takeException(), isNull);

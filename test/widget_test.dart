@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:mana_reader/catalog.dart';
+import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/main.dart';
 import 'package:mana_reader/transfer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,6 +42,17 @@ void main() {
   final png = File(
     'android/app/src/main/res/mipmap-mdpi/ic_launcher.png',
   ).readAsBytesSync();
+  Book volume(String name) {
+    final book = Book(shelf.root.createTempSync(), {
+      'name': '$name.cbz',
+      'series': name,
+      'issue': '',
+      'added': 1,
+    });
+    book.cover.writeAsBytesSync(png);
+    return book;
+  }
+
   final zip = ZipEncoder().encode(
     Archive()
       ..addFile(ArchiveFile.bytes('10.png', png))
@@ -75,19 +87,68 @@ void main() {
   testWidgets('tablet library and transfer action', (t) async {
     await t.pumpWidget(ManaReader(shelf));
     expect(find.text('Add books'), findsOneWidget);
-    expect(find.text('Wi-Fi transfer'), findsOneWidget);
+    expect(find.text('Receive over Wi-Fi'), findsOneWidget);
   });
+  testWidgets(
+    'Windows can start in ManaShelf and return to the same library',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1280, 800);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(ManaReader(shelf, startInManaShelf: true));
+      await t.pumpAndSettle();
+      final desktop = t.widget<DesktopManager>(find.byType(DesktopManager));
+      expect(find.text('Start your library'), findsNothing);
+      expect(desktop.shelf, same(shelf));
+      desktop.shelf.books.add(volume('River'));
+      await t.tap(find.text('Back to Mana Reader'));
+      await t.pumpAndSettle();
+      expect(find.text('River'), findsOneWidget);
+      expect(find.text('Connections'), findsNothing);
+      await t.tap(find.text('ManaShelf'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<DesktopManager>(find.byType(DesktopManager)).manager,
+        same(desktop.manager),
+      );
+      desktop.shelf.books.single.data['series'] = 'Moon River';
+      await t.tap(find.text('Back to Mana Reader'));
+      await t.pumpAndSettle();
+      expect(find.text('Moon River'), findsOneWidget);
+    },
+    skip: !Platform.isWindows,
+  );
+  testWidgets(
+    'Windows shows one ManaShelf launcher and receives through Add books',
+    (t) async {
+      shelf.books.add(volume('River'));
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(480, 760);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(ManaReader(shelf));
+      expect(find.text('ManaShelf').hitTestable(), findsOneWidget);
+      expect(find.byIcon(Icons.wifi_rounded), findsNothing);
+      t.view.physicalSize = const Size(320, 640);
+      await t.pumpAndSettle();
+      expect(find.byTooltip('Open ManaShelf').hitTestable(), findsOneWidget);
+      await t.tap(find.byTooltip('More tools'));
+      await t.pumpAndSettle();
+      expect(find.text('ManaShelf'), findsNothing);
+      expect(find.text('Connections'), findsNothing);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Add books'));
+      await t.pumpAndSettle();
+      expect(find.text('Receive over Wi-Fi'), findsOneWidget);
+      expect(find.text('Connections'), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+    skip: !Platform.isWindows,
+  );
   testWidgets('group mismatched books from the shelf', (t) async {
-    for (final name in ['River', 'Rvr']) {
-      final b = Book(shelf.root.createTempSync(), {
-        'name': '$name.cbz',
-        'series': name,
-        'issue': '',
-        'added': 1,
-      });
-      b.cover.writeAsBytesSync(png);
-      shelf.books.add(b);
-    }
+    shelf.books.addAll([volume('River'), volume('Rvr')]);
     await t.pumpWidget(ManaReader(shelf));
     await t.longPress(find.byType(Image).first);
     await t.pumpAndSettle();

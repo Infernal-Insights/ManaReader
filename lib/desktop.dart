@@ -2,15 +2,29 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
+import 'connections.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
 import 'formats.dart';
+import 'format_help.dart';
 import 'catalog.dart';
+import 'book_translation.dart';
+import 'translation_page.dart';
 import 'manager.dart';
+import 'private_shelf.dart';
+import 'collection_health.dart';
+import 'curation_page.dart';
 import 'organizer.dart';
+import 'shelf_approval.dart';
+import 'shelf_matching.dart';
+import 'send_dialog.dart';
+import 'wifi_sync.dart';
+import 'wifi_page.dart';
 import 'tablet_optimization_dialog.dart';
+import 'title_assistant.dart';
 
 const downloadPage = String.fromEnvironment('DESKTOP_URL');
 const _secondary = TextStyle(color: muted, height: 1.45);
@@ -21,12 +35,16 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
   final start = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Text('Organize on Windows. Read here.'),
+      title: const Text('Use ManaShelf on Windows'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const Text(
+              'Mana Reader works on its own. The optional Windows app includes ManaShelf for organizing a large collection and sending books to this device.',
+            ),
+            const SizedBox(height: 18),
             const Text(
               '1   Get Mana Reader for Windows',
               style: TextStyle(fontWeight: FontWeight.bold),
@@ -50,7 +68,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               ),
             ] else
               const Text(
-                'Use the Windows ZIP included with the preview. On the PC, extract all files and open mana_reader.exe.',
+                'On your PC, extract the Windows preview ZIP and open mana_reader.exe.',
               ),
             const SizedBox(height: 18),
             const Text(
@@ -58,7 +76,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'On the PC, open ManaShelf from Mana Reader. Choose your manga folder and select the books you want to send.',
+              'Open ManaShelf on the PC. Watch a folder or use Connections to find books. Select the books you want in Files.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -66,7 +84,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Connect both devices to the same trusted Wi-Fi. Tap Receive here and keep the window open. In ManaShelf, choose Send and enter the address and code shown here.',
+              'Connect both devices to the same home Wi-Fi. Tap Receive here and leave the screen open. In ManaShelf, choose Send to device and enter the address and code shown here.',
             ),
           ],
         ),
@@ -108,177 +126,80 @@ Widget input(
       labelText: label,
       hintText: hint,
       errorMaxLines: 3,
-      border: const OutlineInputBorder(),
     ),
   ),
 );
 
-Future<void> _configureCleanup(BuildContext context, Manager m) async {
-  final current = m.ai;
-  var provider = current?.provider ?? Provider.openai;
-  final key = TextEditingController(),
-      model = TextEditingController(text: current?.model ?? provider.model),
-      prompt = TextEditingController(text: m.prompt);
-  final form = GlobalKey<FormState>();
-  bool useApi = current != null;
-  bool auto = m.automatic;
-  final result = await showDialog<bool>(
-    context: context,
-    builder: (c) => StatefulBuilder(
-      builder: (c, update) => AlertDialog(
-        title: Text(
-          'AI cleanup preferences',
-          style: headline.copyWith(fontSize: 22),
-        ),
-        content: SizedBox(
-          width: 500,
-          child: SingleChildScrollView(
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'In Files, select up to $batchSize books and choose Suggest titles. Copy the prompt into your chat app, then paste the reply back. You approve each change in Review.',
-                  ),
-                  const SizedBox(height: 12),
-                  input(prompt, 'Title instructions', lines: 4),
-                  const Text(
-                    'Saved on this PC and shared with the filenames in each prompt. Keep private details out of these instructions.',
-                    style: _secondary,
-                  ),
-                  const Divider(height: 28),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Use a provider API'),
-                    subtitle: Text(
-                      useApi
-                          ? 'API charges may be separate from your chat subscription. Keys last until you disconnect or quit.'
-                          : current == null
-                          ? 'Optional. Copy and paste works without an API key.'
-                          : 'Saving will disconnect ${current.provider.label} and stop automatic requests.',
-                    ),
-                    value: useApi,
-                    onChanged: (v) => update(() {
-                      useApi = v;
-                      auto = false;
-                    }),
-                  ),
-                  if (useApi) ...[
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<Provider>(
-                      decoration: const InputDecoration(
-                        labelText: 'Provider',
-                        border: OutlineInputBorder(),
-                      ),
-                      initialValue: provider,
-                      isExpanded: true,
-                      items: [
-                        for (final item in Provider.values)
-                          DropdownMenuItem(
-                            value: item,
-                            child: Text(item.label),
-                          ),
-                      ],
-                      onChanged: (v) {
-                        if (v == null || v == provider) return;
-                        update(() {
-                          provider = v;
-                          model.text = provider.model;
-                          key.clear();
-                          auto = false;
-                        });
-                      },
-                    ),
-                    input(
-                      model,
-                      'API model',
-                      validate: (v) =>
-                          RegExp(r'^[a-zA-Z0-9._-]+$').hasMatch(v!.trim())
-                          ? null
-                          : 'Enter the model ID without spaces or slashes.',
-                    ),
-                    input(
-                      key,
-                      current?.provider == provider
-                          ? 'New API key (leave blank to keep current key)'
-                          : 'API key for this session',
-                      secret: true,
-                      validate: (v) =>
-                          v!.trim().isEmpty && current?.provider != provider
-                          ? 'Enter a key or turn off the API to use copy and paste.'
-                          : null,
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Request suggestions on each scan'),
-                      subtitle: Text(
-                        'Send up to $batchSize unreviewed filenames and your instructions to ${provider.label} per scan. This includes older books from all sources. Pages and folder paths stay private. ${m.interval == 0 ? "Scheduled scans are off." : "Scans run every ${m.interval} minutes while open."}',
-                      ),
-                      value: auto,
-                      onChanged: (v) => update(() => auto = v!),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(c, true);
-            },
-            child: const Text('Save preferences'),
-          ),
-        ],
-      ),
-    ),
-  );
-  if (result != true || !context.mounted) return;
-  m.prompt = prompt.text.trim().isEmpty ? defaultPrompt : prompt.text.trim();
-  current?.close();
-  m.ai = useApi
-      ? Organizer(
-          provider,
-          model.text.trim(),
-          key.text.trim().isEmpty ? current!.key : key.text.trim(),
-        )
-      : null;
-  m.automatic = auto && m.ai != null;
-  m.save();
-}
-
 class DesktopManager extends StatefulWidget {
-  const DesktopManager(
-    this.manager,
-    this.shelf, {
-    super.key,
-    this.startOnSources = false,
-  });
+  const DesktopManager(this.manager, this.shelf, {super.key});
   final Manager manager;
   final Shelf shelf;
-  final bool startOnSources;
   @override
   State<DesktopManager> createState() => _DesktopState();
 }
 
 class _DesktopState extends State<DesktopManager> {
   Manager get m => widget.manager;
-  late int tab = widget.startOnSources ? 2 : 0;
+  int tab = 0;
+  bool editingFolders = false;
   final selected = <String>{};
-  final query = TextEditingController();
-  String work = '';
-  bool get locked => m.busy || work.isNotEmpty;
-  bool get aiFailed => m.status.startsWith('AI request failed');
+  final removedFromSelection = <String>{};
+  final fileQuery = TextEditingController();
+  final reviewQuery = TextEditingController();
+  final filesScroll = ScrollController();
+  final reviewScroll = ScrollController();
+  final selectedScroll = ScrollController();
+  TextEditingController get query => tab == 1 ? reviewQuery : fileQuery;
+  bool showSelected = false;
+  bool showDuplicates = false;
+  bool get titlesLocked => locked || m.reviewing;
+  bool get locked => m.busy;
+  bool get showPaused => m.autoPaused && !m.automatic;
+  bool get aiFailed =>
+      m.status.startsWith('AI request failed') ||
+      m.status.startsWith('Local suggestions paused');
+
+  @override
+  void initState() {
+    super.initState();
+    m.addListener(_checkSelection);
+  }
+
+  void _checkSelection() {
+    removedFromSelection.removeWhere(m.isPrivatePath);
+    if (selected.isEmpty || m.busy) return;
+    // Keep only a notice about the previous paths. Even if the same file
+    // returns later, it must be selected again before it can be sent.
+    final available = m.files.map((f) => f.stamp).toSet();
+    final stampPrefix = RegExp(r'^-?\d+/\d+/');
+    selected.removeWhere((stamp) {
+      if (available.contains(stamp)) return false;
+      final path = stamp.replaceFirst(stampPrefix, '');
+      if (!m.isPrivatePath(path)) removedFromSelection.add(path);
+      return true;
+    });
+    if (selected.isEmpty) showSelected = false;
+  }
+
+  @override
+  void didUpdateWidget(DesktopManager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.manager != m) {
+      oldWidget.manager.removeListener(_checkSelection);
+      m.addListener(_checkSelection);
+      clearSelection();
+      removedFromSelection.clear();
+    }
+  }
+
   @override
   void dispose() {
-    query.dispose();
+    m.removeListener(_checkSelection);
+    fileQuery.dispose();
+    reviewQuery.dispose();
+    filesScroll.dispose();
+    reviewScroll.dispose();
+    selectedScroll.dispose();
     super.dispose();
   }
 
@@ -299,14 +220,86 @@ class _DesktopState extends State<DesktopManager> {
       );
       return;
     }
-    m.automatic = false;
+    m.pauseAutomatic();
     m.roots.add(folder);
     m.save();
     await m.scan();
     if (mounted && (m.status.isEmpty || m.files.isNotEmpty)) switchTab(0);
   }
 
+  Future<void> markPrivate({List<DesktopFile>? books, String? folder}) async {
+    if (locked) return;
+    final changed = await markPrivateSources(
+      context,
+      m,
+      widget.shelf,
+      books: books,
+      folder: folder,
+    );
+    if (!mounted || !changed) return;
+    setState(() {
+      clearSelection();
+      fileQuery.clear();
+      reviewQuery.clear();
+      m.reviewResult = null;
+    });
+    note('Marked private. Open Private library to send these books.');
+  }
+
+  Future<void> addPrivateFolder() async {
+    final folder = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Choose a private folder',
+    );
+    if (mounted && folder != null) await markPrivate(folder: folder);
+  }
+
+  Future<void> openPrivate() async {
+    final before = m.files.map((f) => f.path).toList();
+    await openPrivateShelf(context, m, widget.shelf);
+    if (!mounted) return;
+    setState(() {
+      if (before.any(m.isPrivatePath)) {
+        fileQuery.clear();
+        reviewQuery.clear();
+        m.reviewResult = null;
+      }
+    });
+  }
+
   Future<void> torrent() async {
+    final active = m.downloads;
+    if (active != null) {
+      final disconnect = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('qBittorrent'),
+          content: SingleChildScrollView(
+            child: Text(
+              'Set up for this session on port ${active.port} of this PC. '
+              '${active.category.isEmpty ? "All categories" : "Category · ${active.category}"}\n\n'
+              'Disconnecting removes this source from Files. Books on disk and in watched folders are unaffected.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Close'),
+            ),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Disconnect'),
+            ),
+          ],
+        ),
+      );
+      if (disconnect == true && mounted && !locked && m.downloads == active) {
+        m.pauseAutomatic();
+        m.disconnect();
+        m.save();
+        await m.scan();
+      }
+      return;
+    }
     final port = TextEditingController(text: '8080'),
         user = TextEditingController(),
         password = TextEditingController(),
@@ -378,7 +371,8 @@ class _DesktopState extends State<DesktopManager> {
       ),
     );
     if (ok != true || !mounted || locked) return;
-    m.automatic = false;
+    m.pauseAutomatic();
+    m.save();
     m.downloads = CompletedDownloads(
       int.parse(port.text.trim()),
       user.text,
@@ -386,17 +380,22 @@ class _DesktopState extends State<DesktopManager> {
       category.text.trim(),
     );
     await m.scan();
-    if (mounted) switchTab(m.downloads == null ? 2 : 0);
+    if (mounted && m.downloads != null) {
+      note(
+        'qBittorrent is set up for this session. Completed books appear in Files.',
+      );
+    }
   }
 
   Future<void> adjust(DesktopFile file) async {
-    final initial = m.pending[file.stamp] ?? m.label(file);
+    final suggestion = tab == 1 ? m.pending[file.stamp] : null;
+    final initial = suggestion ?? m.label(file);
     final series = TextEditingController(text: initial.series),
         issue = TextEditingController(text: initial.issue);
     final result = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Review title'),
+        title: Text(suggestion == null ? 'Edit title' : 'Review title'),
         content: SizedBox(
           width: 460,
           child: SingleChildScrollView(
@@ -408,7 +407,7 @@ class _DesktopState extends State<DesktopManager> {
                 input(series, 'Series or title'),
                 input(issue, 'Issue or volume'),
                 const Text(
-                  'Applies to this desktop entry and future imports or transfers. The original file stays in place.',
+                  'This title is used when you add or send the book. If it’s already linked in Mana Reader, you can update that title too. The original filename stays the same.',
                 ),
               ],
             ),
@@ -421,14 +420,94 @@ class _DesktopState extends State<DesktopManager> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Approve'),
+            child: Text(suggestion == null ? 'Save title' : 'Approve'),
           ),
         ],
       ),
     );
-    if (result == true && series.text.trim().isNotEmpty) {
-      m.resolve(file, (series: series.text.trim(), issue: issue.text.trim()));
+    if (result == true && mounted && series.text.trim().isNotEmpty) {
+      final value = (series: series.text.trim(), issue: issue.text.trim());
+      if (suggestion != null || value != m.label(file)) {
+        await approveShelfTitle(context, m, widget.shelf, file, value);
+      }
     }
+  }
+
+  Future<void> translateFile(DesktopFile file) async {
+    final shelf = widget.shelf;
+    bool unavailable() =>
+        !mounted ||
+        shelf.isPrivate ||
+        m.isPrivatePath(file.path) ||
+        !m.files.any((f) => f.stamp == file.stamp);
+    Book? findLinked() => shelf.books
+        .where((b) => b.linked && p.equals(b.path, file.path))
+        .firstOrNull;
+    if (unavailable()) return;
+    if (findLinked() == null) {
+      final link = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('Link this book to Mana Reader?'),
+          content: const Text(
+            'ManaShelf saves English alongside the linked book so you can read it on this PC and sync it to your tablet. Linking leaves the original untouched and uses no extra copy.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Link and open'),
+            ),
+          ],
+        ),
+      );
+      if (link != true || unavailable()) return;
+      try {
+        final report = await importFolder(
+          shelf,
+          FolderScan([
+            (
+              path: file.path,
+              relative: file.filename,
+              name: file.filename,
+              size: file.size,
+              labels: file.guess,
+            ),
+          ], []),
+          link: true,
+          cancelled: unavailable,
+          progress: (_, _) {},
+          approved: m.approved,
+          matches: m.matches,
+        );
+        if (unavailable()) return;
+        if (report.errors.isNotEmpty) {
+          note(report.errors.first);
+          return;
+        }
+      } catch (_) {
+        note('Could not link this book. Check the file and try again.');
+        return;
+      }
+    }
+    if (!mounted || unavailable()) return;
+    final book = findLinked();
+    if (book == null) {
+      note(
+        'This book may already be in Mana Reader. Choose the existing copy in Translation studio.',
+      );
+    } else if (!canTranslateBook(shelf, m, book)) {
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TranslationPage(shelf, m, initialBook: book),
+      ),
+    );
   }
 
   Future<void> optimize(DesktopFile source) async {
@@ -462,274 +541,276 @@ class _DesktopState extends State<DesktopManager> {
       final added = await showDialog<int>(
         context: context,
         barrierDismissible: false,
-        builder: (_) =>
-            FolderDialog(widget.shelf, null, m.approved, selection: files),
+        builder: (_) => FolderDialog(
+          widget.shelf,
+          null,
+          m.approved,
+          selection: files,
+          matches: m.matches,
+        ),
       );
-      if (mounted && added == books.length) setState(selected.clear);
+      if (!mounted || added == null || added == 0) return;
+      if (added == books.length) setState(clearSelection);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              '$added ${added == 1 ? "book" : "books"} added to Mana Reader',
+            ),
+            action: SnackBarAction(
+              label: 'Open Mana Reader',
+              onPressed: () {
+                if (mounted && ModalRoute.isCurrentOf(context) == true) {
+                  Navigator.pop(context);
+                }
+              },
+            ),
+          ),
+        );
       return;
     }
-    final address = TextEditingController(), code = TextEditingController();
-    final form = GlobalKey<FormState>();
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(
-          'Send ${books.length} ${books.length == 1 ? "book" : "books"} over Wi-Fi',
-          style: headline.copyWith(fontSize: 22),
-        ),
-        content: SizedBox(
-          width: 430,
-          child: SingleChildScrollView(
-            child: Form(
-              key: form,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'On the receiving device, open Wi-Fi transfer in Mana Reader. Keep it open and enter the details shown there.',
-                  ),
-                  const SizedBox(height: 12),
-                  input(
-                    address,
-                    'Device address',
-                    hint: 'http://192.168.1.10:8080',
-                    validate: (v) {
-                      final uri = Uri.tryParse(v!.trim());
-                      return uri == null ||
-                              uri.scheme != 'http' ||
-                              !uri.hasPort ||
-                              uri.host.isEmpty
-                          ? 'Enter the full address including http:// and the port.'
-                          : null;
-                    },
-                  ),
-                  input(
-                    code,
-                    'Transfer code',
-                    hint: '8 digits',
-                    validate: (v) => RegExp(r'^\d{8}$').hasMatch(v!.trim())
-                        ? null
-                        : 'Enter the eight digits shown on your device.',
-                  ),
-                  const Text(
-                    'Use the same trusted Wi-Fi network. Transfers are unencrypted and limited to 1 GiB per book.',
-                    style: _secondary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (form.currentState!.validate()) Navigator.pop(c, true);
-            },
-            child: const Text('Send'),
-          ),
-        ],
-      ),
-    );
-    if (go != true || !mounted) return;
-    int success = 0, skipped = 0;
-    final failed = <String>[];
-    for (final (i, f) in books.indexed) {
-      if (!mounted) break;
-      setState(() => work = '${i + 1} of ${books.length} · ${f.filename}');
-      try {
-        final file = File(f.path);
-        final info = await file.stat();
-        if (info.size != f.size ||
-            info.modified.millisecondsSinceEpoch != f.modified) {
-          throw const FormatException('File changed. Scan again.');
+    final host = WifiScope.of(context);
+    if (original == null && host is ShelfHost && host.devices.isNotEmpty) {
+      final destination = await choosePairedReader(
+        context,
+        host,
+        books.length,
+        oneTime: true,
+      );
+      if (!mounted || destination == null) return;
+      if (destination == 'settings') {
+        await openWifi(context, host);
+        return;
+      }
+      if (destination != 'code') {
+        try {
+          host.queueBooks(destination, books);
+          setState(() {
+            selected.removeAll(books.map((b) => b.stamp));
+            if (selected.isEmpty) clearSelection();
+          });
+          note(
+            'Queued ${books.length} for Mana Reader ${shortId(destination)}. Open PC library → Sync now on the tablet.',
+          );
+        } on FormatException catch (e) {
+          note(e.message);
+        } on FileSystemException {
+          note('Couldn’t save the queue. Check available space on this PC.');
         }
-        final duplicate = (await sendBook(
-          Uri.parse(address.text.trim()),
-          code.text.trim(),
-          file,
-          f.filename,
-          m.approved[original?.stamp ?? f.stamp],
-        )).startsWith('Already');
-        if (duplicate) {
-          skipped++;
-        } else {
-          success++;
-        }
-        selected.remove(f.stamp);
-      } catch (e) {
-        failed.add(
-          '${f.filename} — ${e is FormatException ? e.message : "Could not read or transfer file"}',
-        );
-        if (e is SocketException ||
-            e is FormatException && e.message.contains('code')) {
-          break;
-        }
+        return;
       }
     }
-    if (!mounted) return;
-    setState(() => work = '');
-    final summary = '$success sent · $skipped already in library';
-    if (failed.isEmpty) {
-      note(summary);
-    } else {
-      await showDialog(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(summary),
-          content: SingleChildScrollView(
-            child: Text(
-              '${original == null ? "Unsent books stay selected." : "Your exported copy is saved on this PC."}\n\n${failed.join("\n\n")}',
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Close'),
-            ),
-          ],
-        ),
-      );
-    }
+    final sent = await sendToDevice(
+      context,
+      m,
+      books,
+      original: original,
+      library: widget.shelf,
+    );
+    if (!mounted || sent.isEmpty) return;
+    setState(() {
+      selected.removeAll(sent);
+      if (selected.isEmpty) clearSelection();
+    });
   }
 
   Future<void> assistant(List<DesktopFile> batch) async {
-    final prompt = makePrompt(m.prompt, batch.map((f) => f.filename).toList());
-    final reply = TextEditingController();
-    final form = GlobalKey<FormState>();
-    bool copied = false;
-    final result = await showDialog<String>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, update) => AlertDialog(
-          title: Text(
-            'Suggest cleaner titles',
-            style: headline.copyWith(fontSize: 22),
-          ),
-          content: SizedBox(
-            width: 540,
-            child: SingleChildScrollView(
-              child: Form(
-                key: form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Copy the prompt into ChatGPT, Claude, Grok or Gemini. Paste its full JSON reply below to review changes.',
-                    ),
-                    const SizedBox(height: 12),
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      title: const Text('Preview prompt'),
-                      subtitle: Text(
-                        '${batch.length} ${batch.length == 1 ? "filename" : "filenames"} and your instructions. No pages or folder paths.',
-                      ),
-                      children: [
-                        SelectableText(
-                          prompt,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-                    ),
-                    TextButton.icon(
-                      onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: prompt));
-                        if (c.mounted) update(() => copied = true);
-                      },
-                      icon: Icon(copied ? Icons.check : Icons.copy),
-                      label: Text(copied ? 'Copied' : 'Copy prompt'),
-                    ),
-                    input(
-                      reply,
-                      'Paste JSON reply',
-                      lines: 4,
-                      validate: (v) {
-                        try {
-                          parseSuggestions(v!, batch.length);
-                          return null;
-                        } on FormatException {
-                          return 'Paste just the JSON array for these books, including the square brackets.';
-                        }
-                      },
-                    ),
-                    if (m.ai != null)
-                      Text(
-                        'You can also send this prompt directly to ${m.ai!.provider.label}. API charges may apply.',
-                        style: _secondary,
-                      ),
-                  ],
-                ),
+    if (titlesLocked) return;
+    if (m.localTitles && batch.isNotEmpty) {
+      await m.reviewLocal(selection: batch);
+      if (mounted && tab != 1 && m.reviewResult != null) {
+        note(m.reviewResult!);
+      }
+      return;
+    }
+    final done = await titleAssistant(context, m, batch);
+    if (!mounted) return;
+    if (!done || batch.isEmpty) {
+      setState(() {});
+      return;
+    }
+    final count = batch.where((f) => m.pending.containsKey(f.stamp)).length;
+    final summary =
+        'Checked ${batch.length} · ${count == 0 ? "No changes suggested" : "$count ${count == 1 ? "suggestion" : "suggestions"}"}';
+    setState(() => m.reviewResult = summary);
+    if (count != 0) {
+      switchTab(1);
+      if (reviewQuery.text.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Your Review filter may hide new suggestions.',
+              ),
+              action: SnackBarAction(
+                label: 'Clear filter',
+                onPressed: () {
+                  if (mounted) setState(reviewQuery.clear);
+                },
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c),
-              child: const Text('Cancel'),
-            ),
-            if (m.ai != null)
-              OutlinedButton(
-                onPressed: () => Navigator.pop(c, 'api'),
-                child: const Text('Send via API'),
+          );
+      }
+    } else if (tab != 1) {
+      note(summary);
+    }
+  }
+
+  void configure() => assistant(const []);
+
+  Widget reviewProgress() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                m.checkingWithOllama
+                    ? 'Checking with Ollama · ${m.titlesChecked} of ${m.titlesTotal}'
+                    : 'Checking titles on this PC · ${m.titlesChecked} of ${m.titlesTotal}',
+                style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
               ),
-            FilledButton(
-              onPressed: () {
-                if (form.currentState!.validate()) Navigator.pop(c, 'paste');
-              },
-              child: const Text('Review reply'),
-            ),
-          ],
+              const SizedBox(height: 6),
+              LinearProgressIndicator(
+                value: m.titlesChecked / m.titlesTotal,
+                semanticsLabel: 'Title check progress',
+                color: teal,
+                backgroundColor: rule,
+              ),
+            ],
+          ),
         ),
+        const SizedBox(width: 12),
+        Tooltip(
+          message: 'Pause title check',
+          child: TextButton.icon(
+            onPressed: m.pauseTitleCheck,
+            icon: const Icon(Icons.pause_rounded),
+            label: const Text('Pause'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget reviewTools(bool compact, List<DesktopFile> visible) {
+    final candidates = m.unreviewed;
+    final unchecked = m.uncheckedCount;
+    final pending = m.pendingAvailable;
+    final checked = m.files.length - unchecked;
+    final awaiting = pending == 0
+        ? ''
+        : ' (including $pending awaiting a decision)';
+    final summary = Semantics(
+      liveRegion: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$checked checked$awaiting  ·  $unchecked unchecked',
+            style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
+          ),
+          if (m.pendingUnavailable > 0)
+            Text(
+              '${m.pendingUnavailable} pending offline · Reconnect the source and scan again.',
+              style: _secondary,
+            ),
+          if (!compact)
+            Text(
+              m.automatic
+                  ? 'This PC · Check titles on each scan'
+                  : 'Manual checks · ${m.method.label}',
+              style: _secondary,
+            ),
+          if (m.reviewResult case final message?)
+            Text(
+              'Last check  ·  $message',
+              style: const TextStyle(color: teal),
+            ),
+        ],
       ),
     );
-    if (result == null || !mounted) return;
-    try {
-      if (result == 'api') {
-        setState(() => work = 'Requesting suggestions…');
-        if (aiFailed) m.status = '';
-        await m.ask(batch);
-        if (!mounted || aiFailed) return;
-      } else {
-        m.applyReply(batch, reply.text);
-      }
-      if (!mounted) return;
-      if (batch.any((file) => m.pending.containsKey(file.stamp))) {
-        switchTab(1);
-      } else {
-        note('No title changes suggested for these books.');
-      }
-    } on FileSystemException {
-      note('Could not save suggestions. Check folder access and try again.');
-    } finally {
-      if (mounted) setState(() => work = '');
-    }
+    final actions = Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      alignment: WrapAlignment.end,
+      spacing: 6,
+      children: [
+        if (m.curation.canUndo)
+          IconButton(
+            tooltip: 'Undo batch',
+            icon: const Icon(Icons.undo_rounded),
+            onPressed: titlesLocked ? null : () => undoBatch(context, m),
+          ),
+        if (visible.isNotEmpty)
+          TextButton.icon(
+            icon: const Icon(Icons.checklist_rounded),
+            label: const Text('Review in bulk'),
+            onPressed: titlesLocked
+                ? null
+                : () => previewBatch(context, m, [
+                    for (final f in visible)
+                      if (m.pending[f.stamp] case final label?)
+                        m.curation.change(f, label),
+                  ]),
+          ),
+        if (compact && candidates.isNotEmpty)
+          IconButton(
+            onPressed: titlesLocked ? null : configure,
+            tooltip: 'Title settings',
+            icon: const Icon(Icons.tune_rounded),
+          )
+        else
+          TextButton.icon(
+            onPressed: titlesLocked ? null : configure,
+            icon: const Icon(Icons.tune_rounded),
+            label: const Text('Title settings'),
+          ),
+        if (!m.reviewing && candidates.isNotEmpty)
+          FilledButton(
+            onPressed: locked
+                ? null
+                : m.localTitles
+                ? () => m.reviewLocal()
+                : () => assistant(candidates),
+            child: Text(
+              unchecked == 1
+                  ? 'Check 1 title'
+                  : m.localTitles
+                  ? 'Check all $unchecked titles'
+                  : candidates.length < unchecked
+                  ? 'Check next ${candidates.length} titles'
+                  : 'Check $unchecked titles',
+            ),
+          ),
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: compact || visible.isNotEmpty || m.curation.canUndo
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [summary, const SizedBox(height: 6), actions],
+            )
+          : Row(
+              children: [
+                Expanded(child: summary),
+                actions,
+              ],
+            ),
+    );
   }
-
-  Future<void> configure() async {
-    final previous = m.ai;
-    await _configureCleanup(context, m);
-    if (mounted) {
-      setState(() {
-        if (aiFailed && m.ai != previous) m.status = '';
-      });
-    }
-  }
-
-  static const _line = Color(0xffe7e1dd);
 
   Widget _section(IconData icon, String heading, String detail, Widget child) =>
       Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: paper,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: _line),
+          border: Border.all(color: rule),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -737,7 +818,7 @@ class _DesktopState extends State<DesktopManager> {
           children: [
             Row(
               children: [
-                Icon(icon, color: plum, size: 22),
+                Icon(icon, color: teal, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(heading, style: headline.copyWith(fontSize: 21)),
@@ -752,22 +833,19 @@ class _DesktopState extends State<DesktopManager> {
         ),
       );
 
-  Widget sources() {
+  Widget folders() {
     final schedule = _section(
       Icons.schedule_rounded,
       'Scan schedule',
-      'Refresh Files while Mana Reader is open. You choose which books to import or send.',
+      'Choose how often to check folders, connected downloads and feeds while ManaShelf is open. Turn on automatic downloads separately for each saved RSS feed.',
       DropdownButtonFormField<int>(
         key: ValueKey(m.interval),
         initialValue: m.interval,
         isExpanded: true,
-        decoration: InputDecoration(
-          isDense: true,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
+        decoration: const InputDecoration(isDense: true),
         items: [
           for (final e in {
-            0: 'Manual only',
+            0: 'At startup and on demand',
             15: 'Every 15 minutes',
             60: 'Hourly',
             360: 'Every 6 hours',
@@ -779,57 +857,35 @@ class _DesktopState extends State<DesktopManager> {
             ? null
             : (v) {
                 if (v == null || v == m.interval) return;
-                m.automatic = false;
+                m.pauseAutomatic();
                 m.schedule(v);
               },
       ),
     );
-    final cleanup = _section(
-      Icons.auto_awesome_outlined,
-      'Optional AI cleanup',
-      m.ai == null
-          ? 'Select books in Files and choose Suggest titles. Use a chat app or connect a provider API.'
-          : '${m.ai!.provider.label} API · ${m.automatic ? "Suggestions on each scan" : "Manual requests only"}. Approve title changes in Review.',
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          OutlinedButton(
-            style: actionStyle,
-            onPressed: locked ? null : configure,
-            child: const Text('Cleanup preferences'),
-          ),
-          if (m.ai != null)
-            TextButton(
-              onPressed: locked
-                  ? null
-                  : () {
-                      m.ai?.close();
-                      m.ai = null;
-                      m.automatic = false;
-                      if (aiFailed) m.status = '';
-                      setState(() {});
-                    },
-              child: const Text('Disconnect AI'),
-            ),
-        ],
-      ),
-    );
     return ListView(
-      key: const PageStorageKey('sources'),
+      key: const PageStorageKey('folders'),
       padding: const EdgeInsets.only(bottom: 8),
       children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => switchTab(2),
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Text('Back to connections'),
+          ),
+        ),
+        const SizedBox(height: 8),
         _section(
           Icons.folder_open_rounded,
           'Watch folders',
-          'Scan a folder and all its subfolders, or list completed qBittorrent downloads. Scans leave the originals in place and show results in Files.',
+          'Watching a folder lists books from all its subfolders in Files. Select books there to add them to Mana Reader or send them to a device.',
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final folder in m.roots)
+              for (final folder in m.visibleRoots)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.folder_outlined, color: plum),
+                  leading: const Icon(Icons.folder_outlined, color: teal),
                   title: Tooltip(
                     message: folder,
                     child: Text(
@@ -838,34 +894,39 @@ class _DesktopState extends State<DesktopManager> {
                       maxLines: 2,
                     ),
                   ),
-                  trailing: IconButton(
-                    tooltip: 'Stop watching this folder. Books stay on disk.',
-                    onPressed: locked
-                        ? null
-                        : () {
-                            m.automatic = false;
-                            m.roots.remove(folder);
-                            m.save();
-                            m.scan();
-                          },
-                    icon: const Icon(Icons.remove_circle_outline),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Make folder private',
+                        onPressed: locked
+                            ? null
+                            : () => markPrivate(folder: folder),
+                        icon: const Icon(Icons.lock_outline_rounded),
+                      ),
+                      IconButton(
+                        tooltip:
+                            'Stop watching this folder. Books stay on disk.',
+                        onPressed: locked
+                            ? null
+                            : () {
+                                m.pauseAutomatic();
+                                m.roots.remove(folder);
+                                if (m.downloadPath == folder) {
+                                  m.downloadPath = null;
+                                }
+                                m.save();
+                                m.scan();
+                              },
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                    ],
                   ),
                 ),
-              if (m.downloads case final source?)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.link_rounded, color: plum),
-                  title: Text(
-                    m.busy ? 'Checking qBittorrent…' : 'qBittorrent connected',
-                  ),
-                  subtitle: Text(
-                    'Local port ${source.port} · ${source.category.isEmpty ? "All categories" : source.category} · This session only',
-                  ),
-                ),
-              if (configured) const SizedBox(height: 12),
+              if (m.visibleRoots.isNotEmpty) const SizedBox(height: 12),
               Wrap(
                 spacing: 12,
-                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton.icon(
                     style: actionStyle,
@@ -874,59 +935,23 @@ class _DesktopState extends State<DesktopManager> {
                     label: const Text('Add folder'),
                   ),
                   OutlinedButton.icon(
-                    style: actionStyle,
-                    icon: Icon(
-                      m.downloads == null
-                          ? Icons.download_rounded
-                          : Icons.link_off,
-                    ),
-                    onPressed: locked
-                        ? null
-                        : m.downloads == null
-                        ? torrent
-                        : () {
-                            m.automatic = false;
-                            m.disconnect();
-                            m.scan();
-                          },
-                    label: Text(
-                      m.downloads == null
-                          ? 'Connect qBittorrent'
-                          : 'Disconnect qBittorrent',
-                    ),
+                    onPressed: locked ? null : addPrivateFolder,
+                    icon: const Icon(Icons.lock_outline_rounded),
+                    label: const Text('Add private folder'),
                   ),
+                  const FormatHelp(),
                 ],
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        LayoutBuilder(
-          builder: (context, space) {
-            if (space.maxWidth < 760 ||
-                MediaQuery.textScalerOf(context).scale(14) > 16) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [schedule, const SizedBox(height: 16), cleanup],
-              );
-            }
-            return IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: schedule),
-                  const SizedBox(width: 16),
-                  Expanded(child: cleanup),
-                ],
-              ),
-            );
-          },
-        ),
-        if (m.ai != null)
+        schedule,
+        if (m.automatic)
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
             child: Text(
-              'Changing sources or the schedule pauses automatic requests. Turn them back on in Cleanup preferences.',
+              'Changing folders or the schedule pauses automatic suggestions. Turn them back on in Review.',
               style: _secondary,
             ),
           ),
@@ -934,140 +959,249 @@ class _DesktopState extends State<DesktopManager> {
     );
   }
 
-  void switchTab(int index) => setState(() {
+  void switchTab(int index, {bool folders = false}) => setState(() {
+    // Each browser keeps its own filter and scroll position. Connections
+    // always acts on the same Files selection, even after title review.
     tab = index;
-    query.clear();
-    selected.clear();
+    editingFolders = folders;
   });
+
+  void clearSelection() {
+    selected.clear();
+    showSelected = false;
+  }
+
+  void selectFile(DesktopFile file) {
+    selected.add(file.stamp);
+    removedFromSelection.remove(file.path);
+  }
+
+  List<DesktopFile> get selectedFiles => selected.isEmpty
+      ? const []
+      : m.files.where((f) => selected.contains(f.stamp)).toList();
+
+  void sendFromConnections() {
+    final batch = selectedFiles;
+    switchTab(0);
+    if (batch.isEmpty) {
+      note(
+        m.files.isEmpty
+            ? 'Add books to Files, then select the ones you want to send.'
+            : 'Select books in Files, then choose Send.',
+      );
+      return;
+    }
+    deliver(batch, true);
+  }
 
   bool get configured => m.roots.isNotEmpty || m.downloads != null;
 
   Widget navigation(bool wide) {
-    final compact = MediaQuery.sizeOf(context).width < 500;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact =
+        width < 580 || MediaQuery.textScalerOf(context).scale(14) > 16;
+    final showCounts = wide || !compact && width >= 680;
     final destinations = [
       (Icons.library_books_outlined, 'Files', m.files.length),
-      (Icons.rate_review_outlined, 'Review', m.pending.length),
-      (Icons.tune_rounded, 'Sources & schedule', null),
+      (Icons.rate_review_outlined, 'Review', m.pendingAvailable),
+      (Icons.hub_outlined, 'Connections', null),
     ];
-    final items = [
-      for (final (i, entry) in destinations.indexed)
-        Material(
-          color: tab == i ? peach : Colors.transparent,
-          borderRadius: BorderRadius.circular(14),
-          child: Semantics(
-            selected: tab == i,
-            button: true,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => switchTab(i),
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 6 : 14,
-                  vertical: 13,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: wide
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
-                  children: [
-                    if (!compact) ...[
-                      Icon(entry.$1, size: 20, color: tab == i ? plum : ink),
-                      const SizedBox(width: 10),
-                    ],
-                    Flexible(
-                      fit: wide ? FlexFit.tight : FlexFit.loose,
-                      child: Text(
-                        compact && i == 2 ? 'Sources' : entry.$2,
-                        style: TextStyle(
-                          color: tab == i ? plum : ink,
-                          fontWeight: tab == i
-                              ? FontWeight.bold
-                              : FontWeight.w500,
-                        ),
+    final items = <Widget>[];
+    for (final (index, (icon, label, count)) in destinations.indexed) {
+      final active = tab == index;
+      final foreground = active
+          ? night
+          : wide
+          ? paper
+          : muted;
+      items.add(
+        Semantics(
+          selected: active,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              backgroundColor: active ? mint : Colors.transparent,
+              foregroundColor: foreground,
+              minimumSize: const Size(0, 48),
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 16 : 8,
+                vertical: 10,
+              ),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: () => switchTab(index),
+            child: Row(
+              mainAxisAlignment: wide
+                  ? MainAxisAlignment.start
+                  : MainAxisAlignment.center,
+              children: [
+                if (!compact) ...[
+                  Icon(icon, size: 20),
+                  const SizedBox(width: 10),
+                ],
+                Flexible(
+                  fit: wide ? FlexFit.tight : FlexFit.loose,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: wide ? Alignment.centerLeft : Alignment.center,
+                    child: Text(
+                      label,
+                      textAlign: wide ? TextAlign.start : TextAlign.center,
+                      style: TextStyle(
+                        fontWeight: active ? FontWeight.bold : FontWeight.w500,
                       ),
                     ),
-                    if (entry.$3 != null && !compact) ...[
-                      const SizedBox(width: 8),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: tab == i
-                              ? Colors.white.withValues(alpha: .66)
-                              : const Color(0xffeae4db),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          child: Text(
-                            entry.$3.toString(),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: tab == i ? plum : muted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
+                if (showCounts && count != null) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: wide && !active ? ocean : ice,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: wide && !active ? ice : ink,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
-    ];
-    if (!wide) {
-      return Row(
-        children: [
-          for (final (i, item) in items.indexed)
-            Expanded(flex: i == 2 ? 4 : 3, child: item),
-        ],
       );
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [...items, aiButton(wide: true)],
+    if (wide) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: items,
+      );
+    }
+    return Material(
+      color: paper,
+      borderRadius: BorderRadius.circular(26),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (final (index, item) in items.indexed)
+              Expanded(flex: index == 2 ? 5 : 3, child: item),
+          ],
+        ),
+      ),
     );
   }
 
   Widget header() => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const BrandMark('manashelf', 32),
+      const BrandMark('manashelf', 36),
       const SizedBox(width: 10),
-      Text('ManaShelf', style: headline.copyWith(fontSize: 22)),
+      Text('ManaShelf', style: headline.copyWith(fontSize: 22, color: paper)),
     ],
   );
 
-  Widget aiButton({bool wide = false}) => Tooltip(
-    message: 'AI cleanup preferences',
-    child: TextButton.icon(
-      style: wide
-          ? TextButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            )
-          : null,
-      onPressed: locked ? null : configure,
-      icon: const Icon(Icons.auto_awesome_outlined, size: 20),
-      label: Text(wide ? 'AI cleanup' : 'AI'),
-    ),
-  );
-
   Widget scanButton() => IconButton(
+    color: mint,
+    disabledColor: paper.withValues(alpha: .5),
     onPressed: locked || !configured ? null : m.scan,
     tooltip: 'Scan now',
     icon: const Icon(Icons.refresh_rounded),
   );
 
+  void showSelectionChanges() {
+    final paths = removedFromSelection.toList()..sort();
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Removed from selection'),
+        content: SizedBox(
+          width: 480,
+          height: 320,
+          child: ListView.builder(
+            itemCount: paths.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return const Text(
+                  'These files changed or were unavailable. ManaShelf won’t select them again automatically. Check the source, scan again and select the books you want in Files.',
+                );
+              }
+              final path = paths[index - 1];
+              return Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.basename(path),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    SelectableText(path, style: _secondary),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget selectionNotice() {
+    final count = removedFromSelection.length;
+    return Semantics(
+      liveRegion: true,
+      child: OverflowBar(
+        alignment: MainAxisAlignment.spaceBetween,
+        overflowAlignment: OverflowBarAlignment.end,
+        children: [
+          Text(
+            count == 1
+                ? '1 book deselected because its file changed or was unavailable. Select it again in Files.'
+                : '$count books deselected because their files changed or were unavailable. Select them again in Files.',
+            style: const TextStyle(color: ink, fontWeight: FontWeight.w600),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextButton(
+                onPressed: showSelectionChanges,
+                child: const Text('Show list'),
+              ),
+              IconButton(
+                tooltip: 'Dismiss selection notice',
+                onPressed: () => setState(removedFromSelection.clear),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget statusBar() {
-    final message = work.isEmpty ? m.status : work;
+    final paused = showPaused && m.status.isEmpty;
+    final message = m.reviewError != null
+        ? 'Title check paused. ${m.reviewError}'
+        : paused
+        ? 'Automatic title checks paused. Review your settings to resume.'
+        : m.status;
     if (locked) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1082,12 +1216,13 @@ class _DesktopState extends State<DesktopManager> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xffffedd9),
+          color: paper,
+          border: Border.all(color: rule),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           children: [
-            const Icon(Icons.info_outline_rounded, color: Color(0xff85431a)),
+            const Icon(Icons.info_outline_rounded, color: teal),
             const SizedBox(width: 10),
             Expanded(
               child: Tooltip(
@@ -1099,14 +1234,17 @@ class _DesktopState extends State<DesktopManager> {
                 ),
               ),
             ),
-            if (aiFailed)
-              TextButton(onPressed: configure, child: const Text('AI setup'))
-            else if (reconnect)
+            if (paused || aiFailed || m.reviewError != null)
+              TextButton(
+                onPressed: titlesLocked ? null : configure,
+                child: Text(paused ? 'Resume' : 'Title settings'),
+              )
+            else if (reconnect && tab == 2 && !editingFolders)
               TextButton(onPressed: torrent, child: const Text('Reconnect'))
-            else if (tab != 2)
+            else if (tab != 2 || editingFolders)
               TextButton(
                 onPressed: () => switchTab(2),
-                child: const Text('Sources'),
+                child: const Text('View sources'),
               )
             else if (configured)
               TextButton(onPressed: m.scan, child: const Text('Retry')),
@@ -1116,268 +1254,589 @@ class _DesktopState extends State<DesktopManager> {
     );
   }
 
-  Widget sidebar() => Container(
+  Widget sidebar() => SizedBox(
     width: 254,
-    decoration: const BoxDecoration(
-      color: Color(0xfff6f1ea),
-      border: Border(right: BorderSide(color: Color(0xffe9e1d8))),
-    ),
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 10),
-          child: FittedBox(
-            alignment: Alignment.centerLeft,
-            fit: BoxFit.scaleDown,
-            child: header(),
-          ),
-        ),
-        const SizedBox(height: 28),
-        Expanded(child: SingleChildScrollView(child: navigation(true))),
-        if (configured)
-          ListTile(
-            contentPadding: const EdgeInsets.only(left: 10),
-            title: Text(
-              m.interval == 0 ? 'Manual scans' : 'Every ${m.interval} min',
+    child: Material(
+      color: night,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: header(),
+              ),
             ),
-            subtitle: m.last == null
-                ? null
-                : Text(
-                    'Last scan ${TimeOfDay.fromDateTime(m.last!).format(context)}',
-                  ),
-            trailing: scanButton(),
-          ),
-        const Divider(height: 26),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-            alignment: Alignment.centerLeft,
-            foregroundColor: ink,
-          ),
-          onPressed: () => Navigator.maybePop(context),
-          icon: const BrandMark('manareader', 26),
-          label: const Text('Back to Mana Reader'),
-        ),
-      ],
-    ),
-  );
-
-  Widget welcome({bool review = false}) => Center(
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(
-        children: [
-          if (review)
-            const Icon(Icons.auto_awesome_outlined, size: 56, color: plum)
-          else
-            const SizedBox(
-              width: 384,
-              child: AspectRatio(
-                aspectRatio: 2,
-                child: Stack(
-                  fit: StackFit.expand,
+            const SizedBox(height: 28),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        image: DecorationImage(
-                          image: AssetImage('assets/shelf_scene.png'),
+                    navigation(true),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: paper,
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
                         ),
                       ),
-                    ),
-                    Align(
-                      alignment: Alignment(0, .05),
-                      child: FractionallySizedBox(
-                        widthFactor: .26,
-                        heightFactor: .52,
-                        child: FittedBox(child: BrandMark('manashelf', 132)),
-                      ),
+                      icon: const Icon(Icons.lock_outline_rounded, size: 20),
+                      label: const Text('Private library'),
+                      onPressed: openPrivate,
                     ),
                   ],
                 ),
               ),
             ),
-          const SizedBox(height: 14),
-          Text(
-            review
-                ? 'No titles to review'
-                : configured
-                ? 'No books found'
-                : 'Organize your collection',
-            style: headline,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 470),
-            child: Text(
-              review
-                  ? 'In Files, select up to $batchSize books and choose Suggest titles. Edit, approve or dismiss each suggestion here.'
-                  : configured
-                  ? 'Check your folders and completed downloads. Image ZIPs work just like CBZ comics.'
-                  : 'Find books in a folder and its subfolders without copying them. Choose what to read on this PC or send to a tablet.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(height: 1.55, fontSize: 16),
-            ),
-          ),
-          const SizedBox(height: 26),
-          if (review)
-            FilledButton.icon(
-              onPressed: () => switchTab(0),
-              icon: const Icon(Icons.library_books_outlined),
-              label: const Text('Browse files'),
-            )
-          else
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 10,
-              children: [
-                FilledButton.icon(
-                  style: actionStyle,
-                  onPressed: locked ? null : addFolder,
-                  icon: const Icon(Icons.folder_open_rounded),
-                  label: const Text('Choose a folder'),
+            if (configured)
+              ListTile(
+                contentPadding: const EdgeInsets.only(left: 10),
+                title: Text(switch (m.interval) {
+                  0 => 'Manual scans',
+                  60 => 'Hourly scans',
+                  360 => 'Every 6 hours',
+                  1440 => 'Daily scans',
+                  _ => 'Every ${m.interval} min',
+                }, style: const TextStyle(color: paper)),
+                subtitle: m.last == null
+                    ? null
+                    : Text(
+                        'Last scan ${TimeOfDay.fromDateTime(m.last!).format(context)}',
+                        style: const TextStyle(color: rule),
+                      ),
+                trailing: scanButton(),
+              ),
+            const Divider(height: 28, color: ocean),
+            TextButton.icon(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
                 ),
-                OutlinedButton.icon(
-                  style: actionStyle,
-                  onPressed: locked
-                      ? null
-                      : configured
-                      ? () => switchTab(2)
-                      : torrent,
-                  icon: Icon(
-                    configured ? Icons.tune_rounded : Icons.download_rounded,
-                  ),
-                  label: Text(
-                    configured ? 'Manage sources' : 'Connect qBittorrent',
-                  ),
-                ),
-              ],
+                alignment: Alignment.centerLeft,
+                foregroundColor: paper,
+              ),
+              onPressed: () => Navigator.pop(context),
+              icon: const BrandMark('manareader', 26),
+              label: const Text('Back to Mana Reader'),
             ),
-        ],
+          ],
+        ),
       ),
     ),
   );
 
-  Widget _selectionBar(List<DesktopFile> batch, bool compact) {
-    final suggest = !locked && batch.length <= batchSize;
-    final canOptimize =
-        batch.length == 1 && formatLabel(batch.single.filename) == 'CBZ';
-    const suggestionHint = 'Suggest titles for up to $batchSize books';
-    final tabletHint = canOptimize
-        ? 'Optimize for tablet'
-        : 'Select one CBZ or image ZIP to optimize for tablet';
-    const importHint =
-        'Import here · Read in place or copy to Mana Reader on this PC';
-    const sendHint = 'Send to another device over Wi-Fi';
-    final onOptimize = !locked && canOptimize
-        ? () => optimize(batch.single)
-        : null;
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Clear selection',
-            onPressed: locked ? null : () => setState(selected.clear),
-            icon: const Icon(Icons.close_rounded),
-          ),
-          Expanded(
-            child: Text(
-              '${batch.length} selected',
-              style: const TextStyle(color: plum, fontWeight: FontWeight.w600),
-            ),
-          ),
-          if (compact) ...[
-            IconButton(
-              tooltip: suggestionHint,
-              onPressed: suggest ? () => assistant(batch) : null,
-              icon: const Icon(Icons.auto_awesome_outlined),
-            ),
-            if (Platform.isWindows)
-              IconButton(
-                tooltip: tabletHint,
-                onPressed: onOptimize,
-                icon: const Icon(Icons.tablet_android_rounded),
+  Widget welcome({bool review = false}) => LayoutBuilder(
+    builder: (context, size) {
+      final waiting = review && m.files.isEmpty && m.pendingUnavailable > 0;
+      final short = size.maxHeight < 310;
+      final split = !review && size.maxWidth >= 760 && !short;
+      final compact = size.maxHeight < 480;
+      final align = split ? TextAlign.start : TextAlign.center;
+      final artwork = review
+          ? const CircleAvatar(
+              radius: 38,
+              backgroundColor: ice,
+              child: Icon(Icons.auto_awesome_outlined, size: 36, color: teal),
+            )
+          : SizedBox(
+              width: compact ? 228 : 342,
+              child: AspectRatio(
+                aspectRatio: 3 / 2,
+                child: Image.asset(
+                  'site/assets/desktop-reader.webp',
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
               ),
-            IconButton(
-              tooltip: importHint,
-              onPressed: locked ? null : () => deliver(batch, false),
-              icon: const Icon(Icons.library_add_outlined),
+            );
+      final intro = ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 500),
+        child: Column(
+          crossAxisAlignment: split
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
+          children: [
+            Text.rich(
+              review || configured
+                  ? TextSpan(
+                      text: waiting
+                          ? 'Waiting for your books'
+                          : review
+                          ? m.files.isEmpty
+                                ? 'No titles to review'
+                                : m.reviewing
+                                ? 'Checking your titles'
+                                : m.uncheckedCount == 0
+                                ? 'All available titles checked'
+                                : 'Ready to check titles'
+                          : 'No books found',
+                    )
+                  : const TextSpan(
+                      text: 'Organize your ',
+                      children: [
+                        TextSpan(
+                          text: 'collection',
+                          style: TextStyle(
+                            color: teal,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+              style: headline.copyWith(
+                fontSize: split
+                    ? 46
+                    : short
+                    ? 23
+                    : 32,
+                height: 1.1,
+              ),
+              textAlign: align,
             ),
-            IconButton.filled(
-              tooltip: sendHint,
-              onPressed: locked ? null : () => deliver(batch, true),
-              icon: const Icon(Icons.send_outlined),
+            SizedBox(height: short ? 4 : 14),
+            Text(
+              waiting
+                  ? 'Your suggestions are saved. Reconnect the drive or download source in Connections, then scan again.'
+                  : review && m.reviewing
+                  ? 'You can keep browsing. Suggested changes will appear here for your approval.'
+                  : review && short
+                  ? m.files.isEmpty
+                        ? 'Watch a folder in Files to get started.'
+                        : m.uncheckedCount > 0
+                        ? 'Start a check above or select books in Files.'
+                        : 'Select books in Files to check them again.'
+                  : review
+                  ? m.files.isEmpty
+                        ? 'Start in Files to watch a folder. You’ll be able to check titles and review changes here.'
+                        : m.unreviewed.isNotEmpty
+                        ? 'Start a check above or select books in Files. Only suggested changes appear here for your approval.'
+                        : 'There are no changes waiting for approval. Select books in Files to check them again.'
+                  : configured
+                  ? 'Check your watched folders in Connections, or add another folder.'
+                  : 'Watch a folder to list books from every subfolder without copying them. Choose which books to add to Mana Reader or send to a device.',
+              textAlign: align,
+              style: _secondary.copyWith(
+                fontSize: short ? 14 : 17,
+                height: short ? 1.3 : 1.55,
+              ),
             ),
-          ] else
-            Expanded(
-              flex: 5,
-              child: Wrap(
-                alignment: WrapAlignment.end,
+            SizedBox(height: short ? 8 : 24),
+            if (waiting)
+              Wrap(
                 spacing: 8,
-                runSpacing: 6,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
                 children: [
-                  Tooltip(
-                    message: suggestionHint,
-                    child: TextButton.icon(
-                      style: actionStyle,
-                      onPressed: suggest ? () => assistant(batch) : null,
-                      icon: const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('Suggest titles'),
+                  if (configured)
+                    FilledButton.icon(
+                      onPressed: locked ? null : m.scan,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Scan now'),
                     ),
+                  OutlinedButton.icon(
+                    onPressed: () => switchTab(2),
+                    icon: const Icon(Icons.hub_outlined),
+                    label: const Text('Open connections'),
                   ),
-                  if (Platform.isWindows)
-                    Tooltip(
-                      message: tabletHint,
-                      child: TextButton.icon(
-                        style: actionStyle,
-                        onPressed: onOptimize,
-                        icon: const Icon(Icons.tablet_android_rounded),
-                        label: const Text('Optimize for tablet'),
-                      ),
-                    ),
-                  Tooltip(
-                    message: importHint,
-                    child: OutlinedButton.icon(
-                      style: actionStyle,
-                      onPressed: locked ? null : () => deliver(batch, false),
-                      icon: const Icon(Icons.library_add_outlined),
-                      label: const Text('Import here'),
-                    ),
+                ],
+              )
+            else if (review)
+              FilledButton.icon(
+                onPressed: () => switchTab(0),
+                icon: const Icon(Icons.library_books_outlined),
+                label: const Text('Browse files'),
+              )
+            else
+              Wrap(
+                alignment: split ? WrapAlignment.start : WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: night),
+                    onPressed: locked ? null : addFolder,
+                    icon: const Icon(Icons.folder_open_rounded),
+                    label: const Text('Choose a folder'),
                   ),
-                  Tooltip(
-                    message: sendHint,
-                    child: FilledButton.icon(
-                      style: actionStyle,
-                      onPressed: locked ? null : () => deliver(batch, true),
-                      icon: const Icon(Icons.send_outlined),
-                      label: const Text('Send'),
-                    ),
+                  OutlinedButton.icon(
+                    style: actionStyle,
+                    onPressed: () => switchTab(2),
+                    icon: const Icon(Icons.hub_outlined),
+                    label: const Text('Browse connections'),
                   ),
                 ],
               ),
+          ],
+        ),
+      );
+      return Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.symmetric(vertical: short ? 2 : 16),
+          child: short
+              ? intro
+              : split
+              ? Row(
+                  children: [
+                    Expanded(flex: 12, child: intro),
+                    const SizedBox(width: 24),
+                    Expanded(flex: 10, child: artwork),
+                  ],
+                )
+              : Column(children: [artwork, const SizedBox(height: 18), intro]),
+        ),
+      );
+    },
+  );
+
+  Widget _selectionBar(List<DesktopFile> batch, int hidden, bool compact) {
+    final size = bookSizeLabel(
+      batch.fold<int>(0, (total, f) => total + f.size),
+    );
+    final suggest =
+        !titlesLocked && (m.localTitles || batch.length <= batchSize);
+    final canTranslate =
+        Platform.isWindows &&
+        !widget.shelf.isPrivate &&
+        batch.length == 1 &&
+        !m.isPrivatePath(batch.single.path) &&
+        canTranslateFormat(formatLabel(batch.single.filename));
+    final canOptimize =
+        batch.length == 1 && formatLabel(batch.single.filename) == 'CBZ';
+    final suggestionHint = m.reviewing
+        ? 'Title check in progress'
+        : m.localTitles
+        ? 'Check the selected titles on this PC'
+        : 'Suggest titles for up to $batchSize books';
+    final tabletHint = canOptimize
+        ? 'Optimize for tablet'
+        : 'Select one CBZ or image ZIP to optimize for tablet';
+    final onOptimize = !locked && canOptimize
+        ? () => optimize(batch.single)
+        : null;
+    final summary = Row(
+      children: [
+        IconButton(
+          tooltip: 'Clear selection',
+          onPressed: locked ? null : () => setState(clearSelection),
+          icon: const Icon(Icons.close_rounded),
+        ),
+        Expanded(
+          child: Wrap(
+            spacing: 10,
+            children: [
+              Text(
+                '${batch.length} selected',
+                style: const TextStyle(
+                  color: teal,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(size, style: _secondary),
+              if (hidden > 0)
+                Text(
+                  '$hidden hidden',
+                  style: const TextStyle(
+                    color: teal,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              if (Platform.isWindows && !canOptimize && !compact)
+                Text(tabletHint, style: _secondary.copyWith(fontSize: 13)),
+            ],
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 146),
+          child: TextButton(
+            onPressed: locked
+                ? null
+                : () => setState(() => showSelected = !showSelected),
+            child: Text(
+              showSelected ? 'Back to results' : 'Show selected',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      ],
+    );
+    final buttonStyle = compact
+        ? actionStyle.copyWith(
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            ),
+          )
+        : null;
+    final add = OutlinedButton(
+      style: buttonStyle,
+      onPressed: locked ? null : () => deliver(batch, false),
+      child: const Text('Add to Mana Reader', textAlign: TextAlign.center),
+    );
+    final send = FilledButton(
+      style: buttonStyle,
+      onPressed: locked ? null : () => deliver(batch, true),
+      child: const Text('Send to device', textAlign: TextAlign.center),
+    );
+    return Container(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          summary,
+          if (compact)
+            Row(
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: 'More book actions',
+                  enabled: !locked,
+                  onSelected: (key) {
+                    if (key == 'private') markPrivate(books: batch);
+                    if (key == 'titles') assistant(batch);
+                    if (key == 'tablet') onOptimize?.call();
+                    if (key == 'translate') translateFile(batch.single);
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(
+                      value: 'private',
+                      child: Text('Make private'),
+                    ),
+                    PopupMenuItem(
+                      value: 'titles',
+                      enabled: suggest,
+                      child: Text(suggest ? 'Suggest titles' : suggestionHint),
+                    ),
+                    if (canTranslate)
+                      const PopupMenuItem(
+                        value: 'translate',
+                        child: Text('Translate'),
+                      ),
+                    if (Platform.isWindows)
+                      PopupMenuItem(
+                        value: 'tablet',
+                        enabled: canOptimize,
+                        child: Text(tabletHint),
+                      ),
+                  ],
+                ),
+                Expanded(flex: 6, child: add),
+                const SizedBox(width: 8),
+                Expanded(flex: 5, child: send),
+              ],
+            )
+          else
+            Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                TextButton.icon(
+                  onPressed: locked ? null : () => markPrivate(books: batch),
+                  icon: const Icon(Icons.lock_outline_rounded),
+                  label: const Text('Make private'),
+                ),
+                Tooltip(
+                  message: suggestionHint,
+                  child: TextButton.icon(
+                    onPressed: suggest ? () => assistant(batch) : null,
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    label: const Text('Suggest titles'),
+                  ),
+                ),
+                if (canTranslate)
+                  TextButton.icon(
+                    onPressed: locked
+                        ? null
+                        : () => translateFile(batch.single),
+                    icon: const Icon(Icons.translate_rounded),
+                    label: const Text('Translate'),
+                  ),
+                if (Platform.isWindows)
+                  Tooltip(
+                    message: tabletHint,
+                    child: TextButton.icon(
+                      onPressed: onOptimize,
+                      icon: const Icon(Icons.tablet_android_rounded),
+                      label: const Text('Optimize for tablet'),
+                    ),
+                  ),
+                add,
+                send,
+              ],
             ),
         ],
       ),
     );
   }
 
-  Widget _fileRow(DesktopFile f, bool compact) {
+  Widget _fileRow(DesktopFile f, bool compact, Set<String> linked) {
     final stamp = f.stamp;
-    final chosen = selected.contains(stamp);
+    final chosen = tab == 0 && selected.contains(stamp);
     final label = m.label(f);
     final proposed = tab == 1 ? m.pending[stamp] : null;
     final size = bookSizeLabel(f.size);
     String title(Labels value) =>
-        [value.series, if (value.issue.isNotEmpty) value.issue].join('  ·  ');
+        displayTitle(value.series, value.issue, separator: '  ·  ');
     void toggle() => setState(() {
-      if (!selected.add(stamp)) selected.remove(stamp);
+      if (!selected.remove(stamp)) selectFile(f);
+      if (selected.isEmpty) showSelected = false;
     });
 
+    final decisions = proposed == null
+        ? null
+        : Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: locked
+                    ? null
+                    : () {
+                        try {
+                          m.resolve(f, null);
+                        } on FileSystemException {
+                          note(
+                            'Could not keep this title. Check access to the library and try again.',
+                          );
+                        }
+                      },
+                child: const Text('Keep current'),
+              ),
+              FilledButton.tonal(
+                onPressed: locked
+                    ? null
+                    : () => approveShelfTitle(
+                        context,
+                        m,
+                        widget.shelf,
+                        f,
+                        proposed,
+                      ),
+                child: const Text('Use suggested'),
+              ),
+            ],
+          );
+    final link = m.matches[stamp]?.link;
+    final cover = link == null ? null : m.curation.cachedCover(link);
+    final details = Row(
+      children: [
+        if (proposed == null)
+          Checkbox(
+            value: chosen,
+            semanticLabel: 'Select ${title(label)}',
+            onChanged: locked ? null : (_) => toggle(),
+          ),
+        if (!compact && cover != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: Image.file(
+              cover,
+              width: 38,
+              height: 54,
+              cacheWidth: 96,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Tooltip(
+            message: f.path,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (proposed != null)
+                  Text(
+                    'Current  ·  ${title(label)}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _secondary,
+                  ),
+                Text(
+                  proposed == null
+                      ? title(label)
+                      : 'Suggested  ·  ${title(proposed)}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: chosen || proposed != null ? teal : ink,
+                  ),
+                ),
+                if (proposed != null)
+                  Text(
+                    m.reviewReason(f),
+                    style: const TextStyle(color: teal, fontSize: 13),
+                  ),
+                if (proposed == null && m.pending.containsKey(stamp))
+                  const Text(
+                    'Suggestion in Review',
+                    style: TextStyle(color: teal, fontSize: 13),
+                  ),
+                if (m.repeated[stamp] case final kept?)
+                  Text(
+                    'Duplicate of ${kept.filename}',
+                    style: _secondary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (linked.contains(p.canonicalize(f.path)))
+                  const Text(
+                    'Linked in Mana Reader',
+                    style: TextStyle(color: teal, fontSize: 13),
+                  ),
+                const SizedBox(height: 3),
+                Text(
+                  '${m.arrivals.contains(stamp) ? "New  ·  " : ""}${f.origin == "qBittorrent" ? "qBittorrent  ·  " : ""}${compact ? "$size  ·  " : ""}${f.filename}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _secondary.copyWith(fontSize: 13),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (!compact) ...[
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                formatLabel(f.filename),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: teal,
+                ),
+              ),
+              Text(size, style: _secondary.copyWith(fontSize: 13)),
+            ],
+          ),
+        ],
+        const SizedBox(width: 8),
+        if (decisions == null)
+          IconButton(
+            tooltip: 'Edit title',
+            onPressed: locked ? null : () => adjust(f),
+            icon: const Icon(Icons.edit_outlined, size: 20),
+          )
+        else if (!compact)
+          decisions,
+      ],
+    );
     return Ink(
-      color: chosen ? peach : Colors.white,
+      color: chosen ? ice : paper,
       child: InkWell(
         onTap: locked
             ? null
@@ -1389,90 +1848,12 @@ class _DesktopState extends State<DesktopManager> {
             horizontal: compact ? 4 : 12,
             vertical: 10,
           ),
-          child: Row(
-            children: [
-              if (proposed == null)
-                Checkbox(
-                  value: chosen,
-                  semanticLabel: 'Select ${title(label)}',
-                  onChanged: locked ? null : (_) => toggle(),
-                ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Tooltip(
-                  message: f.path,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (proposed != null)
-                        Text(
-                          'Current  ·  ${title(label)}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: _secondary,
-                        ),
-                      Text(
-                        proposed == null
-                            ? title(label)
-                            : 'Suggested  ·  ${title(proposed)}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: chosen || proposed != null ? plum : ink,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${m.arrivals.contains(stamp) ? "New  ·  " : ""}${f.origin == "qBittorrent" ? "qBittorrent  ·  " : ""}${compact ? "$size  ·  " : ""}${f.filename}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _secondary.copyWith(fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!compact) ...[
-                const SizedBox(width: 12),
-                Column(
+          child: compact && decisions != null
+              ? Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatLabel(f.filename),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: plum,
-                      ),
-                    ),
-                    Text(size, style: _secondary.copyWith(fontSize: 13)),
-                  ],
-                ),
-              ],
-              const SizedBox(width: 8),
-              if (proposed == null)
-                IconButton(
-                  tooltip: 'Edit title',
-                  onPressed: locked ? null : () => adjust(f),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  children: [details, const SizedBox(height: 6), decisions],
                 )
-              else ...[
-                IconButton(
-                  tooltip: 'Dismiss',
-                  onPressed: locked ? null : () => m.resolve(f, null),
-                  icon: const Icon(Icons.close),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Approve',
-                  onPressed: locked ? null : () => m.resolve(f, proposed),
-                  icon: const Icon(Icons.check_rounded),
-                ),
-              ],
-            ],
-          ),
+              : details,
         ),
       ),
     );
@@ -1485,11 +1866,34 @@ class _DesktopState extends State<DesktopManager> {
   ) => LayoutBuilder(
     builder: (context, space) {
       final compact =
-          space.maxWidth < 600 ||
+          space.maxWidth < (tab == 1 ? 730 : 600) ||
           MediaQuery.textScalerOf(context).scale(14) > 16;
-      final short = space.maxHeight < 360;
+      final short = space.maxHeight < 370;
+      final onlySelected = tab == 0 && showSelected && batch.isNotEmpty;
+      final linked = {
+        for (final book in widget.shelf.books)
+          if (book.linked) p.canonicalize(book.path),
+      };
+      final scroll = tab == 1
+          ? reviewScroll
+          : onlySelected
+          ? selectedScroll
+          : filesScroll;
+      final selectedHere = batch.isEmpty || tab != 0
+          ? 0
+          : visible.where((file) => selected.contains(file.stamp)).length;
+      final allHere = selectedHere == visible.length;
+
+      void filterChanged() {
+        if (scroll.hasClients) scroll.jumpTo(0);
+        setState(() {});
+      }
+
       final stats = [
-        '${visible.length} ${visible.length == 1 ? "book" : "books"}',
+        onlySelected
+            ? 'Selected books'
+            : '${visible.length} ${visible.length == 1 ? "book" : "books"}',
+        if (tab == 0 && m.curation.searching) 'Checking new series…',
         if (tab == 0 && m.arrivals.isNotEmpty)
           '${m.arrivals.length} new this session',
         if (!wide && m.last != null)
@@ -1504,15 +1908,47 @@ class _DesktopState extends State<DesktopManager> {
                 Expanded(
                   child: Text(
                     tab == 0 ? 'Your files' : 'Review titles',
-                    style: headline.copyWith(fontSize: compact ? 24 : 28),
+                    style: headline.copyWith(fontSize: compact ? 26 : 32),
                   ),
                 ),
-                if (tab == 0 && wide)
-                  OutlinedButton.icon(
+                if (tab == 0 && !compact && space.maxWidth >= 760)
+                  TextButton.icon(
+                    icon: const Icon(Icons.find_in_page_outlined),
+                    label: const Text('Collection review'),
+                    onPressed: locked
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CollectionHealth(m),
+                            ),
+                          ),
+                  )
+                else if (tab == 0)
+                  IconButton(
+                    tooltip: 'Collection review',
+                    icon: const Icon(Icons.find_in_page_outlined),
+                    onPressed: locked
+                        ? null
+                        : () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => CollectionHealth(m),
+                            ),
+                          ),
+                  ),
+                if (tab == 0 && !compact)
+                  FilledButton.icon(
                     style: actionStyle,
                     onPressed: locked ? null : addFolder,
                     icon: const Icon(Icons.create_new_folder_outlined),
-                    label: const Text('Add folder'),
+                    label: const Text('Watch folder'),
+                  )
+                else if (tab == 0)
+                  IconButton(
+                    tooltip: 'Watch folder',
+                    onPressed: locked ? null : addFolder,
+                    icon: const Icon(Icons.create_new_folder_outlined),
                   ),
               ],
             ),
@@ -1522,58 +1958,101 @@ class _DesktopState extends State<DesktopManager> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   tab == 1
-                      ? 'Approvals apply to future imports and transfers. Original filenames stay the same.'
-                      : batch.length > batchSize
+                      ? 'Choose which title to keep, or select a suggestion to edit it.'
+                      : !m.localTitles && batch.length > batchSize
                       ? 'To suggest titles, select up to $batchSize books at a time.'
-                      : Platform.isWindows &&
-                            batch.length == 1 &&
-                            formatLabel(batch.single.filename) == 'CBZ'
-                      ? 'Choose the tablet icon to preview a smaller copy, or send the original over Wi-Fi.'
-                      : 'Select books to import into Mana Reader on this PC or send over Wi-Fi.',
+                      : 'Select books to read in Mana Reader on this PC or send to a device over Wi-Fi.',
                   style: _secondary,
                 ),
               ),
             const SizedBox(height: 12),
           ],
-          TextField(
-            controller: query,
-            onChanged: (_) => setState(selected.clear),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: 'Filter by title or filename',
-              suffixIcon: query.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear filter',
-                      onPressed: () => setState(() {
-                        query.clear();
-                        selected.clear();
-                      }),
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: _line),
+          if (!onlySelected)
+            TextField(
+              key: ValueKey('filter-$tab'),
+              controller: query,
+              onChanged: (_) => filterChanged(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Filter by title or filename',
+                suffixIcon: query.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear filter',
+                        onPressed: () {
+                          query.clear();
+                          filterChanged();
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
               ),
             ),
-          ),
-          if (!short)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(stats.join('  ·  '), style: _secondary),
+          if (!short || tab == 0 && !onlySelected)
+            Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      stats.join('  ·  '),
+                      style: _secondary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                if (tab == 0 && m.repeated.isNotEmpty && !onlySelected)
+                  Tooltip(
+                    message: showDuplicates
+                        ? 'Hide verified duplicates'
+                        : 'Show all verified duplicates',
+                    child: TextButton.icon(
+                      icon: Icon(
+                        showDuplicates
+                            ? Icons.visibility_off_outlined
+                            : Icons.copy_all_outlined,
+                      ),
+                      label: Text(
+                        compact
+                            ? '${m.repeated.length}'
+                            : showDuplicates
+                            ? 'Hide duplicates'
+                            : 'Show ${m.repeated.length} duplicates',
+                      ),
+                      onPressed: () =>
+                          setState(() => showDuplicates = !showDuplicates),
+                    ),
+                  ),
+                if (tab == 0 && visible.isNotEmpty && !onlySelected)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 185),
+                    child: TextButton(
+                      onPressed: locked
+                          ? null
+                          : () => setState(() {
+                              if (allHere) {
+                                selected.removeAll(
+                                  visible.map((file) => file.stamp),
+                                );
+                              } else {
+                                visible.forEach(selectFile);
+                              }
+                            }),
+                      child: Text(
+                        allHere ? 'Deselect matches' : 'Select all matches',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
             )
           else
             const SizedBox(height: 8),
           Expanded(
             child: Material(
-              color: Colors.white,
+              color: paper,
               shape: RoundedRectangleBorder(
-                side: const BorderSide(color: _line),
+                side: const BorderSide(color: rule),
                 borderRadius: BorderRadius.circular(16),
               ),
               clipBehavior: Clip.antiAlias,
@@ -1585,16 +2064,28 @@ class _DesktopState extends State<DesktopManager> {
                       ),
                     )
                   : ListView.separated(
-                      key: ValueKey(tab),
+                      key: PageStorageKey('files-$tab-$onlySelected'),
+                      controller: scroll,
                       itemCount: visible.length,
                       separatorBuilder: (_, _) =>
-                          const Divider(height: 1, color: _line),
-                      itemBuilder: (_, i) => _fileRow(visible[i], compact),
+                          const Divider(height: 1, color: rule),
+                      itemBuilder: (_, i) =>
+                          _fileRow(visible[i], compact, linked),
                     ),
             ),
           ),
           if (batch.isNotEmpty && tab == 0)
-            _selectionBar(batch, compact || space.maxWidth < 770),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: space.maxHeight * .46),
+              child: SingleChildScrollView(
+                primary: false,
+                child: _selectionBar(
+                  batch,
+                  batch.length - selectedHere,
+                  compact || space.maxWidth < 730,
+                ),
+              ),
+            ),
         ],
       );
     },
@@ -1605,9 +2096,20 @@ class _DesktopState extends State<DesktopManager> {
     listenable: m,
     builder: (context, _) {
       final q = query.text.trim().toLowerCase();
-      final visible = tab == 2 || (tab == 0 && q.isEmpty)
+      final batch = selectedFiles;
+      final visible = tab == 0 && showSelected && batch.isNotEmpty
+          ? batch
+          : tab == 2 ||
+                (tab == 0 &&
+                    q.isEmpty &&
+                    (showDuplicates || m.repeated.isEmpty))
           ? m.files
           : m.files.where((f) {
+              if (tab == 0 &&
+                  !showDuplicates &&
+                  m.repeated.containsKey(f.stamp)) {
+                return false;
+              }
               final proposal = tab == 1 ? m.pending[f.stamp] : null;
               if (tab == 1 && proposal == null) return false;
               if (q.isEmpty) return true;
@@ -1620,12 +2122,24 @@ class _DesktopState extends State<DesktopManager> {
                 if (proposal != null) ...[proposal.series, proposal.issue],
               ].join(' ').toLowerCase().contains(q);
             }).toList();
-      final batch = selected.isEmpty
-          ? const <DesktopFile>[]
-          : m.files.where((f) => selected.contains(f.stamp)).toList();
-      final wide =
-          MediaQuery.sizeOf(context).width >= 900 &&
-          MediaQuery.textScalerOf(context).scale(14) <= 16;
+      final largeType = MediaQuery.textScalerOf(context).scale(14) > 16;
+      final wide = MediaQuery.sizeOf(context).width >= 900 && !largeType;
+      final pane = tab == 2
+          ? editingFolders
+                ? folders()
+                : Connections(
+                    manager: m,
+                    reader: widget.shelf,
+                    onFolders: () => switchTab(2, folders: true),
+                    onSettings: titlesLocked ? null : configure,
+                    onTorrent: locked ? null : torrent,
+                    onSend: locked ? null : sendFromConnections,
+                    onMatch: () => chooseBookToMatch(context, widget.shelf, m),
+                    selectedCount: batch.length,
+                  )
+          : (tab == 0 ? m.files.isEmpty : m.pendingAvailable == 0)
+          ? welcome(review: tab == 1)
+          : _fileBrowser(visible, batch, wide);
       final content = Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
@@ -1636,39 +2150,87 @@ class _DesktopState extends State<DesktopManager> {
               wide ? 32 : 16,
               12,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!wide) ...[navigation(false), const SizedBox(height: 12)],
-                if (locked) const LinearProgressIndicator(),
-                if (work.isNotEmpty || m.status.isNotEmpty) statusBar(),
-                if (tab == 2)
-                  Expanded(child: sources())
-                else if ((tab == 0 && m.files.isEmpty) ||
-                    (tab == 1 && m.pending.isEmpty))
-                  Expanded(child: welcome(review: tab == 1))
-                else
-                  Expanded(child: _fileBrowser(visible, batch, wide)),
+            child: CustomScrollView(
+              primary: false,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!wide) ...[
+                        navigation(false),
+                        const SizedBox(height: 12),
+                      ],
+                      if (locked) const LinearProgressIndicator(),
+                      if (m.reviewing) reviewProgress(),
+                      if (showPaused ||
+                          m.status.isNotEmpty ||
+                          m.reviewError != null)
+                        statusBar(),
+                      if (removedFromSelection.isNotEmpty) selectionNotice(),
+                      if (tab == 1)
+                        reviewTools(
+                          MediaQuery.sizeOf(context).width < 580 || largeType,
+                          visible,
+                        ),
+                    ],
+                  ),
+                ),
+                // Let wrapped notices and controls scroll out of the way in
+                // short windows, keeping the list and its actions reachable.
+                SliverLayoutBuilder(
+                  builder: (context, room) {
+                    final remaining =
+                        room.viewportMainAxisExtent -
+                        room.precedingScrollExtent;
+                    final minimum = tab == 0 && m.files.isNotEmpty
+                        ? (largeType ? 365.0 : 300.0)
+                        : tab == 1 && !largeType && m.pendingAvailable == 0
+                        ? 124.0
+                        : 220.0;
+                    return SliverToBoxAdapter(
+                      child: SizedBox(
+                        height: remaining < minimum ? minimum : remaining,
+                        child: pane,
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
           ),
         ),
       );
-      return Scaffold(
-        appBar: wide
-            ? null
-            : AppBar(
-                title: FittedBox(fit: BoxFit.scaleDown, child: header()),
-                actions: [aiButton(), scanButton()],
-              ),
-        body: wide
-            ? Row(
-                children: [
-                  sidebar(),
-                  Expanded(child: content),
-                ],
-              )
-            : content,
+      return PopScope(
+        canPop: !editingFolders,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && editingFolders) switchTab(2);
+        },
+        child: Scaffold(
+          backgroundColor: tab == 0 && m.files.isEmpty ? ice : canvas,
+          appBar: wide
+              ? null
+              : AppBar(
+                  automaticallyImplyLeading: !editingFolders,
+                  title: FittedBox(fit: BoxFit.scaleDown, child: header()),
+                  actions: [
+                    IconButton(
+                      onPressed: openPrivate,
+                      tooltip: 'Private library',
+                      icon: const Icon(Icons.lock_outline_rounded),
+                    ),
+                    scanButton(),
+                  ],
+                ),
+          body: wide
+              ? Row(
+                  children: [
+                    sidebar(),
+                    Expanded(child: content),
+                  ],
+                )
+              : content,
+        ),
       );
     },
   );

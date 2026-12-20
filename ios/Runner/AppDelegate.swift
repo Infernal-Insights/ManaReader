@@ -43,6 +43,14 @@ import UniformTypeIdentifiers
       case "release":
         folderAccess.release()
         result(nil)
+      case "deviceBudget":
+        let device = ProcessInfo.processInfo
+        result(["memoryMiB": Int(device.physicalMemory / 1_048_576),
+                "cores": device.processorCount])
+      case "freeBytes":
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        result(values?.volumeAvailableCapacityForImportantUsage)
       default:
         result(FlutterMethodNotImplemented)
       }
