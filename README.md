@@ -2,9 +2,15 @@
 
 # Mana Reader
 
-Mana Reader is a local library and offline reader for manga, comics and books. ManaShelf manages your collection on Windows and sends selected books to your tablet. The 1.0 release candidate is prepared for Android and Windows. Fire and Apple publication follow testing on physical devices and the stores’ review processes.
+Mana Reader is a local library and offline reader for manga, comics and books. ManaShelf manages your desktop collection and sends selected books to your tablet. The 1.0 release candidate is prepared for Android and Windows. Fire and Apple publication follow testing on physical devices and the stores’ review processes.
 
 <img src="assets/manashelf.png" width="64" alt="ManaShelf">
+
+## Shared core and Mac preview
+
+The [shared Dart package](packages/mana_core/README.md) handles source discovery, labels, formats, and archive processing. Local library and reading progress stay in the app. Existing Windows libraries need no conversion.
+
+The [Mac build and test guide](docs/macos-preview.md) covers the Apple silicon preview, cloud Mac testing and release checks. Check the [desktop download page](https://infernal-insights.github.io/ManaReader/#get-reader) for public availability.
 
 ## ManaShelf on Windows
 

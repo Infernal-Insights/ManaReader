@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 class LocalTransport extends HttpOverrides {}
 
 void main() {
+  final skipDesktop = !Platform.isWindows && !Platform.isMacOS;
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory root, source;
   late Shelf receiverShelf;
@@ -249,7 +250,7 @@ void main() {
     expect(find.text('ManaShelf'), findsOneWidget);
     expect(find.text('AI cleanup preferences'), findsNothing);
     expect(find.text('AI'), findsNothing);
-  }, skip: !Platform.isWindows && !Platform.isMacOS);
+  }, skip: skipDesktop);
   testWidgets(
     'Desktop companion can be opened from an empty library',
     (t) async {
@@ -286,7 +287,7 @@ void main() {
       );
       expect(find.text('Cleanup preferences'), findsOneWidget);
     },
-    skip: !Platform.isWindows && !Platform.isMacOS,
+    skip: skipDesktop,
   );
   testWidgets(
     'ManaShelf shares the reader typography and adapts to window width',

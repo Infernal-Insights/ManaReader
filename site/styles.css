@@ -177,8 +177,8 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   font-size: clamp(1.05rem, 1.35vw, 1.24rem);
   line-height: 1.55;
 }
-.hero .actions { flex-wrap: wrap; max-width: 55%; gap: .3rem 1.45rem; }
-.hero .text-link { color: white; }
+.hero .actions { flex-wrap: wrap; max-width: 55%; gap: .75rem 1.45rem; }
+.hero .actions .text-link, .download-band .actions .text-link { color: white; text-decoration: underline; }
 .hero .availability {
   margin-top: 1rem;
   max-width: 34em;
@@ -186,7 +186,6 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   color: #d4e2ee;
 }
 .availability a { color: var(--mint); white-space: nowrap; }
-.hero .text-link .icon { color: var(--mint); }
 
 /* Sample library */
 .reader, .shelf-intro {
@@ -460,6 +459,7 @@ summary:hover, details[open] summary { color: var(--teal); }
 .next-shelf + .answers { border-top: none; }
 .download-band { padding-block: clamp(3.5rem, 6vw, 5rem); text-align: center; }
 .download-band h2 { color: white; }
+.download-band .actions { justify-content: center; align-items: center; margin-top: 1.6rem; }
 .download-band p { margin: 1rem auto 1.6rem; font-size: 1.1rem; }
 
 

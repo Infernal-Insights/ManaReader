@@ -2,7 +2,7 @@
 # Package a validated release, or an explicitly requested CI test disk image.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app="build/macos/Build/Products/Release/Mana Reader.app"
+app="${MANA_MAC_APP:-build/macos/Build/Products/Release/Mana Reader.app}"
 test -x "$app/Contents/Helpers/cwebp"
 codesign --verify --strict --deep "$app"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"

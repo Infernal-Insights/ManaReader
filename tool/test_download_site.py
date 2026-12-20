@@ -1,0 +1,79 @@
+"""Offline navigation checks for the pending and published download pages."""
+
+from html.parser import HTMLParser
+from io import BytesIO
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.parse import urljoin, urlsplit
+
+from promote_macos import promote, RELEASE
+from test_promote_macos import DIGEST, IMAGE, URL
+
+
+WINDOWS = ("https://github.com/Infernal-Insights/ManaReader/releases/download/"
+           "v1.0.0-rc.1/Mana-Reader-Windows.zip")
+
+
+class Page(HTMLParser):
+    def __init__(self, source):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.navigation = []
+        self.feed(source)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if tag == "a":
+            self.links.append(attrs["href"])
+            if "nav-download" in attrs.get("class", "").split():
+                self.navigation.append(attrs["href"])
+
+
+class DownloadSiteTest(unittest.TestCase):
+    def check_pages(self, site, expected_mac):
+        pages = {}
+        for path in site.rglob("index.html"):
+            route = "/" + path.relative_to(site).as_posix().removesuffix("index.html")
+            pages[route] = Page(path.read_text(encoding="utf-8"))
+        self.assertEqual(pages["/windows/"].links.count(WINDOWS), 2)
+        self.assertGreaterEqual(pages["/"].links.count("./windows/"), 2)
+        self.assertGreaterEqual(pages["/"].links.count("./macos/"), 2)
+        for route, page in pages.items():
+            with self.subTest(route=route, published=bool(expected_mac)):
+                target = "/windows/#download" if route == "/windows/" else "/#get-reader"
+                self.assertEqual([urljoin(route, h) for h in page.navigation], [target])
+                downloads = [h for h in page.links if urlsplit(h).path.endswith(".dmg")]
+                self.assertEqual(downloads, expected_mac if route == "/macos/" else [])
+                for href in page.links:
+                    url = urlsplit(urljoin(route, href))
+                    if not url.scheme and not url.netloc:
+                        self.assertIn(url.path, pages, href)
+                        if url.fragment:
+                            self.assertIn(url.fragment, pages[url.path].ids, href)
+
+    def test_desktop_downloads(self):
+        origin = Path(__file__).resolve().parents[1] / "site"
+        with tempfile.TemporaryDirectory() as temp:
+            site = Path(temp)
+            for source in origin.rglob("index.html"):
+                page = site / source.relative_to(origin)
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_bytes(source.read_bytes())
+            # Future releases may already have an active link in the checkout.
+            home = (site / "index.html").read_text(encoding="utf-8")
+            links = Page((site / "macos/index.html").read_text(encoding="utf-8")).links
+            published = [href for href in links if RELEASE.fullmatch(href)]
+            self.assertEqual(len(published), 0 if "macOS in development" in home else 1)
+            self.check_pages(site, published)
+            response = BytesIO(IMAGE)
+            response.status = 200
+            response.geturl = lambda: URL
+            with patch("promote_macos.urlopen", return_value=response):
+                promote(site, URL, DIGEST)
+            self.check_pages(site, [URL])
