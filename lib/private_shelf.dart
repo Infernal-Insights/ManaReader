@@ -73,6 +73,7 @@ Future<bool> markPrivateSources(
   try {
     if (folder != null &&
         Platform.isMacOS &&
+        !manager.roots.contains(folder) &&
         !await macAccess.remember(folder)) {
       throw const FileSystemException();
     }

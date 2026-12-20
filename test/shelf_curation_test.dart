@@ -30,7 +30,21 @@ http.Response reply(Map data) => http.Response.bytes(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  for (final provider in [Catalog.aniList, Catalog.mal]) {
+  if (storeBuild) {
+    test('Store builds keep MyAnimeList sign-in disabled', () async {
+      final account = ReadingAccount(Catalog.mal);
+      addTearDown(account.dispose);
+      expect(account.available, isFalse);
+      await account.signIn(
+        '123',
+        open: (_) async => fail('Unexpected browser launch'),
+      );
+      expect(account.connected, isFalse);
+      expect(account.token, isEmpty);
+      await expectLater(account.read(42), throwsFormatException);
+    });
+  }
+  for (final provider in [Catalog.aniList, if (!storeBuild) Catalog.mal]) {
     test(
       '${provider.label} browser callback, account, selective changes and stale list refusal',
       () async {
@@ -45,6 +59,7 @@ void main() {
               };
         final account = ReadingAccount(
           provider,
+          callbackPort: 0,
           client: MockClient((req) async {
             if (req.url.path.endsWith('/token')) {
               expect(req.bodyFields['code_verifier'], challenge);

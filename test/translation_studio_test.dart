@@ -12,6 +12,7 @@ import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/brand.dart';
 import 'package:mana_reader/local_librarian.dart';
+import 'mock_translation.dart';
 import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/translation_bubbles.dart';
 import 'package:mana_reader/translation_page.dart';
@@ -38,7 +39,7 @@ class TestModel extends LocalLibrarian {
 }
 
 LocalLibrarian checkedModel(Map<String, dynamic> Function(Map body) request) {
-  return LocalLibrarian(
+  return MockTranslation(
     client: MockClient((req) async {
       expect(req.url.host, '127.0.0.1');
       final result = req.url.path == '/api/tags'

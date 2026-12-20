@@ -259,10 +259,14 @@ void main() {
     await submit(t, 'Move');
     expect(library.books.length, 2);
     expect(find.text('Pair'), findsNothing);
+    // The move confirmation temporarily covers the lower book on small screens.
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpAndSettle();
     await tap(t, find.text('Select'));
     for (final b in library.books) {
       await tap(t, find.text(b.title));
     }
+    expect(find.text('2 selected'), findsOneWidget);
     await tap(t, find.byTooltip('Move to private library'));
     await t.enterText(pin(0), '234567');
     await submit(t, 'Move');

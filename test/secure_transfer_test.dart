@@ -21,6 +21,7 @@ void main() {
         shelf,
         (_) {},
         secure: true,
+        securePort: 0,
         availableBytes: (_) async => 1 << 30,
       );
       addTearDown(() async {

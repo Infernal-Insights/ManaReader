@@ -7,6 +7,7 @@ import 'package:mana_reader/folder_dialog.dart';
 import 'package:mana_reader/folder_import.dart';
 import 'package:mana_reader/main.dart';
 import 'package:path/path.dart' as p;
+import 'mac_access_stub.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -145,8 +146,9 @@ void main() {
   );
 
   testWidgets(
-    'Read in place is the Windows default, oversized copy cannot start',
+    'Read in place is the desktop default, oversized copy cannot start',
     (t) async {
+      stubMacAccess(t);
       final huge = FolderScan([
         (
           name: 'Huge.cbz',
@@ -180,7 +182,7 @@ void main() {
         isNull,
       );
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
 
   const collection = String.fromEnvironment('LINK_SCAN');

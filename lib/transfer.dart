@@ -237,8 +237,10 @@ class Receiver {
     this.notify, {
     this.availableBytes = freeBytes,
     this.secure = false,
+    this.securePort = readerPort,
   });
   final bool secure;
+  final int securePort;
   String? verification;
   bool allowProgress = false;
   final _delivered = <String, Book>{};
@@ -270,7 +272,7 @@ class Receiver {
     }
     final s = server = identity == null
         ? await HttpServer.bind(ip, 0)
-        : await HttpServer.bindSecure(ip, readerPort, identity.context);
+        : await HttpServer.bindSecure(ip, securePort, identity.context);
     if (closed) {
       await s.close(force: true);
       return '';

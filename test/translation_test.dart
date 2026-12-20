@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:http/testing.dart';
 import 'package:mana_reader/local_librarian.dart';
+import 'mock_translation.dart';
 
 class _Local extends HttpOverrides {}
 
@@ -15,7 +16,7 @@ void main() {
     () async {
       var cloud = true;
       var uploads = 0;
-      final ai = LocalLibrarian(
+      final ai = MockTranslation(
         client: MockClient((req) async {
           expect(req.url.host, '127.0.0.1');
           if (req.url.path == '/api/tags') {
@@ -48,6 +49,27 @@ void main() {
       expect(uploads, 1);
     },
   );
+  if (!Platform.isWindows) {
+    test(
+      'unsupported platforms reject translation before contacting Ollama',
+      () async {
+        final model = LocalLibrarian(
+          client: MockClient((_) async => fail('Unexpected model request')),
+        );
+        addTearDown(model.close);
+        await expectLater(
+          model.translateJapanese('hello'),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'platform',
+              'Translation runs on Windows only.',
+            ),
+          ),
+        );
+      },
+    );
+  }
   if (const bool.fromEnvironment('MANA_TRANSLATE_CPU')) {
     test(
       'TranslateGemma CPU smoke with a synthetic Japanese line',

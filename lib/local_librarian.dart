@@ -5,7 +5,7 @@ import 'dart:ffi' as ffi;
 
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:ffi/ffi.dart' show calloc;
-import 'package:flutter/foundation.dart' show ChangeNotifier;
+import 'package:flutter/foundation.dart' show ChangeNotifier, protected;
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:win32/win32.dart' show DISPLAY_DEVICE, EnumDisplayDevices;
@@ -370,8 +370,11 @@ Return only JSON.''',
   static const translationModel = 'translategemma:4b';
   static const translationDigest =
       'c49d986b0764f5881c476eb21435bb62b7abc62347aab3d4a6071e811be510a1';
+  @protected
+  bool get supportsTranslation => Platform.isWindows;
+
   Future<List<Map>> _translationTags() async {
-    if (!Platform.isWindows) {
+    if (!supportsTranslation) {
       throw const FormatException('Translation runs on Windows only.');
     }
     final tags = await _request(

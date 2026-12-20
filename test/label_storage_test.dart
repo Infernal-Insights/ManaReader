@@ -119,7 +119,7 @@ void main() {
     'A pre-index link saves only changes, even when duplicated or prepared later',
     () async {
       final link = linked();
-      await shelf.addLinks([link]);
+      expect(await shelf.addLinks([link]), 1);
       final target = [link, link];
       final values = ['Mystery', 'Mystery', 'Action'];
       final pending = shelf.updateLabels(genre, target, values);
@@ -152,9 +152,12 @@ void main() {
   test(
     'Aggregate label list follows assigned books without its own limit',
     () async {
-      final copy = (await shelf.add('Stored.txt', original.openRead()))!;
+      final copy = (await shelf.add(
+        'Stored.txt',
+        Stream.value('Distinct library copy'.codeUnits),
+      ))!;
       final link = linked();
-      await shelf.addLinks([link]);
+      expect(await shelf.addLinks([link]), 1);
       final many = [for (var i = 0; i <= maxCategoriesPerBook; i++) 'Tag $i'];
       await shelf.updateLabels(category, [copy], ['Manual', ...many]);
       await shelf.updateLabels(category, [copy], ['Provider']);
@@ -178,9 +181,12 @@ void main() {
   test(
     'A failed write restores old metadata without blocking the next book',
     () async {
-      final copy = (await shelf.add('Stored.txt', original.openRead()))!;
+      final copy = (await shelf.add(
+        'Stored.txt',
+        Stream.value('Distinct library copy'.codeUnits),
+      ))!;
       final link = linked();
-      await shelf.addLinks([link]);
+      expect(await shelf.addLinks([link]), 1);
       await shelf.updateLabels(genre, [copy, link], ['First']);
       final before = Map.of(copy.data);
       Directory(p.join(copy.dir.path, 'new.json')).createSync();
@@ -202,7 +208,7 @@ void main() {
     'Queued updates cannot recreate a removed link or touch another shelf',
     () async {
       final link = linked();
-      await shelf.addLinks([link]);
+      expect(await shelf.addLinks([link]), 1);
       final outside = _TrackedBook(temp, {'name': 'outside.txt'});
       shelf.books.add(outside);
       final remove = shelf.remove(link);

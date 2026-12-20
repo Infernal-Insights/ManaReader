@@ -65,10 +65,12 @@ void main() {
 
   DesktopFile book(String name, String text) {
     final file = File(p.join(root.path, name))..writeAsStringSync(text);
+    // Match discover() and the sender's stat check on every filesystem.
+    final stat = file.statSync();
     return DesktopFile(
       file.path,
-      file.lengthSync(),
-      file.lastModifiedSync().millisecondsSinceEpoch,
+      stat.size,
+      stat.modified.millisecondsSinceEpoch,
       'test',
     );
   }
@@ -586,7 +588,10 @@ void main() {
       await enter(t, 'http://203.0.113.8:8000', '12');
       await press(t, 'Send');
       await t.pumpAndSettle();
-      expect(find.textContaining('local address and port'), findsOneWidget);
+      expect(
+        find.text('Enter the local IP shown in Mana Reader.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('eight-digit transfer code'), findsOneWidget);
       await press(t, 'Cancel');
       await t.pumpAndSettle();

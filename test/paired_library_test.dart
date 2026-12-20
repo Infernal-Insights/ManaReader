@@ -58,13 +58,27 @@ void main() {
   test('Encrypted receiver keeps its port across restarts', () async {
     final tmp = Directory.systemTemp.createTempSync('reader-port-');
     try {
+      final defaults = Receiver(Shelf(tmp), (_) {}, secure: true);
+      expect(defaults.securePort, readerPort);
+      expect(transferTarget('127.0.0.1')?.port, defaults.securePort);
+      // Windows CI can reserve the default port. Bind a free port, then
+      // verify that a second receiver can reuse that exact same endpoint.
+      var port = 0;
       for (var i = 0; i < 2; i++) {
-        final receiver = Receiver(Shelf(tmp), (_) {}, secure: true);
+        final receiver = Receiver(
+          Shelf(tmp),
+          (_) {},
+          secure: true,
+          securePort: port,
+        );
         try {
           final uri = Uri.parse(
             await receiver.start(InternetAddress.loopbackIPv4),
           );
-          expect(transferTarget(uri.host), uri);
+          if (i == 0) port = uri.port;
+          expect(port, greaterThan(0));
+          expect(uri.port, port);
+          expect(transferTarget(uri.toString()), uri);
         } finally {
           await receiver.server?.close(force: true);
         }

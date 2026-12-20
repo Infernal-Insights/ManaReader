@@ -29,15 +29,20 @@ String _nonce() {
 
 /// A connection lasts only for this desktop session.
 class ReadingAccount extends ChangeNotifier {
-  ReadingAccount(this.provider, {http.Client? client})
-    : client = client ?? http.Client();
+  ReadingAccount(
+    this.provider, {
+    http.Client? client,
+    this.callbackPort = 49738,
+  }) : client = client ?? http.Client();
   final Catalog provider;
   final http.Client client;
   bool get ani => provider == Catalog.aniList;
   String get appId => ani
       ? const String.fromEnvironment('ANILIST_CLIENT_ID')
       : const String.fromEnvironment('MAL_CLIENT_ID');
-  String get callback => 'http://127.0.0.1:49738/${ani ? "anilist" : "mal"}';
+  final int callbackPort;
+  String get callback =>
+      'http://127.0.0.1:${_server?.port ?? callbackPort}/${ani ? "anilist" : "mal"}';
   String _token = '';
   String get token => _token;
   String user = '';
@@ -169,15 +174,15 @@ class ReadingAccount extends ChangeNotifier {
     waiting = true;
     final session = _session;
     final state = _nonce(), verifier = _nonce();
-    final redirect = Uri.parse(callback);
     final result = _result = Completer<String>();
     notifyListeners();
     try {
       final server = _server = await HttpServer.bind(
         InternetAddress.loopbackIPv4,
-        redirect.port,
+        callbackPort,
       );
       if (session != _session) return;
+      final redirect = Uri.parse(callback);
       server.listen((req) async {
         final response = req.response;
         response.headers.set('Cache-Control', 'no-store');

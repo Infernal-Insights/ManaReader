@@ -8,6 +8,7 @@ import 'package:mana_reader/formats.dart';
 import 'package:mana_reader/main.dart';
 import 'package:mana_reader/reader.dart';
 import 'package:path/path.dart' as p;
+import 'mac_access_stub.dart';
 
 class _Files extends FilePicker {
   _Files(this.source);
@@ -303,6 +304,7 @@ void main() {
   testWidgets(
     'A duplicate linked file keeps the current library filter',
     (t) async {
+      stubMacAccess(t);
       setup();
       final first = volume(1);
       final file = File(p.join(shelf.root.path, first.name))
@@ -330,11 +332,12 @@ void main() {
       );
       expect(shelf.books.single, first);
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
   testWidgets(
     'Canceling the selected file preview keeps search, status and series',
     (t) async {
+      stubMacAccess(t);
       setup();
       volume(1);
       volume(2);

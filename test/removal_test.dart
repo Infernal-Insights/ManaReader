@@ -151,13 +151,16 @@ void main() {
   test(
     'one removal batch persists every selected book that can be removed',
     () async {
-      final first = (await shelf.add('First.txt', original.openRead()))!;
+      final first = (await shelf.add(
+        'First.txt',
+        Stream.value(utf8.encode('A distinct library copy')),
+      ))!;
       final second = (await shelf.add(
         'Second.txt',
         Stream.value(utf8.encode('Another library copy')),
       ))!;
       final link = Book(shelf.linkDir(original.path), linkedRecord());
-      await shelf.addLinks([link]);
+      expect(await shelf.addLinks([link]), 1);
       final unsafe = Book(temp.createTempSync('outside-shelf-'), {
         'name': 'Outside.txt',
         'series': 'Outside',
@@ -183,9 +186,12 @@ void main() {
   test(
     'clearing all copies and links leaves the source files readable',
     () async {
-      final copy = (await shelf.add('Stored.txt', original.openRead()))!;
+      final copy = (await shelf.add(
+        'Stored.txt',
+        Stream.value(utf8.encode('A distinct library copy')),
+      ))!;
       final linked = Book(shelf.linkDir(original.path), linkedRecord());
-      await shelf.addLinks([linked]);
+      expect(await shelf.addLinks([linked]), 1);
       await linked.prepare();
 
       expect(await shelf.removeBooks(shelf.books), isEmpty);

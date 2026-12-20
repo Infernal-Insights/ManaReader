@@ -11,6 +11,7 @@ import 'package:mana_reader/private_access.dart';
 import 'package:mana_reader/private_shelf.dart';
 import 'package:mana_reader/transfer.dart';
 import 'package:path/path.dart' as p;
+import 'mac_access_stub.dart';
 
 class _Local extends HttpOverrides {}
 
@@ -251,6 +252,7 @@ void main() {
   testWidgets(
     'public Reader folder preview excludes a protected source before linking',
     (t) async {
+      stubMacAccess(t);
       book('Hidden/Orchid.txt');
       book('Public.txt');
       manager.setPrivacy(
@@ -283,6 +285,7 @@ void main() {
   testWidgets(
     'locking a watched folder hides its path and all descendants in ManaShelf',
     (t) async {
+      stubMacAccess(t);
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1220, 850);
       addTearDown(t.view.resetPhysicalSize);

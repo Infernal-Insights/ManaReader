@@ -75,7 +75,7 @@ void main() {
       await t.pumpAndSettle();
       expect(readiness, [true]);
       expect(find.text('Qwen 3 0.6B is ready'), findsOneWidget);
-      expect(find.textContaining('older books'), findsOneWidget);
+      expect(find.textContaining('every unchecked title'), findsOneWidget);
       expect(
         t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
         isFalse,

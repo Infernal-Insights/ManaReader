@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/local_librarian.dart';
+import 'mock_translation.dart';
 import 'package:mana_reader/manager.dart';
 import 'package:mana_reader/manga_ocr.dart';
 import 'package:mana_reader/translation_engine.dart';
@@ -162,7 +163,7 @@ void main() {
       defaults.close();
       for (final window in TranslationWindow.values) {
         final seen = <int>[];
-        final model = LocalLibrarian(
+        final model = MockTranslation(
           window: window,
           client: MockClient((req) async {
             if (req.url.path.endsWith('/tags')) {

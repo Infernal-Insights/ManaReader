@@ -11,9 +11,9 @@ import 'package:path/path.dart' as p;
 
 // Distinct widths let us check the order of the decoded pages, not just the
 // names in the index. All images and archives are generated for this test.
-Future<Uint8List> _page(int width) async {
+Future<Uint8List> _page(int width, {int color = 0xffeeccaa}) async {
   final recorder = ui.PictureRecorder();
-  ui.Canvas(recorder).drawColor(const ui.Color(0xffeeccaa), ui.BlendMode.src);
+  ui.Canvas(recorder).drawColor(ui.Color(color), ui.BlendMode.src);
   final picture = recorder.endRecording();
   final image = await picture.toImage(width, 20);
   try {
@@ -50,11 +50,11 @@ void main() {
   late List<int> comic;
   const metadata =
       '<ComicInfo><Series>Blue River</Series><Number>7</Number></ComicInfo>';
-  setUpAll(() async {
-    final first = await _page(6),
+  Future<List<int>> edition(int color) async {
+    final first = await _page(6, color: color),
         second = await _page(9),
         last = await _page(12);
-    comic = ZipEncoder().encode(
+    return ZipEncoder().encode(
       Archive()
         ..addFile(ArchiveFile.bytes('作品/Chapter 10/page 1.PNG', last))
         ..addFile(ArchiveFile.bytes('作品/Chapter 2/page 10.png', second))
@@ -65,6 +65,10 @@ void main() {
         ..addFile(ArchiveFile.bytes('作品/.thumbnails/page 1.png', last))
         ..addFile(ArchiveFile.bytes('作品/.cover.png', last)),
     );
+  }
+
+  setUpAll(() async {
+    comic = await edition(0xffeeccaa);
   });
   setUp(() {
     sandbox = Directory.systemTemp.createTempSync('mana-parity-');
@@ -126,10 +130,16 @@ void main() {
       final nested = source.createTempSync('more');
       final zip = File(p.join(source.path, 'Unknown.ZiP'))
         ..writeAsBytesSync(comic);
+      // The reader skips identical pages even across different extensions.
+      // Give each edition a distinct first page while preserving its width.
       final cbz = File(p.join(nested.path, 'Other.cBz'))
-        ..writeAsBytesSync(comic);
+        ..writeAsBytesSync(await edition(0xffaabbee));
       final custom = File(p.join(nested.path, 'Manual.zip'))
-        ..writeAsBytesSync(comic);
+        ..writeAsBytesSync(await edition(0xffccaaee));
+      final originals = {
+        for (final file in [zip, cbz, custom])
+          file.path: file.readAsBytesSync(),
+      };
       final stat = custom.statSync();
       final stamp =
           '${stat.modified.millisecondsSinceEpoch}/${stat.size}/${custom.path}';
@@ -169,7 +179,7 @@ void main() {
         expect(book.issue, book.path == custom.path ? 'Vol. 1' : '#7');
         expect(File(p.join(book.dir.path, 'source')).existsSync(), isFalse);
         await _checkComic(book);
-        expect(File(book.path).readAsBytesSync(), comic);
+        expect(File(book.path).readAsBytesSync(), originals[book.path]);
       }
     },
   );
