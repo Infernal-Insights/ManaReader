@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'catalog.dart';
 import 'categories.dart';
 import 'category_dialogs.dart';
@@ -26,11 +27,14 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await pdfrxFlutterInitialize();
   final dir = await getApplicationSupportDirectory();
-  runApp(ManaReader(Shelf(Directory('${dir.path}/shelf'))..load()));
+  final accessReady = await macAccess.restore();
+  final shelf = Shelf(Directory('${dir.path}/shelf'))..load();
+  runApp(ManaReader(shelf, accessReady: accessReady));
 }
 
 class ManaReader extends StatelessWidget {
-  const ManaReader(this.shelf, {super.key});
+  const ManaReader(this.shelf, {super.key, this.accessReady = true});
+  final bool accessReady;
   final Shelf shelf;
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -58,12 +62,13 @@ class ManaReader extends StatelessWidget {
       filledButtonTheme: const FilledButtonThemeData(style: actionStyle),
       outlinedButtonTheme: const OutlinedButtonThemeData(style: actionStyle),
     ),
-    home: Library(shelf),
+    home: Library(shelf, accessReady: accessReady),
   );
 }
 
 class Library extends StatefulWidget {
-  const Library(this.shelf, {super.key});
+  const Library(this.shelf, {super.key, this.accessReady = true});
+  final bool accessReady;
   final Shelf shelf;
   @override
   State<Library> createState() => _LibraryState();
@@ -75,7 +80,24 @@ class _LibraryState extends State<Library> {
   @override
   void initState() {
     super.initState();
-    manager = Platform.isWindows ? Manager(shelf.root) : null;
+    manager = hasManaShelf ? Manager(shelf.root) : null;
+    if (Platform.isMacOS) {
+      unawaited(pruneAccess());
+      if (!widget.accessReady) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          snack(
+            'Some books are unavailable. Reconnect the drive or choose the original folder or files again.',
+          );
+        });
+      }
+    }
+  }
+
+  Future<void> pruneAccess() async {
+    if (Platform.isMacOS && manager != null) {
+      await macAccess.prune(shelf, manager!.roots);
+    }
   }
 
   Future<void> openManager({bool startOnSources = false}) async {
@@ -306,6 +328,7 @@ class _LibraryState extends State<Library> {
         builder: (_) =>
             FolderDialog(shelf, folder, manager?.approved ?? const {}),
       );
+      if (Platform.isMacOS) await pruneAccess();
       if (mounted) {
         setState(() {
           if ((added ?? 0) > 0) reset();
@@ -384,6 +407,7 @@ class _LibraryState extends State<Library> {
           selection: FolderScan(picked, unavailable),
         ),
       );
+      if (Platform.isMacOS) await pruneAccess();
       if (mounted) setState(reset);
     } catch (_) {
       if (mounted) {
@@ -667,6 +691,7 @@ class _LibraryState extends State<Library> {
         final remaining = shelf.books.toSet();
         failed = books.where(remaining.contains).toList();
       }
+      if (Platform.isMacOS) await pruneAccess();
       if (!mounted) return;
       setState(() {
         progress = '';

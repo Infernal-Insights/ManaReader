@@ -59,7 +59,7 @@ void main() {
       expect(find.byType(Connections), findsNothing);
       expect(find.text('Start your library'), findsOneWidget);
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
 
   testWidgets('Compact layout keeps catalog search separate from importing', (

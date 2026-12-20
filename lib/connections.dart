@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'catalog.dart';
 import 'categories.dart';
 import 'category_dialogs.dart';
@@ -200,10 +201,10 @@ class Connections extends StatelessWidget {
       'Receive books on this device',
     ), onReceive);
     final desktop = _entry(
-      Platform.isWindows ? 'ManaShelf' : 'Get Mana Reader for Windows',
+      hasManaShelf ? 'ManaShelf' : 'Get Mana Reader for Windows',
       (
         Icons.computer,
-        Platform.isWindows
+        hasManaShelf
             ? 'Watch folders and connect qBittorrent'
             : 'Organize books on your PC and send them here',
       ),

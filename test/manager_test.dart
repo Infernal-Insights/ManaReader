@@ -249,9 +249,9 @@ void main() {
     expect(find.text('ManaShelf'), findsOneWidget);
     expect(find.text('AI cleanup preferences'), findsNothing);
     expect(find.text('AI'), findsNothing);
-  }, skip: !Platform.isWindows);
+  }, skip: !Platform.isWindows && !Platform.isMacOS);
   testWidgets(
-    'Windows companion can be opened from an empty library',
+    'Desktop companion can be opened from an empty library',
     (t) async {
       await t.pumpWidget(ManaReader(receiverShelf));
       expect(find.text('AI'), findsNothing);
@@ -286,7 +286,7 @@ void main() {
       );
       expect(find.text('Cleanup preferences'), findsOneWidget);
     },
-    skip: !Platform.isWindows,
+    skip: !Platform.isWindows && !Platform.isMacOS,
   );
   testWidgets(
     'ManaShelf shares the reader typography and adapts to window width',

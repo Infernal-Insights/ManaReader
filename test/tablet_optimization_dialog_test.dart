@@ -18,6 +18,13 @@ class _Picker extends FilePicker {
   String path;
 
   @override
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    bool lockParentWindow = false,
+    String? initialDirectory,
+  }) async => p.dirname(path);
+
+  @override
   Future<String?> saveFile({
     String? dialogTitle,
     String? fileName,
@@ -27,6 +34,16 @@ class _Picker extends FilePicker {
     Uint8List? bytes,
     bool lockParentWindow = false,
   }) async => path;
+}
+
+Future<void> _export(WidgetTester t, File file) async {
+  if (Platform.isMacOS) {
+    final field = find.byType(TextFormField);
+    await t.ensureVisible(field);
+    await t.enterText(field, p.basename(file.path));
+    await t.pumpAndSettle();
+  }
+  await t.tap(find.text('Export copy…'));
 }
 
 // Let file I/O and the encoder isolate run while pumping progress indicators.
@@ -122,6 +139,7 @@ void main() {
   });
 
   const encoder = String.fromEnvironment('MANA_TEST_CWEBP');
+  final skip = !(Platform.isWindows || Platform.isMacOS) || encoder.isEmpty;
   testWidgets(
     'A cover-only book shows equal or higher size without claiming savings',
     (t) async {
@@ -147,14 +165,14 @@ void main() {
       await _until(t, find.text('Estimated book size'));
       expect(find.text('No change in size'), findsOneWidget);
       expect(find.textContaining('Smaller file'), findsNothing);
-      await t.tap(find.text('Export copy…'));
+      await _export(t, destination);
       await _until(t, find.text('Verified copy'));
       expect(destination.lengthSync(), greaterThan(source.size));
       expect(find.textContaining('larger'), findsOneWidget);
       expect(find.textContaining('Smaller file'), findsNothing);
       expect(find.text('Same image quality.'), findsOneWidget);
     },
-    skip: !Platform.isWindows || encoder.isEmpty,
+    skip: skip,
   );
 
   for (final enhanced in [true, false]) {
@@ -220,11 +238,11 @@ void main() {
           await t.pumpAndSettle();
         }
 
-        await t.tap(find.text('Export copy…'));
+        await _export(t, occupied);
         await _until(t, find.textContaining('already in use'));
         expect(occupied.readAsStringSync(), 'keep');
         picker.path = destination.path;
-        await t.tap(find.text('Export copy…'));
+        await _export(t, destination);
         await _until(t, find.text('Verified copy'));
         expect(
           find.text('Smaller file. Same image quality.'),
@@ -242,7 +260,7 @@ void main() {
         expect(find.byType(TabletOptimizationDialog), findsNothing);
         expect(t.takeException(), isNull);
       },
-      skip: !Platform.isWindows || encoder.isEmpty,
+      skip: skip,
     );
   }
 }

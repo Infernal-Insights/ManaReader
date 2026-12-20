@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'brand.dart';
+import 'desktop_access.dart';
 import 'folder_dialog.dart';
 import 'folder_import.dart';
 import 'formats.dart';
@@ -145,7 +146,7 @@ Future<void> _configureCleanup(BuildContext context, Manager m) async {
                   const SizedBox(height: 12),
                   input(prompt, 'Title instructions', lines: 4),
                   const Text(
-                    'Saved on this PC and shared with the filenames in each prompt. Keep private details out of these instructions.',
+                    'Saved on this computer and shared with the filenames in each prompt. Keep private details out of these instructions.',
                     style: _secondary,
                   ),
                   const Divider(height: 28),
@@ -293,6 +294,14 @@ class _DesktopState extends State<DesktopManager> {
   Future<void> addFolder() async {
     final folder = await FilePicker.platform.getDirectoryPath();
     if (!mounted || folder == null || locked) return;
+    if (Platform.isMacOS) {
+      final saved = await macAccess.remember(folder);
+      if (!mounted || locked) return;
+      if (!saved) {
+        note('Could not save access to this folder. Please choose it again.');
+        return;
+      }
+    }
     if (m.roots.contains(folder)) {
       note(
         'Already watching this folder. Choose Scan now to check for new books.',
@@ -329,11 +338,11 @@ class _DesktopState extends State<DesktopManager> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Find completed books in qBittorrent on this PC. ManaShelf reads the download list without changing your torrents.',
+                    'Find completed books in qBittorrent on this computer. ManaShelf reads the download list without changing your torrents.',
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Enable the Web UI in qBittorrent settings. Enter its port and sign-in details for this PC (127.0.0.1).',
+                    'Enable the Web UI in qBittorrent settings. Enter its port and sign-in details for this computer (127.0.0.1).',
                     style: _secondary,
                   ),
                   const SizedBox(height: 8),
@@ -347,6 +356,11 @@ class _DesktopState extends State<DesktopManager> {
                           : null;
                     },
                   ),
+                  if (Platform.isMacOS)
+                    const Text(
+                      'Choose your downloads folder in ManaShelf to grant macOS access to completed files.',
+                      style: _secondary,
+                    ),
                   input(user, 'Web UI username'),
                   input(password, 'Web UI password', secret: true),
                   input(
@@ -462,8 +476,13 @@ class _DesktopState extends State<DesktopManager> {
       final added = await showDialog<int>(
         context: context,
         barrierDismissible: false,
-        builder: (_) =>
-            FolderDialog(widget.shelf, null, m.approved, selection: files),
+        builder: (_) => FolderDialog(
+          widget.shelf,
+          null,
+          m.approved,
+          selection: files,
+          fromManager: true,
+        ),
       );
       if (mounted && added == books.length) setState(selected.clear);
       return;
@@ -583,7 +602,7 @@ class _DesktopState extends State<DesktopManager> {
           title: Text(summary),
           content: SingleChildScrollView(
             child: Text(
-              '${original == null ? "Unsent books stay selected." : "Your exported copy is saved on this PC."}\n\n${failed.join("\n\n")}',
+              '${original == null ? "Unsent books stay selected." : "Your exported copy is saved on this computer."}\n\n${failed.join("\n\n")}',
             ),
           ),
           actions: [
@@ -842,10 +861,14 @@ class _DesktopState extends State<DesktopManager> {
                     tooltip: 'Stop watching this folder. Books stay on disk.',
                     onPressed: locked
                         ? null
-                        : () {
+                        : () async {
                             m.automatic = false;
                             m.roots.remove(folder);
                             m.save();
+                            if (Platform.isMacOS) {
+                              await macAccess.prune(widget.shelf, m.roots);
+                              if (!mounted) return;
+                            }
                             m.scan();
                           },
                     icon: const Icon(Icons.remove_circle_outline),
@@ -1215,7 +1238,7 @@ class _DesktopState extends State<DesktopManager> {
                   ? 'In Files, select up to $batchSize books and choose Suggest titles. Edit, approve or dismiss each suggestion here.'
                   : configured
                   ? 'Check your folders and completed downloads. Image ZIPs work just like CBZ comics.'
-                  : 'Find books in a folder and its subfolders without copying them. Choose what to read on this PC or send to a tablet.',
+                  : 'Find books in a folder and its subfolders without copying them. Choose what to read on this computer or send to a tablet.',
               textAlign: TextAlign.center,
               style: const TextStyle(height: 1.55, fontSize: 16),
             ),
@@ -1269,7 +1292,7 @@ class _DesktopState extends State<DesktopManager> {
         ? 'Optimize for tablet'
         : 'Select one CBZ or image ZIP to optimize for tablet';
     const importHint =
-        'Import here · Read in place or copy to Mana Reader on this PC';
+        'Import here · Read in place or copy to Mana Reader on this computer';
     const sendHint = 'Send to another device over Wi-Fi';
     final onOptimize = !locked && canOptimize
         ? () => optimize(batch.single)
@@ -1295,7 +1318,7 @@ class _DesktopState extends State<DesktopManager> {
               onPressed: suggest ? () => assistant(batch) : null,
               icon: const Icon(Icons.auto_awesome_outlined),
             ),
-            if (Platform.isWindows)
+            if (hasManaShelf)
               IconButton(
                 tooltip: tabletHint,
                 onPressed: onOptimize,
@@ -1328,7 +1351,7 @@ class _DesktopState extends State<DesktopManager> {
                       label: const Text('Suggest titles'),
                     ),
                   ),
-                  if (Platform.isWindows)
+                  if (hasManaShelf)
                     Tooltip(
                       message: tabletHint,
                       child: TextButton.icon(
@@ -1525,11 +1548,11 @@ class _DesktopState extends State<DesktopManager> {
                       ? 'Approvals apply to future imports and transfers. Original filenames stay the same.'
                       : batch.length > batchSize
                       ? 'To suggest titles, select up to $batchSize books at a time.'
-                      : Platform.isWindows &&
+                      : hasManaShelf &&
                             batch.length == 1 &&
                             formatLabel(batch.single.filename) == 'CBZ'
                       ? 'Choose the tablet icon to preview a smaller copy, or send the original over Wi-Fi.'
-                      : 'Select books to import into Mana Reader on this PC or send over Wi-Fi.',
+                      : 'Select books to import into Mana Reader on this computer or send over Wi-Fi.',
                   style: _secondary,
                 ),
               ),

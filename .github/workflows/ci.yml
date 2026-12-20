@@ -61,3 +61,29 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: dart test
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: stable
+          cache: true
+      - run: bash tool/check-macos.sh
+      - run: bash tool/package-macos.sh --test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mana-reader-macos-arm64-test-only
+          path: build/dmg/*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Show formatter differences
+        if: always()
+        run: |
+          dart format lib test
+          git diff --exit-code -- lib test

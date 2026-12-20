@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:win32/win32.dart' show GetDiskFreeSpaceEx;
 import 'catalog.dart';
+import 'desktop_access.dart';
 import 'formats.dart';
 import 'manager.dart';
 
@@ -54,6 +55,7 @@ Future<void> releaseBookFolder() async {
 
 Future<int?> freeBytes(Directory root) async {
   if (Platform.isAndroid) return folderChannel.invokeMethod<int>('freeBytes');
+  if (Platform.isMacOS) return macAccess.freeBytes();
   if (!Platform.isWindows) return null;
   return using((arena) {
     final value = arena<Uint64>();

@@ -48,6 +48,8 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
   bool enhanced = true, lossless = true, loading = false, choosing = false;
   bool exporting = false, stopping = false;
   String? error;
+  late String outputName =
+      '${p.basenameWithoutExtension(widget.source.filename)} (tablet).cbz';
 
   bool get locked => loading || choosing || exporting;
   int? get maxWidth => lossless || width == 0 ? null : width;
@@ -98,19 +100,39 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
     }
   }
 
+  Future<String?> chooseOutput() async {
+    if (!Platform.isMacOS) {
+      return FilePicker.platform.saveFile(
+        dialogTitle: 'Save a new tablet copy',
+        fileName: outputName,
+        type: FileType.custom,
+        allowedExtensions: ['cbz'],
+      );
+    }
+
+    // A sandboxed Save panel grants access only to the chosen file. Request
+    // the folder so we can stage, verify and exclusively rename beside it.
+    final name = outputName.trim();
+    if (name.isEmpty ||
+        name == '.' ||
+        name == '..' ||
+        name.contains('/') ||
+        name.contains('\x00')) {
+      throw const FormatException('Enter a filename without a folder path.');
+    }
+    final directory = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: 'Choose a folder for the tablet copy',
+    );
+    return directory == null ? null : p.join(directory, name);
+  }
+
   Future<void> export() async {
     setState(() {
       choosing = true;
       error = null;
     });
     try {
-      final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save a new tablet copy',
-        fileName:
-            '${p.basenameWithoutExtension(widget.source.filename)} (tablet).cbz',
-        type: FileType.custom,
-        allowedExtensions: ['cbz'],
-      );
+      final path = await chooseOutput();
       if (!mounted || path == null) return;
       final destination = File(p.extension(path).isEmpty ? '$path.cbz' : path);
       if (p.extension(destination.path).toLowerCase() != '.cbz') {
@@ -379,6 +401,13 @@ class _OptimizationState extends State<TabletOptimizationDialog> {
           ],
         ),
       ),
+      if (Platform.isMacOS)
+        TextFormField(
+          initialValue: outputName,
+          enabled: !locked,
+          decoration: const InputDecoration(labelText: 'Copy filename'),
+          onChanged: (name) => outputName = name,
+        ),
       if (!showEstimate) formatNote,
     ],
   );
