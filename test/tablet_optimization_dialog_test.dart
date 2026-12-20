@@ -107,14 +107,8 @@ void main() {
           ..addFile(ArchiveFile.bytes('page2.png', page)),
       ),
     );
-    manager.files.add(
-      DesktopFile(
-        original.path,
-        original.lengthSync(),
-        original.lastModifiedSync().millisecondsSinceEpoch,
-        root.path,
-      ),
-    );
+    // Match the production scanner's FileStat timestamp precision on macOS.
+    manager.files.add(discover([root.path]).files.single);
   });
 
   tearDown(() async {
@@ -153,12 +147,7 @@ void main() {
           ),
         ),
       );
-      final source = DesktopFile(
-        original.path,
-        original.lengthSync(),
-        original.lastModifiedSync().millisecondsSinceEpoch,
-        root.path,
-      );
+      final source = discover([root.path]).files.single;
       final destination = File(p.join(root.path, 'Cover.cbz'));
       FilePicker.platform = _Picker(destination.path);
       await t.pumpWidget(MaterialApp(home: TabletOptimizationDialog(source)));

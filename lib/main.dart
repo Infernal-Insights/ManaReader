@@ -328,7 +328,7 @@ class _LibraryState extends State<Library> {
         builder: (_) =>
             FolderDialog(shelf, folder, manager?.approved ?? const {}),
       );
-      if (Platform.isMacOS) await pruneAccess();
+      if (Platform.isMacOS) unawaited(pruneAccess());
       if (mounted) {
         setState(() {
           if ((added ?? 0) > 0) reset();
@@ -407,7 +407,7 @@ class _LibraryState extends State<Library> {
           selection: FolderScan(picked, unavailable),
         ),
       );
-      if (Platform.isMacOS) await pruneAccess();
+      if (Platform.isMacOS) unawaited(pruneAccess());
       if (mounted) setState(reset);
     } catch (_) {
       if (mounted) {
@@ -691,7 +691,7 @@ class _LibraryState extends State<Library> {
         final remaining = shelf.books.toSet();
         failed = books.where(remaining.contains).toList();
       }
-      if (Platform.isMacOS) await pruneAccess();
+      if (Platform.isMacOS) unawaited(pruneAccess());
       if (!mounted) return;
       setState(() {
         progress = '';

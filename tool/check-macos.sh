@@ -9,13 +9,14 @@ cd "$(dirname "$0")/.."
 bash tool/prepare-macos.sh
 flutter pub get
 bash tool/bundle-macos-webp.sh
-flutter test --no-pub --dart-define=MANA_TEST_CWEBP="$PWD/build/macos-webp/cwebp-test"
 flutter build macos --release --no-pub
 app="build/macos/Build/Products/Release/Mana Reader.app"
 test -x "$app/Contents/Helpers/cwebp"
 test -s "$app/Contents/Resources/WebP-LICENSE.txt"
-lipo -verify_arch arm64 "$app/Contents/MacOS/Mana Reader"
+lipo "$app/Contents/MacOS/Mana Reader" -verify_arch arm64
 codesign --verify --deep --strict --verbose=2 "$app"
+# Use the PDF engine from the assembled product in the test harness.
+flutter test --no-pub --dart-define=MANA_TEST_CWEBP="$PWD/build/macos-webp/cwebp-test"
 # Run native bookmark tests in the actual app sandbox.
 xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Debug \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath "$PWD/build/macos" \

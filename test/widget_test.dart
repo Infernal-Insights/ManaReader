@@ -122,6 +122,20 @@ void main() {
     }
   });
   test('PDF opens and generates a cover', () async {
+    // flutter_tester does not link the app's PDFium XCFramework on macOS.
+    // Exercise the same native library that ships with the release app.
+    if (Platform.isMacOS) {
+      final pdfium = File(
+        'build/macos/Build/Products/Release/Mana Reader.app/'
+        'Contents/Frameworks/PDFium.framework/PDFium',
+      ).absolute;
+      expect(
+        pdfium.existsSync(),
+        isTrue,
+        reason: 'Build the macOS release app before running PDF tests.',
+      );
+      Pdfrx.pdfiumModulePath = pdfium.path;
+    }
     Pdfrx.cacheDirectoryPath = shelf.root.path;
     await pdfrxFlutterInitialize();
     final pdf = StringBuffer('%PDF-1.4\n');

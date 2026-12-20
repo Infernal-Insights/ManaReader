@@ -12,7 +12,7 @@ bash tool/package-macos.sh --test
 open "build/macos/Build/Products/Release/Mana Reader.app"
 ```
 
-The first command generates icons from the reader artwork, builds and smoke-tests a pinned WebP encoder, runs Flutter tests, builds the release app, verifies the local signature and runs the native bookmark tests. The second produces a test-only DMG and a checksum in `build/dmg`. The **macos** job on the pull request runs these checks on an arm64 GitHub-hosted runner. Its temporary artifact is for build verification. Do not redistribute the test DMG or disable Gatekeeper.
+The first command generates icons from the reader artwork, builds and smoke-tests a pinned WebP encoder, builds the release app, verifies the local signature and runs the Flutter and native bookmark tests. The second produces a test-only DMG and a checksum in `build/dmg`. The **macos** job on the pull request runs these checks on an arm64 GitHub-hosted runner. Its temporary artifact is for build verification. Do not redistribute the test DMG or disable Gatekeeper.
 
 ## Interactive checks
 
