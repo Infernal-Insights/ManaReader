@@ -260,11 +260,14 @@ summary:hover, details[open] summary { color: var(--teal); }
   display: block;
   aspect-ratio: 2 / 3;
   border-radius: 4px;
-  background: url("./assets/manga-covers.webp") no-repeat left center / 303% auto;
   box-shadow: 0 2px 4px #08274738;
 }
-.ember { background-position: center; }
-.moon { background-position: right center; }
+.cover.night { background: url("./assets/night-reader-cover.webp") center / cover no-repeat; }
+.cover:is(.sky, .ember, .moon) {
+  background: url("./assets/manga-covers.webp") no-repeat left center / 303% auto;
+}
+.cover.ember { background-position: center; }
+.cover.moon { background-position: right center; }
 .jackets .cover {
   width: 131%;
   margin-left: -15.5%;
@@ -281,7 +284,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   background: linear-gradient(90deg, #05172754, #ffffff26 2%, #05172742 4%, transparent 6%);
 }
 .jackets .sky { --rise: 7%; --tilt: -13deg; }
-.jackets .artist { --rise: -5%; --tilt: -5deg; z-index: 2; }
+.jackets .night { --rise: -5%; --tilt: -5deg; z-index: 2; }
 .jackets .ember { --rise: 0%; --tilt: 4deg; z-index: 1; }
 .jackets .moon { --rise: 9%; --tilt: 13deg; }
 @media (hover: hover) {
