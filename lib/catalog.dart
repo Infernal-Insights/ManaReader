@@ -942,6 +942,61 @@ class Shelf {
     return Directory(p.join(root.path, 'link-$id'));
   }
 
+  /// Explorer opens one document at a time. Look up its path or an exact
+  /// library copy without fingerprinting every comic on every connected drive.
+  Future<Book> linkForReading(
+    String path,
+    int size, {
+    Labels? labels,
+    CatalogMatch? match,
+  }) => _mutate(() async {
+    final dir = linkDir(path);
+    final id = p.basename(dir.path);
+    final existing = books.firstWhereOrNull(
+      (b) => p.equals(b.dir.path, dir.path),
+    );
+    if (existing != null) return existing;
+
+    final hidden = privateEntryIds();
+    const private = FormatException('Open this book from Private library.');
+    if (hidden.contains(id)) throw private;
+    // Copied books are keyed by content. Hash only if there is a candidate
+    // of this size, including private copies that must stay out of the shelf.
+    final copies = [
+      for (final book in books)
+        if (!book.linked) book.dir,
+      for (final key in hidden)
+        if (!key.startsWith('link-')) Directory(p.join(privateRoot.path, key)),
+    ];
+    for (final copy in copies) {
+      if ((await File(p.join(copy.path, 'source')).stat()).size != size) {
+        continue;
+      }
+      final hash = (await sha256.bind(File(path).openRead()).first).toString();
+      if (hidden.contains(hash)) throw private;
+      final saved = books.firstWhereOrNull(
+        (b) => p.basename(b.dir.path) == hash,
+      );
+      if (saved != null && await File(saved.path).exists()) return saved;
+      break;
+    }
+    final name = p.basename(path);
+    final title = labels ?? identify(name);
+    final book = Book(dir, {
+      'linkedPath': path,
+      'name': name,
+      'series': title.series,
+      'issue': title.issue,
+      'customLabels': labels != null,
+      'added': DateTime.now().millisecondsSinceEpoch,
+      ...catalogFields(match),
+    });
+    // Prepare first, so a broken file never appears on the shelf. Complete
+    // pending removal before writing into the same cache directory again.
+    await _writeNewLinks([book], prepare: book.prepare);
+    return book;
+  });
+
   Future<void> _writeLinks(Iterable<Book> entries) async {
     if (_brokenIndex) {
       throw const FormatException('Cannot update the damaged folder index.');
@@ -995,7 +1050,10 @@ class Shelf {
         return pending.length;
       });
 
-  Future<void> _writeNewLinks(List<Book> pending) async {
+  Future<void> _writeNewLinks(
+    List<Book> pending, {
+    Future<void> Function()? prepare,
+  }) async {
     if (isPrivate) {
       // Private links live entirely in their own book folders. Never publish
       // their names or source paths to the main library's links.json.
@@ -1031,6 +1089,7 @@ class Shelf {
         await _clearRemoved(id);
       }
     }
+    if (prepare != null) await prepare();
     await _writeLinks([...books, ...pending]);
     books.insertAll(0, pending);
   }

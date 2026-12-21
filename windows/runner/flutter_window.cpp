@@ -1,8 +1,17 @@
 #include "flutter_window.h"
 
+#include <flutter/basic_message_channel.h>
+#include <flutter/standard_message_codec.h>
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+flutter::BasicMessageChannel<> LaunchChannel(flutter::FlutterEngine* engine) {
+  return {engine->messenger(), "mana_reader/windows_launch",
+          &flutter::StandardMessageCodec::GetInstance()};
+}
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -25,6 +34,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  // Queue activations while Dart is loading the shelf before its first frame.
+  LaunchChannel(flutter_controller_->engine()).Resize(16);
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -62,6 +73,19 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   switch (message) {
+    case WM_COPYDATA: {
+      const auto* data = reinterpret_cast<const COPYDATASTRUCT*>(lparam);
+      if (!flutter_controller_ || !data || data->dwData != kOpenDocument ||
+          !data->lpData || !data->cbData || data->cbData > 4 * 32768) {
+        return FALSE;
+      }
+      const std::string argument(static_cast<const char*>(data->lpData),
+                                 data->cbData);
+      if (argument.find('\0') != std::string::npos) return FALSE;
+      LaunchChannel(flutter_controller_->engine())
+          .Send(flutter::EncodableValue(argument));
+      return TRUE;
+    }
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;

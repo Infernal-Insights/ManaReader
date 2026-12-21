@@ -21,6 +21,8 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: dart analyze lib test
       - run: flutter build windows --release --no-pub
+      - run: ./tool/package-windows-installer.ps1
+      - run: ./tool/test-windows-installer.ps1
       - run: flutter test --no-pub --dart-define=MANA_TEST_CWEBP=build/windows/x64/runner/Release/data/webp/cwebp.exe
       - run: flutter test --no-pub --dart-define=MANA_STORE_BUILD=true --dart-define=DESKTOP_URL=https://www.manareader.com/windows/ --dart-define=MANA_TEST_CWEBP=build/windows/x64/runner/Release/data/webp/cwebp.exe
       - run: flutter test --no-pub --dart-define=MANA_CHATGPT_PREVIEW=true test/title_assistant_test.dart test/chatgpt_librarian_test.dart

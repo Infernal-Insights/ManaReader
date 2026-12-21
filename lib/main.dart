@@ -31,6 +31,7 @@ import 'folder_dialog.dart';
 import 'folder_import.dart';
 import 'private_access.dart';
 import 'private_library.dart';
+import 'windows_open.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -58,16 +59,17 @@ Future<void> main(List<String> arguments) async {
   final accessReady = await macAccess.restore();
   final shelf = await Shelf.open(root);
   final hardware = Platform.isWindows ? TranslationHardware(root) : null;
+  final book = Platform.isWindows ? windowsBookArgument(arguments) : null;
   runApp(
     ManaReader(
       shelf,
       accessReady: accessReady,
-      startInManaShelf: arguments.contains('--manashelf'),
+      initialBook: book,
+      startInManaShelf: book == null && arguments.contains('--manashelf'),
       hardware: hardware,
     ),
   );
-  // The portable Windows package has no installer. Both desktop entry
-  // points and the embedded ShelfHost share this first-run calibration.
+  // Both desktop entry points share this first-run calibration.
   if (hardware != null) unawaited(hardware.start());
 }
 
@@ -76,12 +78,14 @@ class ManaReader extends StatefulWidget {
     this.shelf, {
     super.key,
     this.startInManaShelf = false,
+    this.initialBook,
     this.accessReady = true,
     this.hardware,
   });
   final TranslationHardware? hardware;
   final Shelf shelf;
   final bool startInManaShelf;
+  final String? initialBook;
   final bool accessReady;
 
   @override
@@ -89,6 +93,8 @@ class ManaReader extends StatefulWidget {
 }
 
 class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
+  final _desktopKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +144,8 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
           : TranslationWorkspace(queue: translations!, child: child!),
       home: Library(
         widget.shelf,
+        initialBook: widget.initialBook,
+        desktopKey: _desktopKey,
         manager: manager,
         accessReady: widget.accessReady,
       ),
@@ -146,7 +154,8 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
           : '/',
       routes: {
         if (manager != null)
-          _shelfRoute: (_) => DesktopManager(manager!, widget.shelf),
+          _shelfRoute: (_) =>
+              DesktopManager(manager!, widget.shelf, key: _desktopKey),
       },
     ),
   );
@@ -209,12 +218,16 @@ class Library extends StatefulWidget {
     super.key,
     this.manager,
     this.mainShelf,
+    this.initialBook,
+    this.desktopKey,
     this.accessReady = true,
     this.lock,
   });
   final Shelf shelf;
   final Manager? manager;
   final Shelf? mainShelf;
+  final GlobalKey? desktopKey;
+  final String? initialBook;
   final bool accessReady;
   final VoidCallback? lock;
   @override
@@ -245,6 +258,36 @@ class _LibraryState extends State<Library> {
   void initState() {
     super.initState();
     pruneAccess();
+    if (!private && (Platform.isWindows || widget.initialBook != null)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.initialBook case final path?) unawaited(openDocument(path));
+        if (Platform.isWindows) {
+          windowsLaunchChannel.setMessageHandler((value) async {
+            if (!mounted || value is! String) return null;
+            if (value == '--reader' || value == '--manashelf') {
+              final desktop = widget.desktopKey?.currentContext;
+              final navigator = Navigator.of(context);
+              if (value == '--reader') {
+                if (desktop != null &&
+                    ModalRoute.of(desktop)?.isCurrent == true) {
+                  await navigator.maybePop();
+                }
+              } else if (desktop == null &&
+                  (ModalRoute.of(context)?.isCurrent == true ||
+                      _reader?.isCurrent == true)) {
+                unawaited(openManager());
+              } else if (desktop != null && _reader?.isCurrent == true) {
+                await navigator.maybePop();
+              }
+            } else if (windowsBookArgument([value]) case final path?) {
+              await openDocument(path);
+            }
+            return null;
+          });
+        }
+      });
+    }
     if (!widget.accessReady) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -556,6 +599,9 @@ class _LibraryState extends State<Library> {
 
   @override
   void dispose() {
+    if (!private && Platform.isWindows) {
+      windowsLaunchChannel.setMessageHandler(null);
+    }
     wireless?.refreshLibrary = null;
     final link = wireless;
     if (link is ReaderLink) link.libraryReady = null;
@@ -857,6 +903,33 @@ class _LibraryState extends State<Library> {
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 12),
+              if (Platform.isWindows && !private)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.open_in_new, color: teal),
+                  title: const Text('Default apps in Windows'),
+                  subtitle: const Text(
+                    'Choose Mana Reader for comics and ebooks.',
+                  ),
+                  onTap: () async {
+                    final url = Uri.parse(
+                      'ms-settings:defaultapps?registeredAppUser=Mana%20Reader',
+                    );
+                    try {
+                      if (await launchUrl(
+                        url,
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                        return;
+                      }
+                    } on PlatformException {
+                      // Fall back to directions on older installations.
+                    }
+                    if (mounted) {
+                      snack('Open Windows Settings → Apps → Default apps.');
+                    }
+                  },
+                ),
               if (count > 1)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -1189,6 +1262,33 @@ class _LibraryState extends State<Library> {
     }
   }
 
+  late bool _startingDocument = widget.initialBook != null;
+  int _launch = 0;
+  PageRoute<bool>? _reader;
+
+  Future<void> openDocument(String path) async {
+    final request = ++_launch;
+    try {
+      final book = await windowsBook(shelf, manager, path);
+      if (!mounted || request != _launch || book.reading) return;
+      if (book.linked) await book.openLink();
+      if (!mounted || request != _launch || book.reading) return;
+      unawaited(showReader(book, external: true));
+    } on FormatException catch (e) {
+      if (mounted && request == _launch) {
+        snack('Could not open this book. ${e.message}');
+      }
+    } catch (_) {
+      if (mounted && request == _launch) {
+        snack('Could not open this book. Check the file and its location.');
+      }
+    } finally {
+      if (mounted && request == _launch) {
+        setState(() => _startingDocument = false);
+      }
+    }
+  }
+
   Future<void> read(Book b) async {
     if (b.linked) {
       setState(() => progress = 'Opening book…');
@@ -1221,17 +1321,29 @@ class _LibraryState extends State<Library> {
       }
       if (!mounted) return;
     }
-    final directionTip = takeDirectionTip(b);
-    final finished = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Reader(
-          b,
-          showDirectionTip: directionTip,
-          firstOpen: takeTouchGuide(),
-        ),
-      ),
+    await showReader(b);
+  }
+
+  Future<void> showReader(Book b, {bool external = false}) async {
+    final reader = Reader(
+      b,
+      showDirectionTip: takeDirectionTip(b),
+      firstOpen: takeTouchGuide(),
     );
+    final navigator = Navigator.of(context);
+    final previous = _reader;
+    final PageRoute<bool> route = external
+        ? PageRouteBuilder<bool>(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => reader,
+          )
+        : MaterialPageRoute<bool>(builder: (_) => reader);
+    _reader = route;
+    final finished = external && previous?.isCurrent == true
+        ? await navigator.pushReplacement<bool, bool>(route)
+        : await navigator.push<bool>(route);
+    if (_reader == route) _reader = null;
     b.releaseText();
     if (!mounted) {
       return;
@@ -2781,6 +2893,13 @@ class _LibraryState extends State<Library> {
     // A direct ManaShelf launch can import books before Reader first appears.
     // Refresh this view when its route becomes current, including that first pop.
     if (manager != null) ModalRoute.isCurrentOf(context);
+    if (_startingDocument) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(semanticsLabel: 'Opening book'),
+        ),
+      );
+    }
     final books = shelf.books;
     final screen = MediaQuery.sizeOf(context);
     final scaling = MediaQuery.textScalerOf(context).scale(14) / 14;

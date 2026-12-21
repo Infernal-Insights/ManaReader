@@ -18,7 +18,7 @@ The [Mac build and test guide](docs/macos-preview.md) covers the Apple silicon p
 
 ManaShelf is built into Mana Reader for Windows. Use it to organize books and send them to a tablet.
 
-1. Extract the complete Windows ZIP and open **mana_reader.exe**. Choose **Open ManaShelf** on an empty shelf or **ManaShelf** above an existing library. In a narrow window, use the ManaShelf icon. To start directly in ManaShelf, use `mana_reader.exe --manashelf`.
+1. Install the [Windows preview](https://www.manareader.com/windows/). Open **ManaShelf** from the desktop, the Start menu or Mana Reader. Both shortcuts use one application and one library.
 2. Select **Choose a folder**. The manager recursively lists supported books in place. It only reads filenames, sizes and timestamps during discovery. It does not check the pages until you import a book. Sources are separate from the regular reading shelf.
 3. Select one or more files. Choose **Add to Mana Reader** to link or copy them into the Windows reading shelf, or **Send to device** to transfer only those books. A pencil lets you edit a title. Approved labels apply to new imports and transfers. If a linked title differs in Reader, you can keep your edit or update both apps.
 4. For a one-time transfer on the same trusted network, open **Receive over Wi-Fi → Receive a one-time transfer** on the tablet. In Windows, enter the full HTTPS address and eight-digit session code in **Send to device**. Compare the verification number on both devices before sending. Keep the receiving screen open. Ensure the device has space for each book, including files larger than 1 GiB.
@@ -57,7 +57,13 @@ Only the local option supports scheduled cleanup in the app. External methods sh
 
 ## Desktop download page for distribution
 
-The [public download and support pages](https://www.manareader.com/) deploy from `site/`. The [Windows page](https://www.manareader.com/windows/) explains how to install the published Windows ZIP and send books from ManaShelf. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
+The [public download and support pages](https://www.manareader.com/) deploy from `site/`. The [Windows page](https://www.manareader.com/windows/) explains how to install the MSI and send books from ManaShelf. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
+
+### Opening books in Windows
+
+Open a comic or ebook with **Mana Reader** in Explorer. It opens directly in the reader and remembers your place. New files are linked in place. The installer registers CBZ, CBR, CB7, CBT, EPUB, MOBI, AZW, AZW3, FB2, DjVu, DJV and UMD. To change an existing default, use **Open with → Choose another app → Mana Reader → Always** or **Library settings → Default apps in Windows**. General archives including ZIP stay with their existing apps. You can still import them inside Reader.
+
+To build the x64 installer, start with a clean checkout, Flutter, Visual Studio C++ tools, PowerShell 7.2+ and the .NET 9 SDK or newer. Run `flutter pub get`, `flutter build windows --release --no-pub`, `./tool/package-windows-installer.ps1` and `./tool/test-windows-installer.ps1`. The packaging script installs pinned WiX build tools locally under `build/installer/obj`. Publish only the MSI and SHA-256 file in `build/installer`. Increment the three-part MSI version with `-Version` on each upgrade. The per-user installer keeps books and library data outside the program folder.
 
 ## Add a whole folder
 
@@ -71,7 +77,7 @@ Large linked collections appear before all covers are ready. Mana Reader checks 
 
 ## First library
 
-1. Install Mana Reader on a test tablet or extract the complete Windows ZIP and run mana_reader.exe alongside its data folder and DLLs. Choose **Add books** for individual files or **Add a folder** to bring in an entire series.
+1. Install Mana Reader on a test tablet or use the Windows installer and launch Mana Reader from the desktop. Choose **Add books** for individual files or **Add a folder** to bring in an entire series.
 2. Use **Add books → Choose files** for PDF, EPUB, TXT, CBZ/ZIP, CBR/RAR, CB7/7Z and CBT/TAR. Selected loose images form one comic in natural filename order. Use **Add books → Import image folder** to combine images from one folder. If Android denies direct folder access, select the images through **Add books**. Allow extra storage for any copies and temporary files.
 3. For wireless import, use the encrypted ManaShelf connection described above. To upload regular books from a browser, choose **Use browser or older ManaShelf (unencrypted)** in the receiver and enter its new HTTP address and code in the browser. Use that option only on a trusted home network. Leave the receiver open until the last file arrives. A VPN, guest Wi-Fi isolation or firewall may prevent connections.
 4. Open a stack to browse issues. Use the library icon to switch between stacks and books. Choose **Select** or hold a cover, select books or stacks, then choose **Group into series**. If filters are active, only displayed books in each stack are selected. Use the three-dot menu on an individual book to edit its series, issue, reading direction, finished state and rating. The original filename remains searchable.

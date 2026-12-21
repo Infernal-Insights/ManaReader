@@ -1,0 +1,78 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Mana Reader" Manufacturer="Infernal Insights"
+           Version="$(Version)" Language="1033" Scope="perUser"
+           UpgradeCode="EA62D11A-A812-403D-83D2-264B394F8424">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Mana Reader is already installed."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
+    <Icon Id="Reader.ico" SourceFile="$(ReaderIcon)"/>
+    <Icon Id="Shelf.ico" SourceFile="ManaShelf.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Reader.ico"/>
+    <Property Id="ARPHELPLINK" Value="https://www.manareader.com/support/"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://www.manareader.com/windows/"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Mana Reader"/>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="DesktopFolder"/>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+
+    <Feature Id="Main" Title="Mana Reader and ManaShelf" Level="1">
+      <ComponentGroupRef Id="Payload"/>
+      <ComponentRef Id="ShellIntegration"/>
+    </Feature>
+
+    <ComponentGroup Id="Payload" Directory="INSTALLFOLDER">
+      <?include Payload.wxi?>
+    </ComponentGroup>
+    <Component Id="ShellIntegration" Directory="INSTALLFOLDER" Guid="*">
+      <?foreach location in DesktopFolder;ProgramMenuFolder?>
+        <Shortcut Id="Reader$(location)" Directory="$(location)" Name="Mana Reader"
+                  Target="[#ReaderExe]" WorkingDirectory="INSTALLFOLDER" Icon="Reader.ico"
+                  Description="Read comics and ebooks"/>
+        <Shortcut Id="Shelf$(location)" Directory="$(location)" Name="ManaShelf"
+                  Target="[#ReaderExe]" Arguments="--manashelf" WorkingDirectory="INSTALLFOLDER"
+                  Icon="Shelf.ico" Description="Organize books and send them to your devices"/>
+      <?endforeach?>
+      <RemoveFolder Id="RemoveAppFolder" On="uninstall"/>
+      <RemoveFolder Id="RemoveEmptyPrograms" Directory="UserPrograms" On="uninstall"/>
+      <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="Mana Reader"
+                     Type="string" Value="Software\Infernal Insights\Mana Reader\Capabilities" KeyPath="yes"/>
+      <?define Capabilities="Software\Infernal Insights\Mana Reader\Capabilities"?>
+      <RegistryKey Root="HKCU" Key="$(Capabilities)">
+        <RegistryValue Name="ApplicationName" Type="string" Value="Mana Reader"/>
+        <RegistryValue Name="ApplicationDescription" Type="string" Value="Read comics and ebooks offline."/>
+        <RegistryValue Name="ApplicationIcon" Type="string" Value="&quot;[#ReaderExe]&quot;,0"/>
+      </RegistryKey>
+      <!-- Register as a candidate. Windows owns UserChoice and existing defaults. -->
+      <RegistryKey Root="HKCU" Key="Software\Classes\Applications\mana_reader.exe">
+        <RegistryValue Name="FriendlyAppName" Type="string" Value="Mana Reader"/>
+        <RegistryValue Key="shell\open\command" Type="string" Value='"[#ReaderExe]" "%1"'/>
+      </RegistryKey>
+      <?foreach ext in cbz;cbr;cb7;cbt;epub;mobi;azw;azw3;fb2;djvu;djv;umd?>
+        <RegistryValue Root="HKCU" Key="$(Capabilities)\FileAssociations"
+                       Name=".$(ext)" Type="string" Value="ManaReader.$(ext)"/>
+        <RegistryValue Root="HKCU" Key="Software\Classes\.$(ext)\OpenWithProgids"
+                       Name="ManaReader.$(ext)" Type="string" Value=""/>
+        <RegistryValue Root="HKCU" Key="Software\Classes\Applications\mana_reader.exe\SupportedTypes"
+                       Name=".$(ext)" Type="string" Value=""/>
+        <RegistryKey Root="HKCU" Key="Software\Classes\ManaReader.$(ext)">
+          <RegistryValue Type="string" Value="Mana Reader book (.$(ext))"/>
+          <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[#ReaderExe]&quot;,0"/>
+          <RegistryValue Key="shell\open\command" Type="string" Value='"[#ReaderExe]" "%1"'/>
+        </RegistryKey>
+      <?endforeach?>
+    </Component>
+
+    <ui:WixUI Id="WixUI_Minimal"/>
+    <WixVariable Id="WixUILicenseRtf" Value="License.rtf"/>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Mana Reader"/>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
+    <CustomAction Id="LaunchReader" FileRef="ReaderExe" ExeCommand="" Execute="immediate" Return="asyncNoWait" Impersonate="yes"/>
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchReader"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed"/>
+    </UI>
+  </Package>
+</Wix>

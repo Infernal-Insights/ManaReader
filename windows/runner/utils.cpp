@@ -33,6 +33,19 @@ std::vector<std::string> GetCommandLineArguments() {
 
   // Skip the first argument as it's the binary name.
   for (int i = 1; i < argc; i++) {
+    // Resolve relative arguments in the launching process. The existing
+    // reader can have a different working directory.
+    if (argv[i][0] && argv[i][0] != L'-') {
+      const DWORD size = GetFullPathNameW(argv[i], 0, nullptr, nullptr);
+      if (size) {
+        std::vector<wchar_t> path(size);
+        const DWORD length = GetFullPathNameW(argv[i], size, path.data(), nullptr);
+        if (length && length < size) {
+          command_line_arguments.push_back(Utf8FromUtf16(path.data()));
+          continue;
+        }
+      }
+    }
     command_line_arguments.push_back(Utf8FromUtf16(argv[i]));
   }
 
