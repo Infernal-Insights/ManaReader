@@ -5,13 +5,13 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download the Windows preview of Mana Reader with ManaShelf. Add a folder, review the titles ManaShelf finds and sync books to your tablet.">
+  <meta name="description" content="Download Mana Reader for Windows 10 and 11. Open comics and ebooks directly from File Explorer, save reading layouts by series and organize folders with ManaShelf.">
   <meta name="theme-color" content="#04192f">
   <title>Download Mana Reader and ManaShelf for Windows</title>
   <link rel="canonical" href="https://www.manareader.com/windows/">
   <link rel="icon" href="../assets/manareader.png" type="image/png">
   <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../styles.css?v=reader-2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -22,9 +22,9 @@
         <span>Mana Reader</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="../#manashelf">Organize</a>
+        <a href="../#reader">Reader</a>
+        <a href="../#manashelf">ManaShelf</a>
         <a href="../support/">Help</a>
-        <a href="../privacy/">Privacy</a>
       </nav>
       <a class="nav-download" href="#download">
         <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
@@ -37,40 +37,47 @@
         <div>
           <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Windows x64 · Preview 1.0.0 RC2</p>
           <h1>Mana Reader for Windows</h1>
-          <p>Double-click a comic to start reading. One installer adds Mana Reader and ManaShelf to your desktop and Start menu.</p>
+          <p>Double-click a comic in File Explorer to open it at your last page. One free installer adds Mana Reader and ManaShelf to your desktop and Start menu.</p>
           <a id="download" class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.2/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
-          <p class="version">Unsigned MSI for Windows 10 and 11. Keep a backup of your books.</p>
+          <p class="version">Windows 10 or 11 · 64-bit Intel or AMD. This preview is unsigned, so Windows may show a warning.</p>
           <p class="version"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.2">Release notes and checksum (SHA-256)</a></p>
         </div>
         <img src="../assets/desktop-reader.webp" alt="" width="1080" height="720">
       </div>
     </div>
     <div class="article guide">
-      <h2>Install and open your first book</h2>
+      <h2 id="open">Open a book from File Explorer</h2>
       <ol>
         <li>Close any running preview. Open <strong>Mana-Reader-Windows-x64.msi</strong> and follow the installer. Your library and reading history stay in place.</li>
         <li>In File Explorer, double-click a CBZ, CBR, CB7, CBT or EPUB. If Windows asks, choose <strong>Mana Reader → Always</strong>. If another app opens, right-click the book and select <strong>Open with → Choose another app</strong>.</li>
         <li>To change several formats, open <strong>Library settings → Default apps in Windows</strong> in Mana Reader. Choose the file types you want. ZIP files keep their usual app.</li>
-        <li>Books opened from Explorer are read in place. For a whole series, choose <strong>Add a folder</strong> in the library, or <strong>Add books → Choose a folder</strong>.</li>
+        <li>Click the center of the page for controls. In a comic, choose <strong>View settings</strong> for the layout and reading direction. In a text ebook, choose <strong>Text settings</strong> for type size and spacing.</li>
       </ol>
+      <p><a href="../support/#reading">Set up two-page reading, bookmarks and text size</a>.</p>
+      <h2 id="folders">Add a whole series</h2>
+      <p>Choose <strong>Add a folder</strong> on the welcome screen or <strong>Add books → Choose a folder</strong> in your library. Check the titles found in that folder and its subfolders, then choose where to keep them.</p>
       <div class="storage-options">
         <div><h3>Read in place</h3><p>Save space by linking to the originals. If they’re on an external drive, plug it in to read. Moving a file breaks its link.</p></div>
         <div><h3>Copy into library</h3><p>Keep a separate copy on this PC. You can unplug the drive and keep reading. Allow enough space for the books you choose.</p></div>
       </div>
       <h2 id="organize">Organize books with ManaShelf</h2>
-      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.2/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
-      <p>ManaShelf comes with the Windows preview. You can skip it and read directly in Mana Reader.</p>
+      <p>Use ManaShelf when you want to review titles, check a series for gaps or watch a folder for new books. You can read in Mana Reader without opening ManaShelf.</p>
       <ol>
         <li>Open <strong>ManaShelf</strong> from your desktop or inside Mana Reader. Select <strong>Choose a folder</strong> to scan your collection.</li>
         <li>Check the books in <strong>Files</strong>. You can review titles before adding anything. Your original files keep their names.</li>
-        <li>Select the books you want and choose <strong>Import here</strong> to add them to Mana Reader on this PC.</li>
+        <li>Select the books you want and choose <strong>Add to Mana Reader</strong>.</li>
       </ol>
       <h3>Managing a growing collection</h3>
       <details>
+        <summary>Am I missing a volume?</summary>
+        <p id="review">Go to <strong>ManaShelf → Connections → Collection review</strong>. Check for gaps and repeated numbers in each series. A gap may be a special edition or an issue with the filename.</p>
+        <p>Choose <strong>Find duplicates</strong> to compare files and look for comics with identical page images, even when they were packed differently. Review the results before removing anything. The scan leaves your files alone.</p>
+      </details>
+      <details>
         <summary>How do I keep up with new downloads?</summary>
-        <p id="watch">In ManaShelf, open <strong>Sources &amp; schedule</strong>. Add your downloads folder and choose how often to check it. ManaShelf scans its subfolders too, so you can give each series its own folder.</p>
-        <p>While ManaShelf is open, new books appear in <strong>Files</strong>. Select a few chapters or an entire series and choose <strong>Import here</strong> to add them together.</p>
-        <p>If you already use qBittorrent’s Web UI on this PC, choose <strong>Connect qBittorrent</strong> and enter its local port and sign-in details. Filter by category to see just your completed book downloads. ManaShelf leaves the torrents alone.</p>
+        <p id="watch">Open <strong>ManaShelf → Connections → Watched folders</strong>. Choose <strong>Add folder</strong> and set a <strong>Scan schedule</strong>. ManaShelf checks subfolders too.</p>
+        <p>While ManaShelf is open, new books appear in <strong>Files</strong>. Select the ones you want and choose <strong>Add to Mana Reader</strong>.</p>
+        <p>Already using qBittorrent’s Web UI on this PC? Choose <strong>Connections → qBittorrent</strong>. Enter the local port and sign-in details to list completed downloads. You can filter by category.</p>
       </details>
       <details>
         <summary>What happens if I add the same book twice?</summary>
@@ -78,31 +85,29 @@
         <p><strong>Copy into library</strong> checks for identical content among stored copies, even when the filenames differ. Two editions with different contents can both appear.</p>
       </details>
       <details>
-        <summary>How can I get help with messy titles in the public preview?</summary>
-        <p id="titles">In <strong>Files</strong>, select up to 12 books and choose <strong>Suggest titles</strong>. Check the prompt before sharing it with a chat app such as ChatGPT or Claude. Paste the reply back into ManaShelf. In <strong>Review</strong>, edit, approve or dismiss each suggestion.</p>
-        <p>Copying and pasting works without an API key. For automatic suggestions, connect a provider in <strong>AI cleanup</strong> and turn on <strong>Request suggestions on each scan</strong>. You still choose which titles to keep. The provider receives filenames and instructions, and may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
+        <summary>How do I fix a title without renaming the file?</summary>
+        <p id="titles">Use the pencil in <strong>Files</strong> to edit a title. The label applies to new imports and transfers. Your original filename stays the same.</p>
+        <p>For help with several titles, select up to 12 books and choose <strong>Suggest titles</strong>. Check the filenames in the prompt before sharing it with a chat app, then paste the reply into ManaShelf. Approve, edit or dismiss the suggestions in <strong>Review</strong>.</p>
+        <p>For local or online options, open <strong>Connections → Title settings</strong>. Online providers may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
       </details>
       <details>
-        <summary>How does local AI with Ollama work?</summary>
-        <p id="ollama">You can use Ollama on your own PC to suggest titles in ManaShelf.</p>
-        <p><strong>No GPU needed.</strong> ManaShelf runs <a href="https://ollama.com/library/qwen3:0.6b">Qwen3 0.6B</a> on your CPU, one filename at a time. You don’t need an API key or a paid plan. There’s no per-title charge.</p>
+        <summary>Can I get title suggestions offline?</summary>
+        <p id="ollama">Yes. Once set up, Ollama runs on your PC and keeps your filenames local. It can run on your CPU without a dedicated GPU.</p>
         <ol>
-          <li><strong>Set up once.</strong> Install <a href="https://docs.ollama.com/windows">Ollama for Windows</a> on Windows 10 22H2 or newer. Allow at least 4 GB of disk space for Ollama plus about 523 MB for the model.</li>
-          <li><strong>Choose local processing.</strong> In ManaShelf, open <strong>Review → Title settings</strong>, select <strong>On this PC</strong> and choose <strong>Download model</strong> if prompted. Once the download finishes, save your settings.</li>
-          <li><strong>Try a few books.</strong> In <strong>Files</strong>, select up to 12 books. Choose <strong>Suggest titles → Run on this PC</strong>, then approve, edit or dismiss the results in <strong>Review</strong>.</li>
+          <li>Install <a href="https://docs.ollama.com/windows">Ollama for Windows</a>. You’ll also need the <a href="https://ollama.com/library/qwen3:0.6b">Qwen3 0.6B</a> model for titles.</li>
+          <li>Open <strong>ManaShelf → Connections → Title settings</strong>. Select <strong>On this PC</strong>, choose <strong>Download model</strong> if prompted and save your settings.</li>
+          <li>Select books in <strong>Files</strong>, choose <strong>Suggest titles</strong> and check the results in <strong>Review</strong>.</li>
         </ol>
-        <p>For occasional cleanups, leave <strong>Suggest titles on each scan</strong> off. Turn it on if you want ManaShelf to check unreviewed filenames when it scans your folders. You still approve each change.</p>
-        <p>At the end of each batch, ManaShelf asks Ollama to <a href="https://docs.ollama.com/faq#how-do-i-keep-a-model-loaded-in-memory-or-make-it-unload-immediately">unload the model</a> and free up memory. The model stays on disk for next time. Ollama itself can stay open in the background.</p>
-        <p><a href="../privacy/#local-ai">What stays on my PC?</a></p>
+        <p>Turn on <strong>Suggest titles on each scan</strong> for automatic local suggestions. You still approve the changes. <a href="../privacy/#local-ai">What stays on my PC?</a></p>
       </details>
       <details>
-        <summary>Will Mana Reader translate manga?</summary>
-        <p id="translation">In ManaShelf, select a comic in <strong>Files</strong> and choose <strong>Translate</strong>. You can also open <strong>Connections → Translation studio</strong>. You’ll be able to switch back to the original artwork.</p>
-        <p>Translation is experimental. Check names and short replies against the original artwork.</p>
+        <summary>How do I translate Japanese manga?</summary>
+        <p id="translation">Open <strong>ManaShelf → Connections → Translation studio</strong>. Japanese-to-English translation uses Ollama and the separate TranslateGemma 4B model. Follow the setup prompts, then select a comic in <strong>Files</strong> and choose <strong>Translate</strong>.</p>
+        <p>Read the English text alongside the original artwork. Translation and speech bubble placement are experimental, so check names and short replies against the original.</p>
       </details>
       <details>
         <summary>Can I add books from a server or network folder?</summary>
-        <p>Open <strong>Connections</strong> in the Windows preview. Choose your Komga library, an SMB network share, an SFTP server or a WebDAV folder. Enter the server details, sign in and select the books to import.</p>
+        <p>Open <strong>ManaShelf → Connections</strong>. Choose your Komga library, an SMB network share, an SFTP server or a WebDAV folder. Enter the server details, sign in and select the books to import.</p>
       </details>
       <details>
         <summary>How do I get metadata from AniList or MyAnimeList?</summary>
@@ -112,19 +117,34 @@
       </details>
       <details>
         <summary>Can I carry over my AniList or MyAnimeList ratings?</summary>
-        <p id="ratings">Online scores don’t import yet. Choose <strong>Reading list</strong> in the AniList or MyAnimeList connection to find a series and check how many chapters you’ve read. Your online list stays unchanged.</p>
-        <p>In the Windows preview, open <strong>Book details</strong> to give a book up to five stars. Choose <strong>Sort books → Rating</strong> to see your favorites first. These ratings stay on this device.</p>
+        <p id="ratings">Yes. First <a href="#catalogs">match your books</a>. In <strong>ManaShelf → Connections</strong>, open <strong>AniList account</strong> or <strong>MyAnimeList account</strong>. You’ll need a registered desktop client ID or an existing access token.</p>
+        <p>Choose <strong>Compare → To Mana Reader</strong>. Select the rating or completed chapter and volume counts to import, then choose <strong>Update Reader</strong>. Updating the online list is a separate step that requires confirmation.</p>
+        <p>To keep ratings local, use <strong>Book details</strong> in Mana Reader and give each book up to five stars. Choose <strong>Sort books → Rating</strong> to see your favorites first.</p>
       </details>
       <details>
         <summary>How do I organize several books at once?</summary>
         <p id="categories">Select the books in your library and choose <strong>Add labels</strong> to apply a genre, subgenre or category to the whole selection. Try “Rainy day reads” for a mix of comforting favorites or “Read next” for a short list of books you’ve been meaning to start.</p>
       </details>
+      <h2 id="transfer">Send books to an Android test device</h2>
+      <p>These steps require the Android closed test build. To send a book once, connect both devices to the same trusted Wi-Fi network.</p>
+      <ol>
+        <li>On the phone or tablet, open <strong>Library settings → Wi-Fi sync → Receive a one-time transfer</strong>. Keep the screen open.</li>
+        <li>In <strong>ManaShelf → Files</strong>, select the books and choose <strong>Send to device</strong>. If asked, choose <strong>One-time transfer with a code</strong>.</li>
+        <li>Enter the HTTPS address and eight-digit code from your device. Check that the verification numbers match before sending.</li>
+      </ol>
       <details>
-        <summary>For tablet testers only · How do I send books over Wi-Fi?</summary>
-        <p id="transfer">Connect your PC and the device running the Android test build to the same trusted Wi-Fi. In Mana Reader, open <strong>Receive over Wi-Fi → Receive a one-time transfer</strong>. Keep that screen open.</p>
-        <p>In ManaShelf, select the books, choose <strong>Send to device</strong> and use a one-time transfer. Enter the HTTPS address and eight-digit code from your device. Confirm that the verification numbers match before sending.</p>
-        <p>For regular transfers, choose <strong>Connections → Wi-Fi sync → Pair a reader</strong> in ManaShelf and <strong>Library settings → Wi-Fi sync</strong> on your device.</p>
+        <summary>Can I keep a series in sync?</summary>
+        <p>On Windows, open <strong>ManaShelf → Connections → Wi-Fi sync → Pair a reader</strong>. Open <strong>Library settings → Wi-Fi sync</strong> on Android. Select the PC, compare the codes and choose what to share.</p>
+        <p>To keep your place across devices, turn on <strong>Sync reading progress</strong> on both. Add the same file to both main libraries. <a href="../support/#sync">See which reading details sync</a>.</p>
       </details>
+      <details>
+        <summary>How do I fit more comics on my tablet?</summary>
+        <p>In <strong>ManaShelf → Files</strong>, select one CBZ or ZIP comic and choose <strong>Optimize for tablet</strong>. Compare the sample page and estimated size before choosing <strong>Export copy</strong>. The original stays untouched.</p>
+        <p>On a paired device, set a <strong>Storage limit</strong> in <strong>Wi-Fi sync → Download settings</strong>.</p>
+      </details>
+      <h2>Get Mana Reader and ManaShelf</h2>
+      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.2/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
+      <p>Windows 10 and 11 x64 · Unsigned preview · <a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.2">Release notes and checksum</a></p>
       <a class="text-link help-link" href="../support/">Get help with Mana Reader <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#right"></use></svg></a>
     </div>
   </main>

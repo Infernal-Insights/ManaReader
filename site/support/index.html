@@ -11,7 +11,7 @@
   <link rel="canonical" href="https://www.manareader.com/support/">
   <link rel="icon" href="../assets/manareader.png" type="image/png">
   <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="../styles.css?v=reader-2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -22,9 +22,9 @@
         <span>Mana Reader</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="../#manashelf">Organize</a>
+        <a href="../#reader">Reader</a>
+        <a href="../#manashelf">ManaShelf</a>
         <a href="../support/" aria-current="page">Help</a>
-        <a href="../privacy/">Privacy</a>
       </nav>
       <a class="nav-download" href="../#get-reader">
         <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download
@@ -40,24 +40,34 @@
       </div>
     </div>
     <div class="article guide">
-      <h2 id="android">Testing Mana Reader on Android</h2>
+      <h2 id="reading">Reading a comic or ebook</h2>
+      <p>Click or tap the center of a page to bring up the controls. <a href="../#sample">Try the layouts with a sample comic</a>.</p>
       <details>
-        <summary>Can I read without a computer or an account?</summary>
-        <p>Yes. Choose <strong>Add books</strong> to pick your own files. For a series, choose <strong>Add a folder</strong> and select the folder in Android’s file picker. Mana Reader checks the subfolders too. Review the space needed before adding the offline copies.</p>
-        <p>Keep your original books. Removing the app or clearing its storage deletes its local copies, ratings and progress. If you already use ManaShelf on Windows, you can also receive books over a trusted home Wi-Fi network.</p>
+        <summary>How do I read manga from right to left?</summary>
+        <p>Open a comic and choose <strong>View settings</strong>. Select <strong>One page</strong> or <strong>Two pages</strong>, then <strong>Right to left</strong>. Turn on <strong>Use for this series</strong> to keep the layout and direction for other volumes. Choose <strong>Apply</strong>.</p>
+        <p>Swipe right to advance in right-to-left mode. On Windows, <strong>Page Down</strong> always goes forward and <strong>Page Up</strong> goes back.</p>
       </details>
       <details>
-        <summary>How can I report a problem with the test build?</summary>
-        <p>Use private feedback in Google Play or email <a href="mailto:support@manareader.com">support@manareader.com</a>. Include your device model, Android version, the file format and the steps that triggered the issue. Leave out books, account details, transfer codes and private filenames.</p>
-      </details>
-      <h2>Using ManaShelf on Mac</h2>
-      <details>
-        <summary>Which Macs are supported?</summary>
-        <p>The Mac preview targets Apple silicon and macOS 13 or later. Check <a href="../macos/">Mac download availability</a>.</p>
+        <summary>Why don’t the two halves of a spread line up?</summary>
+        <p>An extra title page can shift the pairs. Choose <strong>View settings → Two pages</strong>, turn on <strong>Shift pairing</strong> and select <strong>Apply</strong>. Covers and wide illustrations appear on their own.</p>
       </details>
       <details>
-        <summary>How do I reconnect a folder?</summary>
-        <p>Reconnect the drive and choose the same folder again in ManaShelf. Select <strong>Scan now</strong> to refresh the list. For individual linked books, select the original files again through <strong>Add books</strong>.</p>
+        <summary>Can I zoom in or read a long strip?</summary>
+        <p>Double-tap a comic page to zoom in and again to reset. To make small lettering easier to read, choose <strong>One page → Fit width</strong> or turn on <strong>Trim blank borders</strong> in View settings.</p>
+        <p>For a webcomic, choose <strong>View settings → Scroll → Apply</strong>. Scroll down through the pages in order.</p>
+      </details>
+      <details>
+        <summary>How do I bookmark a page or jump to a chapter?</summary>
+        <p>Select the page count and choose <strong>Bookmark page</strong>. Open the count again to return to a bookmark, enter a page number or pick a chapter if the book includes a chapter list. You can also drag along the bottom edge to skim through the book.</p>
+      </details>
+      <details>
+        <summary>How do I pick up where I left off?</summary>
+        <p>Mana Reader saves your place automatically. Reopen the book from <strong>Continue Reading</strong> or from your library. On the last page, choose <strong>Finish</strong> to mark it as read.</p>
+        <p><strong>Read next</strong> appears when Mana Reader can identify a single unfinished book with the next consecutive number in the same series. Check the series and volume numbers in <strong>Book details</strong> if it’s missing.</p>
+      </details>
+      <details>
+        <summary>How do I change the font size or background?</summary>
+        <p>In a text ebook, open <strong>Text settings</strong>. Adjust <strong>Text size</strong> and <strong>Line spacing</strong>, then choose <strong>Paper</strong>, <strong>Warm</strong> or <strong>Dark</strong>. Check the preview and select <strong>Apply</strong>. For scanned pages, use zoom instead.</p>
       </details>
       <h2>Getting started on Windows</h2>
       <details>
@@ -79,12 +89,17 @@
         <p>The <a href="../privacy/#storage">library data folder</a> is separate. Removing the program leaves your library, copied books and reading history on this PC. See <a href="../privacy/#removing">how to remove library data</a> if you want to clear those too.</p>
       </details>
       <h2 id="formats">Which files can I open?</h2>
-      <p>Read comics in CBZ, ZIP, CBR, RAR, CB7, 7Z, CBT or TAR archives, plus books in PDF, EPUB and TXT. You can also turn a folder of page images into a comic.</p>
+      <ul>
+        <li><strong>Comics</strong> in CBZ, CBR, CB7 and CBT, or ZIP, RAR, 7Z and TAR archives containing page images. You can also make a comic from a folder of images.</li>
+        <li><strong>Books</strong> in EPUB, PDF, MOBI, AZW, AZW3, PRC, FB2, DjVu, DJV and UMD.</li>
+        <li><strong>Text and documents</strong> in TXT, DOCX, ODT, RTF, Markdown, HTML, MHT, MHTML and CHM.</li>
+      </ul>
+      <p>Choose files without DRM or password protection. Open ordinary archives like ZIP with <strong>Add books</strong> inside the app. The Windows installer leaves their file associations alone.</p>
       <h2>Books and folders</h2>
       <details>
         <summary>Can I add a whole series at once?</summary>
         <p>On the welcome screen, select <strong>Add a folder</strong>. From an existing library, choose <strong>Add books → Choose a folder</strong>. Pick the folder that holds your series, including any subfolders, then choose <strong>Add all</strong>.</p>
-        <p>For a folder that keeps growing, <a href="../windows/#organize">set up ManaShelf</a> to check for new books on a schedule.</p>
+        <p>For a folder that keeps growing, <a href="../windows/#watch">set up ManaShelf</a> to check for new books on a schedule.</p>
       </details>
       <details>
         <summary>Do I need a second copy of every book?</summary>
@@ -101,7 +116,7 @@
       <h2>Reading lists and webcomics</h2>
       <details>
         <summary>What can I bring over from AniList and MyAnimeList?</summary>
-        <p>In the Windows preview, <a href="../windows/#catalogs">match a book to its catalog entry</a> to save the series name and genres. You can also check your reading list. <a href="../windows/#ratings">Your star ratings</a> are local to Mana Reader. Importing scores from either service is planned.</p>
+        <p>In ManaShelf on Windows, <a href="../windows/#catalogs">match a book to its catalog entry</a> to bring in the series name and genres. With a connected account you can also <a href="../windows/#ratings">compare scores and completed volumes or chapters</a> and choose what to import.</p>
       </details>
       <details>
         <summary>Can I follow a webcomic with RSS?</summary>
@@ -111,24 +126,44 @@
           <li><strong>Attached books</strong> — Download a supported comic or ebook directly to ManaShelf’s <strong>Files</strong> tab.</li>
           <li><strong>Links to chapters</strong> — If the post only includes a link, choose <strong>Read online</strong> to visit the creator’s site.</li>
         </ul>
-        <p>In <strong>Files</strong>, select the downloads you want and choose <strong>Import here</strong> to read them offline.</p>
+        <p>In <strong>Files</strong>, select the downloads you want and choose <strong>Add to Mana Reader</strong> to read them offline.</p>
       </details>
       <h2>Phones, tablets and reading progress</h2>
       <details>
         <summary>Where can I get Mana Reader for my phone or tablet?</summary>
-        <p>See the <a href="../windows/">Windows preview</a> or check <a href="../macos/">macOS availability</a>. We plan to bring Mana Reader to Google Play, the Amazon Appstore and the Apple App Store. You’ll be able to read on your device without a PC or ManaShelf.</p>
+        <p>The Android app is in closed testing. Invited testers should open their invitation with the same Google account they use in the Play Store. There’s no public phone or tablet download yet.</p>
       </details>
       <details>
         <summary>Will my page, ratings and labels follow me to another device?</summary>
-        <p>You can turn on <strong>Sync reading progress</strong> on both devices for matching books. Keep your originals and back up your library before removing the app or switching devices.</p>
+        <p id="sync">With the Android test build and ManaShelf on Windows, turn on <strong>Sync reading progress</strong> on both devices for matching books. This includes page position, bookmarks, ratings, favorites and labels. If both copies changed, choose which progress to keep.</p>
+        <p>Reading offline still works. For automatic sync, open both apps on the same trusted network. <a href="../windows/#transfer">Pair a reader with Windows</a>.</p>
       </details>
       <details>
-        <summary>Tablet testers · Why can’t my PC reach my tablet?</summary>
+        <summary>Why can’t my PC reach my Android device?</summary>
         <p>With a compatible test build, keep the transfer screen open on the tablet. Use the current address and code on your PC and check that both devices are on the same trusted Wi-Fi network. Some guest networks block connections between devices.</p>
         <p><a href="../windows/#transfer">Check the Wi-Fi transfer steps</a>.</p>
       </details>
+      <h2 id="android">Testing Mana Reader on Android</h2>
+      <details>
+        <summary>Can I read without a computer or an account?</summary>
+        <p>Yes. Choose <strong>Add books</strong> to pick your own files. For a series, choose <strong>Add a folder</strong> and select the folder in Android’s file picker. Mana Reader checks the subfolders too. Review the space needed before adding the offline copies.</p>
+        <p>Keep your original books. Removing the app or clearing its storage deletes its local copies, ratings and progress. If you already use ManaShelf on Windows, you can also receive books over a trusted home Wi-Fi network.</p>
+      </details>
+      <details>
+        <summary>How can I report a problem with the test build?</summary>
+        <p>Use private feedback in Google Play or email <a href="mailto:support@manareader.com">support@manareader.com</a>. Include your device model, Android version, the file format and the steps that triggered the issue. Leave out books, account details, transfer codes and private filenames.</p>
+      </details>
+      <h2>Using ManaShelf on Mac</h2>
+      <details>
+        <summary>Which Macs are supported?</summary>
+        <p>The Mac preview targets Apple silicon and macOS 13 or later. Check <a href="../macos/">Mac download availability</a>.</p>
+      </details>
+      <details>
+        <summary>How do I reconnect a folder?</summary>
+        <p>Reconnect the drive and choose the same folder again in ManaShelf. Select <strong>Scan now</strong> to refresh the list. For individual linked books, select the original files again through <strong>Add books</strong>.</p>
+      </details>
       <h2>Still stuck?</h2>
-      <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. If the problem involves a book, a sample with the same issue helps. Leave out private filenames, passwords and network addresses.</p>
+      <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. Please leave out books, private filenames, passwords and network addresses.</p>
       <p>For privacy questions or a private reply, email <a href="mailto:support@manareader.com">support@manareader.com</a>. You can also <a href="https://github.com/Infernal-Insights/ManaReader/issues">report a bug publicly on GitHub</a>.</p>
     </div>
   </main>

@@ -164,7 +164,7 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 }
 .hero .container { padding-block: 3rem 3.6rem; }
 .hero h1 {
-  max-width: 10.2em;
+  max-width: 8.65em;
   font-size: clamp(3rem, 4.6vw, 4.15rem);
   line-height: 1.04;
   color: white;
@@ -178,23 +178,102 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   line-height: 1.55;
 }
 .hero .actions { flex-wrap: wrap; max-width: 55%; gap: .75rem 1.45rem; }
-.hero .actions .text-link, .download-band .actions .text-link { color: white; text-decoration: underline; }
+.hero .actions .text-link, .download-band .actions .text-link { color: white; }
 .hero .availability {
   margin-top: 1rem;
   max-width: 34em;
   font-size: .94rem;
   color: #d4e2ee;
 }
-.availability a { color: var(--mint); white-space: nowrap; }
+.availability > span { margin: 0 .4rem; color: #8db7c7; }
+.availability a:not(.button) { color: var(--mint); white-space: nowrap; }
+.actions .text-link:hover { text-decoration: underline; }
+
+/* Sample pages from Night Reader. The right half of the spread comes first. */
+.reading { background: var(--ice); }
+.reading-intro, .questions {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 7%;
+  align-items: center;
+}
+.reading h2 { margin-bottom: .42em; }
+.reading .text-link { margin-top: 1rem; font-size: 1rem; }
+.sample {
+  scroll-margin-top: 3rem;
+  min-width: 0;
+  border: none;
+  border-radius: 1.35rem;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 20px 40px -22px #052a43a6;
+  padding: .95rem;
+}
+.sample .switch { display: none; }
+.sample .switch span { line-height: 1.2; padding-inline: .25rem; }
+.sample > .switch {
+  grid-template-columns: repeat(3, 1fr);
+  background: #193c53;
+  margin-bottom: .95rem;
+}
+.sample .switch input:checked + span { background: var(--mint); color: var(--ink); }
+.sample .switch input:not(:checked) + span:hover { background: #315268; }
+.sample-pages {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  background: #031321;
+  border-radius: .45rem;
+  overflow: hidden;
+}
+.sample-page {
+  background: url("./assets/night-reader-pages.webp") no-repeat right / 200% 100%;
+  aspect-ratio: 2 / 3;
+  flex: 0 0 50%;
+}
+.sample-page.second { background-position: left; }
+.sample-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: .75rem .35rem 0;
+  gap: .4rem;
+  font-size: .92rem;
+  font-weight: 650;
+}
+.sample-caption .volume { color: #bdd6df; font-weight: 400; }
+.spread-hint, .scroll-hint { font-weight: 500; color: var(--mint); }
+.scroll-hint { display: none; }
+.sample .page-picker { background: #193c53; }
+.page-picker span { min-height: 34px; min-width: 4rem; font-size: .85rem; }
+@supports selector(:has(*)) {
+  .sample > .switch, .sample:has([value="single"]:checked) .page-picker { display: grid; }
+  .sample:has([value="scroll"]:checked) .scroll-hint { display: inline; }
+  .sample:not(:has([value="spread"]:checked)) .spread-hint,
+  .sample:has([value="single"]:checked):has([value="1"]:checked) .second,
+  .sample:has([value="single"]:checked):has([value="2"]:checked) .first { display: none; }
+  .sample:has([value="single"]:checked) .sample-page { flex-basis: 62%; }
+  .sample:has([value="scroll"]:checked) .sample-pages {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow-y: auto;
+    scrollbar-color: var(--mint) var(--ink);
+  }
+  .sample:has([value="scroll"]:checked) .sample-page { width: 100%; }
+  .sample:has([value="scroll"]:checked) .second { margin-top: .5rem; }
+}
 
 /* Sample library */
+
 .reader, .shelf-intro {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   gap: 8%;
   align-items: center;
 }
-.reader, .shelf { padding-block: clamp(4.5rem, 7.5vw, 7.25rem); }
+.reader, .shelf, .reading { padding-block: clamp(4.5rem, 7.5vw, 7.25rem); }
 .reader-copy, .shelf-copy { font-size: 1.09rem; }
 .eyebrow {
   gap: .65em;
@@ -213,7 +292,7 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   flex-wrap: wrap;
   justify-content: center;
 }
-.formats .container { gap: .65rem 2rem; padding-block: 1.6rem; font-weight: 650; }
+.formats .container { gap: .65rem 2rem; padding-block: 1.6rem; font-weight: 650; text-align: center; }
 .formats ul { list-style: none; padding: 0; gap: .38rem; }
 .formats li {
   font-size: .82rem;
@@ -301,20 +380,15 @@ summary:hover, details[open] summary { color: var(--teal); }
 .shelf-copy { align-self: end; }
 .demo-hint { color: var(--teal); }
 .demo-next { align-self: start; }
-.demo-next p { margin-top: .8rem; font-size: .94rem; }
-.demo-next .button, .guide .button { background: var(--ink); color: white; }
-.demo-next .button:hover, .guide .button:hover { background: var(--teal); }
+.guide .button { background: var(--ink); color: white; }
+.guide .button:hover { background: var(--teal); }
 .guide .button { min-height: 44px; padding: .7rem 1.25rem; margin-bottom: 1.2rem; font-size: .95rem; }
-.answers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem 8%;
-  padding-block: clamp(3rem, 6vw, 5rem);
-  border-top: 1px solid var(--line);
-}
-.answers h2 { font-size: clamp(1.7rem, 2.45vw, 2.2rem); margin-bottom: .6em; }
-.answers p { font-size: 1.06rem; }
-.answers .text-link { margin-top: .65rem; }
+.questions { padding-block: clamp(3rem, 6vw, 5rem); align-items: start; }
+.questions h2 { font-size: clamp(2rem, 3.4vw, 3.1rem); }
+.questions details { border-bottom: 1px solid var(--line); }
+.questions summary { padding-block: .95rem; font-size: 1.1rem; }
+.questions details:first-child summary { padding-top: 0; }
+.questions p { padding-bottom: 1.2rem; }
 .example {
   grid-area: 1 / 2 / 3 / 3;
   scroll-margin-top: 8rem;
@@ -385,34 +459,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   font-weight: 650;
 }
 
-/* Optional local title cleanup */
-.local-ai {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 2rem 7%;
-  align-items: center;
-  margin-top: clamp(2rem, 4.5vw, 4rem);
-  padding: clamp(1.6rem, 4vw, 3.5rem);
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 1.45rem;
-}
-.local-ai h3 {
-  font: 600 clamp(2rem, 3.35vw, 3.1rem)/1.08 var(--display);
-  letter-spacing: -.045em;
-  margin-bottom: .42em;
-}
-.local-ai .text-link { margin-top: .75rem; }
-.local-ai dl, .local-ai dd { margin: 0; }
-.local-ai dl > div + div {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-.local-ai dt { font-size: 1.08rem; font-weight: 750; color: var(--ink); }
-.local-ai dd { margin-top: .15rem; }
-
-/* The same sample book, with the reader’s own rating and category. */
+/* Current volume and page in the sample library. */
 .collection-example { min-width: 0; }
 .book-caption {
   display: flex;
@@ -423,42 +470,10 @@ summary:hover, details[open] summary { color: var(--teal); }
   line-height: 1.45;
   margin-top: 2.6rem;
 }
-.book-caption span { color: var(--teal); letter-spacing: .14em; }
+.book-caption span { color: var(--teal); font-weight: 600; }
 .book-caption small { width: 100%; text-align: center; font-size: .93rem; }
 .reader-copy .text-link { margin-top: .65rem; font-size: 1rem; }
 
-/* Availability is part of each feature, even on narrow screens. */
-.next-shelf {
-  padding: clamp(2rem, 4vw, 3.6rem);
-  color: #dcebf2;
-  background: var(--night);
-  border-radius: 1.6rem;
-}
-.next-shelf h2 { color: white; font-size: clamp(1.9rem, 3.2vw, 2.9rem); }
-.upcoming {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 2.1rem;
-}
-.upcoming > div { display: flex; flex-direction: column; align-items: start; }
-.upcoming > div:not(:last-child) { padding-right: 7%; }
-.upcoming > div + div { border-left: 1px solid #385066; padding-left: 7%; }
-.upcoming .stage {
-  display: inline-flex;
-  gap: .55rem;
-  align-items: center;
-  color: var(--mint);
-  font-size: .79rem;
-  letter-spacing: .085em;
-  text-transform: uppercase;
-  font-weight: 750;
-}
-.upcoming > div:first-child .stage { color: #a9d6ff; }
-.upcoming > div:last-child .stage { color: #fdd99f; }
-.upcoming .stage .icon { width: 1.15rem; height: 1.15rem; }
-.upcoming h3 { color: white; margin-block: .85rem .55rem; font-size: 1.42rem; }
-.upcoming .text-link { margin-top: auto; padding-top: 1rem; color: var(--mint); }
-.next-shelf + .answers { border-top: none; }
 .download-band { padding-block: clamp(3.5rem, 6vw, 5rem); text-align: center; }
 .download-band h2 { color: white; }
 .download-band .actions { justify-content: center; align-items: center; margin-top: 1.6rem; }
@@ -547,11 +562,10 @@ summary:hover, details[open] summary { color: var(--teal); }
   .footer-inner { flex-direction: column; gap: .85rem; }
 }
 @media (max-width: 960px) {
-  .upcoming { grid-template-columns: 1fr; margin-top: 1.6rem; }
-  .upcoming > div:not(:last-child) { padding: 0 0 1.4rem; }
-  .upcoming > div + div { padding-top: 1.5rem; border-left: none; border-top: 1px solid #385066; }
-  .upcoming h3 { font-size: 1.2rem; }
-  .upcoming .text-link { font-size: .94rem; padding-top: .55rem; }
+  .reading-intro, .questions { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
+  .reading-intro { max-width: 670px; }
+  .reading .text-link { margin-top: .4rem; }
+  .reading-intro h2 { max-width: 16em; }
 }
 @media (max-width: 720px) {
   .container, .article { width: min(100% - 2.5rem, 550px); }
@@ -564,6 +578,10 @@ summary:hover, details[open] summary { color: var(--teal); }
     clip-path: inset(50%);
   }
   .header-inner nav { flex: 1; justify-content: space-evenly; gap: .4rem; }
+  .header-inner { gap: .5rem; }
+  .hero .availability > span { display: none; }
+  .hero .availability a { display: block; width: fit-content; margin: .4rem auto 0; }
+  .hero .actions .text-link { min-height: 40px; }
   .nav-download { min-height: 42px; padding-inline: .72em; }
   .nav-download .icon { display: none; }
   .hero { display: flex; flex-direction: column-reverse; }
@@ -585,8 +603,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .formats ul { gap: .3rem; }
   .formats li { font-size: .79rem; padding: .17rem .44rem; }
   .actions { flex-direction: row; justify-content: center; align-items: center; gap: .3rem 1.1rem; }
-  .reader, .shelf-intro, .windows-intro, .answers { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .shelf { padding-block: 2.4rem; }
+  .reader, .shelf-intro, .windows-intro { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .shelf-intro { gap: 1rem; }
   .shelf-copy h2 { font-size: clamp(1.85rem, 8.2vw, 2.4rem); }
   .shelf-copy p { line-height: 1.45; }
@@ -601,12 +618,15 @@ summary:hover, details[open] summary { color: var(--teal); }
   .jackets { width: 88%; margin-inline: auto; }
   .reader-copy, .shelf-copy { font-size: 1.04rem; }
   .features { row-gap: 1.35rem; }
-  .local-ai { grid-template-columns: 1fr; gap: 1.2rem; padding: 1.5rem 1.2rem; }
-  .local-ai .eyebrow { font-size: .74rem; letter-spacing: .08em; }
-  .local-ai .text-link { font-size: .94rem; }
-  .local-ai dt { line-height: 1.35; }
+  .reading { padding-block: 3rem; }
+  .reader .collection-example { order: 2; }
   .book-caption { margin-top: 1.7rem; }
-  .next-shelf { padding: 1.8rem 1.3rem; border-radius: 1.25rem; }
+  .sample { padding: .7rem; }
+  .sample > .switch { margin-bottom: .7rem; }
+  .sample-caption { font-size: .82rem; padding: .65rem 0 0; }
+  .sample:has([value="single"]:checked) .sample-page { flex-basis: 88%; }
+  .sample:has([value="scroll"]:checked) .sample-pages { aspect-ratio: 1; }
+  .hero .actions { gap: .5rem 1.4rem; }
   .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
   .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { font-size: 1.12rem; }
@@ -621,6 +641,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .example { scroll-margin-top: 3.5rem; }
 }
 @media (max-width: 530px) {
+  .sample-caption .volume { display: none; }
   .features h3 { margin-top: 0; }
   .example { padding: 1.1rem 1rem .5rem; }
   .book-title { font-size: .95rem; }
@@ -630,6 +651,8 @@ summary:hover, details[open] summary { color: var(--teal); }
   .brand { font-size: 1.15rem; }
   .header-inner { width: 95%; gap: .2rem; }
   .header-inner nav a, .nav-download { font-size: .8rem; }
+  .sample .switch span { font-size: .78rem; }
+  .sample-caption { font-size: .76rem; }
   .brand img { width: 29px; }
   .nav-download { padding-inline: .7em; font-size: .85rem; }
   .button { padding-inline: 1em; }
