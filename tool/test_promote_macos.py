@@ -50,7 +50,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertNotIn("macOS in development", home)
         self.assertEqual(home.count('href="./windows/"'), self.original[self.home].count(b'href="./windows/"'))
         windows = self.site / "windows/index.html"
-        self.assertIn(b"Mana-Reader-Windows.zip", windows.read_bytes())
+        self.assertIn(b"Mana-Reader-Windows-x64.msi", windows.read_bytes())
         self.assertEqual(windows.read_bytes(), self.original[windows])
         first = self.snapshot()
         self.run_promotion()

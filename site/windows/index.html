@@ -35,33 +35,33 @@
     <div class="page-heading">
       <div class="container windows-intro">
         <div>
-          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Windows x64 · Preview 1.0.0 RC1</p>
+          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Windows x64 · Preview 1.0.0 RC2</p>
           <h1>Mana Reader for Windows</h1>
-          <p>Open your books and organize whole folders with ManaShelf. It’s all in one portable download.</p>
-          <a id="download" class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.1/Mana-Reader-Windows.zip"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows ZIP · 20 MB</a>
-          <p class="version">This is an early release for testing. Keep a backup of your books.</p>
-          <p class="version"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.1">Release notes and checksum (SHA-256)</a></p>
+          <p>Double-click a comic to start reading. One installer adds Mana Reader and ManaShelf to your desktop and Start menu.</p>
+          <a id="download" class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.2/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
+          <p class="version">Unsigned MSI for Windows 10 and 11. Keep a backup of your books.</p>
+          <p class="version"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.2">Release notes and checksum (SHA-256)</a></p>
         </div>
         <img src="../assets/desktop-reader.webp" alt="" width="1080" height="720">
       </div>
     </div>
     <div class="article guide">
-      <h2>Open your first book</h2>
+      <h2>Install and open your first book</h2>
       <ol>
-        <li>Right-click the ZIP, choose <strong>Extract All</strong> and open the extracted folder. Keep the files together.</li>
-        <li>Run <code>mana_reader.exe</code>. Choose <strong>Add books</strong> to open a file or <strong>Add a folder</strong> to import a collection.</li>
-        <li>Ready for your books? Choose <strong>Add a folder</strong> on the welcome screen. If you’ve already started a library, use <strong>Add books → Choose a folder</strong>. Mana Reader checks subfolders too.</li>
-        <li>Choose how to store your books, then select <strong>Add all</strong> or <strong>Add book</strong>. Click a cover to read.</li>
+        <li>Close any running preview. Open <strong>Mana-Reader-Windows-x64.msi</strong> and follow the installer. Your library and reading history stay in place.</li>
+        <li>In File Explorer, double-click a CBZ, CBR, CB7, CBT or EPUB. If Windows asks, choose <strong>Mana Reader → Always</strong>. If another app opens, right-click the book and select <strong>Open with → Choose another app</strong>.</li>
+        <li>To change several formats, open <strong>Library settings → Default apps in Windows</strong> in Mana Reader. Choose the file types you want. ZIP files keep their usual app.</li>
+        <li>Books opened from Explorer are read in place. For a whole series, choose <strong>Add a folder</strong> in the library, or <strong>Add books → Choose a folder</strong>.</li>
       </ol>
       <div class="storage-options">
         <div><h3>Read in place</h3><p>Save space by linking to the originals. If they’re on an external drive, plug it in to read. Moving a file breaks its link.</p></div>
         <div><h3>Copy into library</h3><p>Keep a separate copy on this PC. You can unplug the drive and keep reading. Allow enough space for the books you choose.</p></div>
       </div>
       <h2 id="organize">Organize books with ManaShelf</h2>
-      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.1/Mana-Reader-Windows.zip"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows ZIP · 20 MB</a>
+      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.2/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
       <p>ManaShelf comes with the Windows preview. You can skip it and read directly in Mana Reader.</p>
       <ol>
-        <li>Open <strong>ManaShelf</strong> in Mana Reader. Select <strong>Choose a folder</strong> to scan your collection.</li>
+        <li>Open <strong>ManaShelf</strong> from your desktop or inside Mana Reader. Select <strong>Choose a folder</strong> to scan your collection.</li>
         <li>Check the books in <strong>Files</strong>. You can review titles before adding anything. Your original files keep their names.</li>
         <li>Select the books you want and choose <strong>Import here</strong> to add them to Mana Reader on this PC.</li>
       </ol>
@@ -84,7 +84,7 @@
       </details>
       <details>
         <summary>How does local AI with Ollama work?</summary>
-        <p id="ollama"><strong>Local AI is in private testing.</strong> The public Windows preview (RC1) uses the chat and provider options above. Installing Ollama won’t add local AI to RC1.</p>
+        <p id="ollama">You can use Ollama on your own PC to suggest titles in ManaShelf.</p>
         <p><strong>No GPU needed.</strong> ManaShelf runs <a href="https://ollama.com/library/qwen3:0.6b">Qwen3 0.6B</a> on your CPU, one filename at a time. You don’t need an API key or a paid plan. There’s no per-title charge.</p>
         <ol>
           <li><strong>Set up once.</strong> Install <a href="https://docs.ollama.com/windows">Ollama for Windows</a> on Windows 10 22H2 or newer. Allow at least 4 GB of disk space for Ollama plus about 523 MB for the model.</li>
@@ -97,8 +97,8 @@
       </details>
       <details>
         <summary>Will Mana Reader translate manga?</summary>
-        <p id="translation"><strong>Auto-translate is coming soon.</strong> We’re testing Japanese-to-English translation on Windows. The idea is to let ManaShelf read the dialogue on your PC and show an English version in Mana Reader. You’ll be able to switch back to the original artwork.</p>
-        <p>Our early tests run locally on a CPU. We’re still working on names, short replies and how the lettering fits. Translation isn’t available in the current apps.</p>
+        <p id="translation">In ManaShelf, select a comic in <strong>Files</strong> and choose <strong>Translate</strong>. You can also open <strong>Connections → Translation studio</strong>. You’ll be able to switch back to the original artwork.</p>
+        <p>Translation is experimental. Check names and short replies against the original artwork.</p>
       </details>
       <details>
         <summary>Can I add books from a server or network folder?</summary>
@@ -106,7 +106,7 @@
       </details>
       <details>
         <summary>How do I get metadata from AniList or MyAnimeList?</summary>
-        <p id="catalogs">Open a book’s menu in the Windows reading library and choose <strong>Match a title</strong>. Look up the series on AniList, MyAnimeList or MangaDex. Check the match, choose the genres you want and select <strong>Link book</strong>.</p>
+        <p id="catalogs">Open <strong>ManaShelf → Connections → Match a title</strong>. Look up the series on AniList, MyAnimeList or MangaDex. Check the match, choose the genres you want and select <strong>Link book</strong>.</p>
         <p>Mana Reader saves the series name, catalog link and selected genres. The book keeps its volume or chapter, your reading position and any stars you’ve given it.</p>
         <p>MyAnimeList online searches require a client ID or access token. To use a manga list you’ve already exported, choose <strong>Local export</strong> and open the XML or XML.GZ file. You can add missing genres yourself in <strong>Book details</strong>.</p>
       </details>
@@ -121,9 +121,9 @@
       </details>
       <details>
         <summary>For tablet testers only · How do I send books over Wi-Fi?</summary>
-        <p id="transfer">The tablet app isn’t in stores yet. You’ll need a compatible test build on the tablet. RC1 supports up to 1 GiB per book and uses unencrypted HTTP. Use a trusted home network.</p>
-        <p>Connect both devices to the same network. Open <strong>Wi-Fi transfer</strong> on the tablet. In ManaShelf, select books, choose <strong>Send</strong> and enter the address and eight-digit code shown on the tablet. Close the transfer screen when the books arrive.</p>
-        <p>The books are copied to the tablet. Reading progress, ratings and labels stay on the device where you set them.</p>
+        <p id="transfer">Connect your PC and the device running the Android test build to the same trusted Wi-Fi. In Mana Reader, open <strong>Receive over Wi-Fi → Receive a one-time transfer</strong>. Keep that screen open.</p>
+        <p>In ManaShelf, select the books, choose <strong>Send to device</strong> and use a one-time transfer. Enter the HTTPS address and eight-digit code from your device. Confirm that the verification numbers match before sending.</p>
+        <p>For regular transfers, choose <strong>Connections → Wi-Fi sync → Pair a reader</strong> in ManaShelf and <strong>Library settings → Wi-Fi sync</strong> on your device.</p>
       </details>
       <a class="text-link help-link" href="../support/">Get help with Mana Reader <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#right"></use></svg></a>
     </div>
