@@ -190,7 +190,6 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 .actions .text-link:hover { text-decoration: underline; }
 
 /* Sample pages from Night Reader. The right half of the spread comes first. */
-.reading { background: var(--ice); }
 .reading-intro, .questions {
   display: grid;
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
@@ -266,6 +265,7 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 }
 
 /* Sample library */
+.library { background: var(--ice); }
 
 .reader, .shelf-intro {
   display: grid;
