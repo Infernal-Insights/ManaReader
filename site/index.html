@@ -11,7 +11,7 @@
   <link rel="canonical" href="https://www.manareader.com/">
   <link rel="icon" href="./assets/manareader.png" type="image/png">
   <link rel="preload" href="./assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./styles.css?v=library-1">
+  <link rel="stylesheet" href="./styles.css?v=library-2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +39,6 @@
         <p>Double-click a comic to start reading, or turn a folder of manga and ebooks into a library. Mana Reader remembers your place in every book.</p>
         <div class="actions">
           <a class="button" href="./windows/"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#windows"></use></svg> Get the Windows preview</a>
-          <a class="text-link" href="#sample">Read a sample <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#down"></use></svg></a>
         </div>
         <div class="availability">Windows 10 &amp; 11 · Free preview <span aria-hidden="true">/</span> <!-- macos-link --><a href="./macos/">macOS in development</a><!-- /macos-link --></div>
       </div>
@@ -71,55 +70,23 @@
         </div>
       </div>
     </section>
-    <section class="reading" aria-labelledby="reader-title">
-      <div class="container reading-intro">
-        <div class="reader-copy">
-          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#book"></use></svg> Sample manga</p>
-          <h2 id="reader-title">Night Reader</h2>
-          <p>She was about to put her book down for the night. Then it meowed.</p>
-          <p>Try <strong>One page</strong> for a closer look at the artwork or <strong>Scroll</strong> to read the scene from top to bottom.</p>
-          <a class="text-link" href="./support/#reading">Explore the reading controls <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#right"></use></svg></a>
-        </div>
-        <fieldset class="sample" id="sample">
-          <legend class="sr-only">Try the reading layouts with two sample pages from Night Reader</legend>
-          <div class="switch">
-            <label><input type="radio" name="layout" value="spread" checked><span>Two pages</span></label>
-            <label><input type="radio" name="layout" value="single"><span>One page</span></label>
-            <label><input type="radio" name="layout" value="scroll"><span>Scroll</span></label>
-          </div>
-          <div class="sample-pages" tabindex="0" role="group" aria-label="Night Reader sample pages">
-            <div class="sample-page first" role="img" aria-label="A book says “Mrrp?” The reader opens it and a black kitten peeks out."></div>
-            <div class="sample-page second" role="img" aria-label="“There you are!” The kitten nuzzles the reader’s cheek."></div>
-          </div>
-          <div class="sample-caption">
-            <span>Night Reader <span class="volume">· Vol. 1</span></span>
-            <span class="spread-hint">Pages 1–2</span>
-            <span class="scroll-hint">Scroll inside the comic ↓</span>
-            <div class="page-picker switch" role="group" aria-label="Choose a sample page">
-              <label><input type="radio" name="page" value="1" checked><span>Page 1</span></label>
-              <label><input type="radio" name="page" value="2"><span>Page 2</span></label>
-            </div>
-          </div>
-        </fieldset>
-      </div>
-      <ul class="features container" aria-label="More ways to read" role="list">
-        <li>
-          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#search"></use></svg>
-          <h3>Make small lettering easier to read</h3>
-          <p>Trim blank margins, fit a page to the width of your screen or zoom in on a single panel.</p>
-        </li>
-        <li>
-          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#bookmark"></use></svg>
-          <h3>Find a favorite scene again</h3>
-          <p>Bookmark the page. When you want to revisit it, open the page counter to jump straight back.</p>
-        </li>
-        <li>
-          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#type"></use></svg>
-          <h3>Settle in with an ebook</h3>
-          <p>Adjust text size and line spacing in a novel. Choose a paper, warm or dark background for late-night reading.</p>
-        </li>
-      </ul>
-    </section>
+    <ul class="features container" aria-label="More ways to read" role="list">
+      <li>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#search"></use></svg>
+        <h3>Make small lettering easier to read</h3>
+        <p>Trim blank margins, fit a page to the width of your screen or zoom in on a single panel.</p>
+      </li>
+      <li>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#bookmark"></use></svg>
+        <h3>Find a favorite scene again</h3>
+        <p>Bookmark the page. When you want to revisit it, open the page counter to jump straight back.</p>
+      </li>
+      <li>
+        <svg class="icon" width="20" height="20" aria-hidden="true"><use href="./assets/icons.svg#type"></use></svg>
+        <h3>Settle in with an ebook</h3>
+        <p>Adjust text size and line spacing in a novel. Choose a paper, warm or dark background for late-night reading.</p>
+      </li>
+    </ul>
     <section class="shelf" id="manashelf" aria-labelledby="shelf-title">
       <div class="container">
         <div class="shelf-intro">

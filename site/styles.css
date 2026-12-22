@@ -177,8 +177,8 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   font-size: clamp(1.05rem, 1.35vw, 1.24rem);
   line-height: 1.55;
 }
-.hero .actions { flex-wrap: wrap; max-width: 55%; gap: .75rem 1.45rem; }
-.hero .actions .text-link, .download-band .actions .text-link { color: white; }
+.hero .actions { max-width: 55%; }
+.download-band .actions .text-link { color: white; }
 .hero .availability {
   margin-top: 1rem;
   max-width: 34em;
@@ -189,81 +189,6 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
 .availability a:not(.button) { color: var(--mint); white-space: nowrap; }
 .actions .text-link:hover { text-decoration: underline; }
 
-/* Sample pages from Night Reader. The right half of the spread comes first. */
-.reading-intro, .questions {
-  display: grid;
-  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
-  gap: 7%;
-  align-items: center;
-}
-.reading h2 { margin-bottom: .42em; }
-.reading .text-link { margin-top: 1rem; font-size: 1rem; }
-.sample {
-  scroll-margin-top: 3rem;
-  min-width: 0;
-  border: none;
-  border-radius: 1.35rem;
-  background: var(--ink);
-  color: white;
-  box-shadow: 0 20px 40px -22px #052a43a6;
-  padding: .95rem;
-}
-.sample .switch { display: none; }
-.sample .switch span { line-height: 1.2; padding-inline: .25rem; }
-.sample > .switch {
-  grid-template-columns: repeat(3, 1fr);
-  background: #193c53;
-  margin-bottom: .95rem;
-}
-.sample .switch input:checked + span { background: var(--mint); color: var(--ink); }
-.sample .switch input:not(:checked) + span:hover { background: #315268; }
-.sample-pages {
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: center;
-  background: #031321;
-  border-radius: .45rem;
-  overflow: hidden;
-}
-.sample-page {
-  background: url("./assets/night-reader-pages.webp") no-repeat right / 200% 100%;
-  aspect-ratio: 2 / 3;
-  flex: 0 0 50%;
-}
-.sample-page.second { background-position: left; }
-.sample-caption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2.75rem;
-  padding: .75rem .35rem 0;
-  gap: .4rem;
-  font-size: .92rem;
-  font-weight: 650;
-}
-.sample-caption .volume { color: #bdd6df; font-weight: 400; }
-.spread-hint, .scroll-hint { font-weight: 500; color: var(--mint); }
-.scroll-hint { display: none; }
-.sample .page-picker { background: #193c53; }
-.page-picker span { min-height: 34px; min-width: 4rem; font-size: .85rem; }
-@supports selector(:has(*)) {
-  .sample > .switch, .sample:has([value="single"]:checked) .page-picker { display: grid; }
-  .sample:has([value="scroll"]:checked) .scroll-hint { display: inline; }
-  .sample:not(:has([value="spread"]:checked)) .spread-hint,
-  .sample:has([value="single"]:checked):has([value="1"]:checked) .second,
-  .sample:has([value="single"]:checked):has([value="2"]:checked) .first { display: none; }
-  .sample:has([value="single"]:checked) .sample-page { flex-basis: 62%; }
-  .sample:has([value="scroll"]:checked) .sample-pages {
-    display: block;
-    aspect-ratio: 4 / 3;
-    overflow-y: auto;
-    scrollbar-color: var(--mint) var(--ink);
-  }
-  .sample:has([value="scroll"]:checked) .sample-page { width: 100%; }
-  .sample:has([value="scroll"]:checked) .second { margin-top: .5rem; }
-}
-
 /* Sample library */
 .library { background: var(--ice); }
 
@@ -273,7 +198,7 @@ nav a:hover, nav a[aria-current] { color: var(--mint); text-decoration: underlin
   gap: 8%;
   align-items: center;
 }
-.reader, .shelf, .reading { padding-block: clamp(4.5rem, 7.5vw, 7.25rem); }
+.reader, .shelf { padding-block: clamp(4.5rem, 7.5vw, 7.25rem); }
 .reader-copy, .shelf-copy { font-size: 1.09rem; }
 .eyebrow {
   gap: .65em;
@@ -383,7 +308,13 @@ summary:hover, details[open] summary { color: var(--teal); }
 .guide .button { background: var(--ink); color: white; }
 .guide .button:hover { background: var(--teal); }
 .guide .button { min-height: 44px; padding: .7rem 1.25rem; margin-bottom: 1.2rem; font-size: .95rem; }
-.questions { padding-block: clamp(3rem, 6vw, 5rem); align-items: start; }
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap: 7%;
+  padding-block: clamp(3rem, 6vw, 5rem);
+  align-items: start;
+}
 .questions h2 { font-size: clamp(2rem, 3.4vw, 3.1rem); }
 .questions details { border-bottom: 1px solid var(--line); }
 .questions summary { padding-block: .95rem; font-size: 1.1rem; }
@@ -442,6 +373,9 @@ summary:hover, details[open] summary { color: var(--teal); }
   flex-wrap: wrap;
   justify-content: center;
   gap: 2.8rem 5%;
+}
+.features.container { padding-block: clamp(3rem, 5vw, 5rem); }
+.shelf .features {
   margin-top: clamp(3rem, 5vw, 5rem);
   border-top: 1px solid #c2dddb;
   padding-top: 3rem;
@@ -562,10 +496,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .footer-inner { flex-direction: column; gap: .85rem; }
 }
 @media (max-width: 960px) {
-  .reading-intro, .questions { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
-  .reading-intro { max-width: 670px; }
-  .reading .text-link { margin-top: .4rem; }
-  .reading-intro h2 { max-width: 16em; }
+  .questions { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; }
 }
 @media (max-width: 720px) {
   .container, .article { width: min(100% - 2.5rem, 550px); }
@@ -581,7 +512,6 @@ summary:hover, details[open] summary { color: var(--teal); }
   .header-inner { gap: .5rem; }
   .hero .availability > span { display: none; }
   .hero .availability a { display: block; width: fit-content; margin: .4rem auto 0; }
-  .hero .actions .text-link { min-height: 40px; }
   .nav-download { min-height: 42px; padding-inline: .72em; }
   .nav-download .icon { display: none; }
   .hero { display: flex; flex-direction: column-reverse; }
@@ -618,15 +548,8 @@ summary:hover, details[open] summary { color: var(--teal); }
   .jackets { width: 88%; margin-inline: auto; }
   .reader-copy, .shelf-copy { font-size: 1.04rem; }
   .features { row-gap: 1.35rem; }
-  .reading { padding-block: 3rem; }
   .reader .collection-example { order: 2; }
   .book-caption { margin-top: 1.7rem; }
-  .sample { padding: .7rem; }
-  .sample > .switch { margin-bottom: .7rem; }
-  .sample-caption { font-size: .82rem; padding: .65rem 0 0; }
-  .sample:has([value="single"]:checked) .sample-page { flex-basis: 88%; }
-  .sample:has([value="scroll"]:checked) .sample-pages { aspect-ratio: 1; }
-  .hero .actions { gap: .5rem 1.4rem; }
   .features li { flex-basis: 100%; padding-left: 2.6rem; position: relative; }
   .features .icon { position: absolute; left: 0; top: .05rem; width: 1.55rem; height: 1.55rem; }
   .features h3 { font-size: 1.12rem; }
@@ -641,7 +564,6 @@ summary:hover, details[open] summary { color: var(--teal); }
   .example { scroll-margin-top: 3.5rem; }
 }
 @media (max-width: 530px) {
-  .sample-caption .volume { display: none; }
   .features h3 { margin-top: 0; }
   .example { padding: 1.1rem 1rem .5rem; }
   .book-title { font-size: .95rem; }
@@ -651,8 +573,6 @@ summary:hover, details[open] summary { color: var(--teal); }
   .brand { font-size: 1.15rem; }
   .header-inner { width: 95%; gap: .2rem; }
   .header-inner nav a, .nav-download { font-size: .8rem; }
-  .sample .switch span { font-size: .78rem; }
-  .sample-caption { font-size: .76rem; }
   .brand img { width: 29px; }
   .nav-download { padding-inline: .7em; font-size: .85rem; }
   .button { padding-inline: 1em; }

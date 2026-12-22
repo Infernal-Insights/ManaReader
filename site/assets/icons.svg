@@ -5,14 +5,8 @@
   <symbol id="windows" viewBox="0 0 24 24">
     <path fill="currentColor" stroke="none" d="M1 3.7 10 2.5v9H1zm10.5-1.4L23 .8v10.7H11.5zM1 13h9v8.5l-9-1.2zm10.5 0H23v10.2l-11.5-1.5z"/>
   </symbol>
-  <symbol id="down" viewBox="0 0 24 24">
-    <path d="M12 4v16m-7-7 7 7 7-7"/>
-  </symbol>
   <symbol id="right" viewBox="0 0 24 24">
     <path d="M4 12h16m-7-7 7 7-7 7"/>
-  </symbol>
-  <symbol id="book" viewBox="0 0 24 24">
-    <path d="M12 6c-3-2-6-2.5-10-2v15c4-.5 7 0 10 2 3-2 6-2.5 10-2V4c-4-.5-7 0-10 2M12 6v15"/>
   </symbol>
   <symbol id="shelf" viewBox="0 0 24 24">
     <path d="M2 21h20M3 18V6h4v12zm4 0V3h4v15zm9.5 0-4-11 4-1.5 4 11z"/>
