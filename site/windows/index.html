@@ -35,20 +35,22 @@
     <div class="page-heading">
       <div class="container windows-intro">
         <div>
-          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Windows x64 · Preview 1.0.0 RC3</p>
+          <p class="eyebrow"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#windows"></use></svg> Windows x64 · Preview 1.0.5</p>
           <h1>Mana Reader for Windows</h1>
           <p>One free installer includes Mana Reader and ManaShelf. Watch a folder once and its books appear in Reader automatically. Keep ManaShelf running in the system tray for paired devices.</p>
-          <a id="download" class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.3/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
+          <a id="download" class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.5-windows-preview/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
           <p class="version">Windows 10 or 11 · 64-bit Intel or AMD. This preview is unsigned, so Windows may show a warning.</p>
-          <p class="version"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.3">Release notes and checksum (SHA-256)</a></p>
+          <p class="version"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.5-windows-preview">Release notes and checksum (SHA-256)</a></p>
         </div>
         <img src="../assets/desktop-reader.webp" alt="" width="1080" height="720">
       </div>
     </div>
     <div class="article guide">
+      <h2 id="install">Install or upgrade both apps</h2>
+      <p>Exit any running preview first. If ManaShelf is in the system tray, right-click its icon and choose <strong>Exit ManaShelf and Reader</strong>. Run <strong>Mana-Reader-Windows-x64.msi</strong> to upgrade both apps in place. Your watched folders, library and reading progress stay on this PC.</p>
+      <p>On the last screen, keep the option to open ManaShelf selected to update an existing startup shortcut from a portable preview. If you’ve never enabled startup, it stays off.</p>
       <h2 id="open">Open a book from File Explorer</h2>
       <ol>
-        <li>Exit any running preview first. If ManaShelf is in the system tray, right-click its icon and choose <strong>Exit ManaShelf and Reader</strong>. Open <strong>Mana-Reader-Windows-x64.msi</strong> and follow the installer. Your library and reading history stay in place.</li>
         <li>In File Explorer, double-click a CBZ, CBR, CB7, CBT or EPUB. If Windows asks, choose <strong>Mana Reader → Always</strong>. If another app opens, right-click the book and select <strong>Open with → Choose another app</strong>.</li>
         <li>To change several formats, open <strong>Library settings → Default apps in Windows</strong> in Mana Reader. Choose the file types you want. ZIP files keep their usual app.</li>
         <li>Click the center of the page for controls. In a comic, choose <strong>View settings</strong> for the layout and reading direction. In a text ebook, choose <strong>Text settings</strong> for type size and spacing.</li>
@@ -89,16 +91,16 @@
       <details>
         <summary>How do I fix a title without renaming the file?</summary>
         <p id="titles">Use the pencil in <strong>Files</strong> to edit a title. The label applies to new imports and transfers. Your original filename stays the same.</p>
-        <p>Open <strong>ManaShelf → Shelf Keeper</strong> and choose <strong>Check collection</strong>. Review suggestions individually or use <strong>Approve All</strong> for the current view. Check the count and any private books in the confirmation. Review series merges separately.</p>
-        <p>Choose a provider in <strong>Shelf Keeper → Title settings</strong>. Online providers may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
+        <p>Open <strong>ManaShelf → Shelf Keeper</strong> and choose <strong>Analyze Library</strong>. Review suggestions individually or use <strong>Approve All</strong> for the current view. Check the count and any private books in the confirmation. Review series merges separately.</p>
+        <p>In <strong>Shelf Keeper → Settings</strong>, choose how to match series, suggest titles and look up metadata. Select which genres, categories and subcategories to fill. Online providers may charge for use. <a href="../privacy/#ai">See what gets shared</a>.</p>
       </details>
       <details>
         <summary>Can I get title suggestions offline?</summary>
         <p id="ollama">Yes. Once set up, Ollama runs on your PC and keeps your filenames local. It can run on your CPU without a dedicated GPU.</p>
         <ol>
           <li>Install <a href="https://docs.ollama.com/windows">Ollama for Windows</a>. You’ll also need the <a href="https://ollama.com/library/qwen3:0.6b">Qwen3 0.6B</a> model for titles.</li>
-          <li>Open <strong>ManaShelf → Shelf Keeper → Title settings</strong>. Select <strong>On this PC</strong>, choose <strong>Download model</strong> if prompted and save your settings.</li>
-          <li>Choose <strong>Check collection</strong> and review the results in <strong>Shelf Keeper</strong>.</li>
+          <li>Open <strong>ManaShelf → Shelf Keeper → Settings</strong>. Select <strong>On this PC</strong>, choose <strong>Download model</strong> if prompted and save your settings.</li>
+          <li>Choose <strong>Analyze Library</strong> and review the results in <strong>Shelf Keeper</strong>.</li>
         </ol>
         <p>Turn on <strong>Suggest titles on each scan</strong> for automatic local suggestions. You still approve the changes. <a href="../privacy/#local-ai">What stays on my PC?</a></p>
       </details>
@@ -145,8 +147,8 @@
         <p>On a paired device, set a <strong>Storage limit</strong> in <strong>Wi-Fi sync → Download settings</strong>.</p>
       </details>
       <h2>Get Mana Reader and ManaShelf</h2>
-      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.0-rc.3/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
-      <p>Windows 10 and 11 x64 · Unsigned preview · <a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.0-rc.3">Release notes and checksum</a></p>
+      <a class="button" href="https://github.com/Infernal-Insights/ManaReader/releases/download/v1.0.5-windows-preview/Mana-Reader-Windows-x64.msi"><svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg> Download Windows installer · 127 MB</a>
+      <p>Windows 10 and 11 x64 · Unsigned preview · <a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/v1.0.5-windows-preview">Release notes and checksum</a></p>
       <a class="text-link help-link" href="../support/">Get help with Mana Reader <svg class="icon" width="20" height="20" aria-hidden="true"><use href="../assets/icons.svg#right"></use></svg></a>
     </div>
   </main>

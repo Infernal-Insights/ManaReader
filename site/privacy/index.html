@@ -60,20 +60,21 @@
       <p>If you connect qBittorrent, ManaShelf uses your session credentials to read details of completed downloads on your PC. Disconnecting or exiting ManaShelf ends the session.</p>
       <h2>Looking up books online</h2>
       <p>When you search a catalog or look up a reading list, the service receives the search terms or account name you enter. It also receives any client ID or access token you supply for authentication. Opening a catalog link takes you to that service in your browser.</p>
+      <p>For metadata lookups in <strong>Shelf Keeper</strong>, online catalogs receive series names or catalog IDs. Private series are excluded unless you include them for that check. You can choose local classification instead.</p>
       <h2 id="ai">Optional AI suggestions</h2>
       <p>In the public Windows preview, automatic requests are off by default. If you paste a prompt into a chat app, that service receives the text you share. If you enable a provider API, ManaShelf sends filenames and your instructions. It leaves out book pages and folder paths.</p>
-      <p>You decide which suggestions to accept. You can turn off scheduled requests in <strong>Shelf Keeper → Title settings</strong>. API keys stay in memory until you disconnect or quit.</p>
+      <p>You decide which suggestions to accept. You can turn off scheduled requests in <strong>Shelf Keeper → Settings</strong>. API keys stay in memory until you disconnect or quit.</p>
       <details>
         <summary>What stays on my PC when I use Ollama?</summary>
-        <p id="local-ai">In test builds with <a href="../windows/#ollama">local AI</a>, choosing <strong>On this PC</strong> keeps title suggestions on your computer. ManaShelf sends filenames and your instructions to the local Ollama service. It leaves out folder paths and book pages.</p>
-        <p>The initial model download contacts Ollama’s model registry. After setup you can generate suggestions offline. Automatic suggestions are off by default. You can turn them on in <strong>Shelf Keeper → Title settings</strong>.</p>
+        <p id="local-ai">When you set up <a href="../windows/#ollama">local AI</a>, choosing <strong>On this PC</strong> keeps title suggestions on your computer. ManaShelf sends filenames and your instructions to the local Ollama service. It leaves out folder paths and book pages.</p>
+        <p>The initial model download contacts Ollama’s model registry. After setup you can generate suggestions offline. Automatic suggestions are off by default. You can turn them on in <strong>Shelf Keeper → Settings</strong>.</p>
       </details>
       <details>
         <summary>Additional features in newer test builds</summary>
         <p>Some testers have access to additional connections and settings. These features vary by build. ManaShelf can save catalog links and selected genres, and keep server connections open until you disconnect or quit.</p>
         <p>ManaShelf stores the titles and public URLs of feeds you save on this PC. Opening or refreshing an RSS or Atom feed contacts its publisher. Downloading a comic contacts the hosts that serve its images or attached book. Removing a feed keeps the books you downloaded.</p>
         <p>If you request online suggestions or paste a prompt into a chat app, that provider receives the selected filenames and instructions. ManaShelf excludes book pages and folder paths. The optional Claude Desktop extension can read one batch and return suggestions using a temporary code. The code expires after ten minutes, a successful reply or closing the dialog.</p>
-        <p>In previews with ChatGPT sign-in, OpenAI manages your sign-in and plan usage. ManaShelf stores an installation identifier, client IDs, hashed account identifiers and consent status locally. Access tokens and API keys stay in memory during your session. You can disconnect in Title settings. Review each suggestion before applying it.</p>
+        <p>In previews with ChatGPT sign-in, OpenAI manages your sign-in and plan usage. ManaShelf stores an installation identifier, client IDs, hashed account identifiers and consent status locally. Access tokens and API keys stay in memory during your session. You can disconnect in <strong>Shelf Keeper → Settings</strong>. Review each suggestion before applying it.</p>
       </details>
       <h2 id="removing">Removing library data</h2>
       <p>Library entries and reading data stay on your device until you remove them or clear the app’s storage. In Mana Reader, you can do any of the following.</p>
