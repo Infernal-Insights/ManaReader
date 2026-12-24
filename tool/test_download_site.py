@@ -13,7 +13,7 @@ from test_promote_macos import DIGEST, IMAGE, URL
 
 
 WINDOWS = ("https://github.com/Infernal-Insights/ManaReader/releases/download/"
-           "v1.0.0-rc.2/Mana-Reader-Windows-x64.msi")
+           "v1.0.0-rc.3/Mana-Reader-Windows-x64.msi")
 
 
 class Page(HTMLParser):
@@ -42,6 +42,8 @@ class DownloadSiteTest(unittest.TestCase):
             route = "/" + path.relative_to(site).as_posix().removesuffix("index.html")
             pages[route] = Page(path.read_text(encoding="utf-8"))
         self.assertEqual(pages["/windows/"].links.count(WINDOWS), 2)
+        notes = WINDOWS.replace("/download/", "/tag/").rsplit("/", 1)[0]
+        self.assertEqual(pages["/windows/"].links.count(notes), 2)
         self.assertGreaterEqual(pages["/"].links.count("./windows/"), 2)
         self.assertGreaterEqual(pages["/"].links.count("./macos/"), 2)
         for route, page in pages.items():

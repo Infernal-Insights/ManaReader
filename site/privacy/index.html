@@ -50,21 +50,23 @@
       <p>On Mac, library data stays in the app’s local storage. ManaShelf saves read access for folders you watch and books you link. It also saves write access to the folder you choose for downloads. The app removes saved permissions when no watched folder or linked book needs them. Copying a book into the library doesn’t require lasting access to the original.</p>
       <p>The Windows preview keeps your library in <code>%APPDATA%\Infernal Insights\Mana Reader\shelf</code>. Paste that path into the File Explorer address bar to find it. Uninstalling the Windows app leaves this folder in place. Opening a book from Explorer records its path and reading progress here.</p>
       <p>It contains links to books or copies you import, covers, titles, labels, ratings and reading positions. ManaShelf also saves watched folders, your scan schedule, custom AI instructions, review history and approved titles.</p>
+      <p>New watched folders automatically link books to the desktop Reader library. Private books stay visible in ManaShelf and require unlocking in Reader. You can change automatic linking for each folder.</p>
+      <p>With <strong>Run in background</strong> on, closing the window keeps ManaShelf running, including scans, active sessions and enabled Wi-Fi sharing. Use <strong>Exit ManaShelf and Reader</strong> in the tray menu to stop them. <strong>Start with Windows</strong> is optional and adds a shortcut to your Windows account’s Startup folder.</p>
       <h2>Does the app report how I use it?</h2>
       <p>The Windows preview doesn’t send us usage analytics or crash reports, and it doesn’t automatically check for app updates. You can check <a href="https://github.com/Infernal-Insights/ManaReader/releases">GitHub Releases</a> yourself.</p>
       <h2>Transfers and servers</h2>
       <p>Wi-Fi transfer between compatible builds sends the selected books, filenames and approved series or issue labels directly between devices. Current ManaShelf transfers use an encrypted connection. The optional browser and older ManaShelf mode uses unencrypted HTTP. Use a trusted local network and close the transfer screen when you finish.</p>
       <p>When you use SMB, SFTP, WebDAV or Komga, your server receives the requests and sign-in details it needs to let you browse and import books. The Windows preview keeps credentials in memory for the browsing session. Closing the server browser ends the connection.</p>
-      <p>If you connect qBittorrent, ManaShelf uses your session credentials to read details of completed downloads on your PC. Closing the app ends the session.</p>
+      <p>If you connect qBittorrent, ManaShelf uses your session credentials to read details of completed downloads on your PC. Disconnecting or exiting ManaShelf ends the session.</p>
       <h2>Looking up books online</h2>
       <p>When you search a catalog or look up a reading list, the service receives the search terms or account name you enter. It also receives any client ID or access token you supply for authentication. Opening a catalog link takes you to that service in your browser.</p>
       <h2 id="ai">Optional AI suggestions</h2>
       <p>In the public Windows preview, automatic requests are off by default. If you paste a prompt into a chat app, that service receives the text you share. If you enable a provider API, ManaShelf sends filenames and your instructions. It leaves out book pages and folder paths.</p>
-      <p>You decide which suggestions to accept. You can turn off scheduled requests in <strong>AI cleanup</strong>. API keys stay in memory until you disconnect or quit.</p>
+      <p>You decide which suggestions to accept. You can turn off scheduled requests in <strong>Shelf Keeper → Title settings</strong>. API keys stay in memory until you disconnect or quit.</p>
       <details>
         <summary>What stays on my PC when I use Ollama?</summary>
         <p id="local-ai">In test builds with <a href="../windows/#ollama">local AI</a>, choosing <strong>On this PC</strong> keeps title suggestions on your computer. ManaShelf sends filenames and your instructions to the local Ollama service. It leaves out folder paths and book pages.</p>
-        <p>The initial model download contacts Ollama’s model registry. After setup you can generate suggestions offline. Automatic suggestions are off by default. You can turn them on in <strong>Review → Title settings</strong>.</p>
+        <p>The initial model download contacts Ollama’s model registry. After setup you can generate suggestions offline. Automatic suggestions are off by default. You can turn them on in <strong>Shelf Keeper → Title settings</strong>.</p>
       </details>
       <details>
         <summary>Additional features in newer test builds</summary>
@@ -80,7 +82,7 @@
         <li><strong>Delete library copy</strong> removes the app’s copy of a book and its reading data.</li>
         <li><strong>Library settings → Clear library</strong> removes all library entries, copies and reading data on this device. Files in your own folders stay in place.</li>
       </ul>
-      <p>Manage watched folders and scan schedules in ManaShelf. To remove all local data for the Windows preview, close the app and back up any books you want to keep. Removing the <a href="#storage">library data folder</a> permanently removes its contents, including copied books, reading progress, preferences and review history.</p>
+      <p>Manage watched folders and scan schedules in ManaShelf. To remove all local data for the Windows preview, exit ManaShelf and Mana Reader and back up any books you want to keep. Removing the <a href="#storage">library data folder</a> permanently removes its contents, including copied books, reading progress, preferences and review history.</p>
       <h2>This website and other services</h2>
       <p>GitHub hosts this site and our downloads. It may process request information, including your IP address, to deliver and protect those services. Reports posted in our GitHub issue tracker are public.</p>
       <p>Each service you choose handles information under its own privacy policy. Use that service’s privacy controls to manage or delete information you’ve shared with it.</p>
