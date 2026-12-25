@@ -13,7 +13,7 @@ from test_promote_macos import DIGEST, IMAGE, URL
 
 
 WINDOWS = ("https://github.com/Infernal-Insights/ManaReader/releases/download/"
-           "v1.0.5-windows-preview/Mana-Reader-Windows-x64.msi")
+           "v1.0.9-windows-preview/Mana-Reader-Windows-x64.msi")
 
 
 class Page(HTMLParser):
