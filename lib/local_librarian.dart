@@ -192,7 +192,7 @@ class LocalLibrarian {
           entry['remote_model'] != null ||
           entry['remote_host'] != null) {
         throw const FormatException(
-          'The installed Qwen model does not match the local version supported by ManaServer.',
+          'The installed Qwen model does not match the local version supported by Mana Server.',
         );
       }
       return true;
@@ -249,7 +249,7 @@ class LocalLibrarian {
     }
     if (!await installed()) {
       throw const FormatException(
-        'Download the local model in ManaServer first.',
+        'Download the local model in Mana Server first.',
       );
     }
 

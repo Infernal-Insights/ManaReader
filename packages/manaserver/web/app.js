@@ -720,7 +720,7 @@ async function pair() {
   dialog(
     'Pair a reader',
     `<p>In Mana Reader, open <b>Library settings → Wi-Fi sync</b>.</p>
-    ${intro.qr ? '<canvas id="qr" role="img" aria-label="Pairing code"></canvas><p>Scan with Mana Reader or enter the address manually.</p>' : '<p>Choose <b>Enter PC address manually</b>. For a QR code, open this console using the server’s LAN IP.</p>'}
+    ${intro.qr ? '<canvas id="qr" role="img" aria-label="Pairing code"></canvas><p>Scan with Mana Reader or enter the address manually.</p>' : '<p>Choose <b>Enter server address manually</b>. For a QR code, open this console using the server’s LAN IP.</p>'}
     <code>${esc(address)}</code>
     <div class="bar"><b id="remaining"></b>${btn('close', 'Cancel')}</div>`,
   );

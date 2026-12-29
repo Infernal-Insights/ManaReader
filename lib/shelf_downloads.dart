@@ -23,7 +23,7 @@ Future<Directory?> downloadDirectory(
       // A watched folder may have only a read-only grant. Let the system
       // picker authorize just the destination selected for future downloads.
       final path = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: 'Choose a folder for ManaServer downloads',
+        dialogTitle: 'Choose a folder for Mana Server downloads',
         initialDirectory: current,
       );
       if (path == null || !context.mounted) return null;
@@ -41,7 +41,7 @@ Future<Directory?> downloadDirectory(
           const Padding(
             padding: EdgeInsets.fromLTRB(24, 8, 24, 12),
             child: Text(
-              'Use a watched folder or choose where to create a new “ManaServer Downloads” folder. Books appear in Files for reading or sending.',
+              'Use a watched folder or choose where to create a new “Mana Server Downloads” folder. Books appear in Files for reading or sending.',
             ),
           ),
           for (final path in manager.visibleRoots)
@@ -70,10 +70,10 @@ Future<Directory?> downloadDirectory(
       if (!folder.existsSync()) throw const FileSystemException();
     } else {
       final path = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: 'Where should ManaServer Downloads go?',
+        dialogTitle: 'Where should Mana Server Downloads go?',
       );
       if (!context.mounted || path == null) return null;
-      folder = Directory(p.join(path, 'ManaServer Downloads'));
+      folder = Directory(p.join(path, 'Mana Server Downloads'));
       await folder.create();
     }
     if (!context.mounted) return null;

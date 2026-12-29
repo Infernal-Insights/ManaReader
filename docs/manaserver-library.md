@@ -1,6 +1,6 @@
-# ManaServer • Duplicate Check Preview 22
+# Mana Server • Duplicate Check Preview 22
 
-Finish any transfers or translations and close older Windows previews. Open **ManaServer** in the Duplicate Check Preview 22 folder. The Windows preview uses the existing library on this PC. To get the new import checks and cleanup on a tablet running Preview 20, install the Preview 22 APK as an update. Keep the old app installed. If Android offers to uninstall it, stop and check the app identity.
+Finish any transfers or translations and close older Windows previews. Open **Mana Server** in the Duplicate Check Preview 22 folder. The Windows preview uses the existing library on this PC. To get the new import checks and cleanup on a tablet running Preview 20, install the Preview 22 APK as an update. Keep the old app installed. If Android offers to uninstall it, stop and check the app identity.
 
 ## Clean up your current library
 
@@ -11,7 +11,7 @@ Finish any transfers or translations and close older Windows previews. Open **Ma
 
 When importing, Mana Reader skips byte-identical files and ordinary CBZ or ZIP comics with the same verified pages in order, even across subfolders. A change of filename, extension or ZIP packaging alone won't add a second book. Files have to be available for verification. Backup restoration and books with a Mana manifest retain their separate edition identities.
 
-**ManaServer → Files** groups verified copies by default. Use **Show duplicates** to see the other paths. If more than one version is available, the display favors an existing Reader link, a previously approved title, CBZ and then a shallower path. All originals remain accessible.
+**Mana Server → Files** groups verified copies by default. Use **Show duplicates** to see the other paths. If more than one version is available, the display favors an existing Reader link, a previously approved title, CBZ and then a shallower path. All originals remain accessible.
 
 When a tablet receives a differently packaged version of the same pages, it can keep the book already on the device. Verifying a new archive may require downloading it once. Reading positions and translations sync only for the same file identity.
 
@@ -27,7 +27,7 @@ Select **Find duplicates** to compare whole files and the ordered pages in CBZ a
 2. To combine names manually, tick the name to keep first, then the variants. Choose **Group series** and review the books. Untick any exceptions before applying.
 3. To look up details, click the series, choose a catalog and search. AniList and MangaDex public title searches are available without an account. MyAnimeList series matching needs a connected account. A search sends the title to that catalog. Small cover previews come from its image host.
 4. **Ask Ollama to compare** uses the existing local Qwen model on the PC to rank up to six results. It cannot invent a title or approve a choice. Selecting a catalog result includes books whose series names match alternate titles. Check the edition and volumes.
-5. Apply the batch to save ManaServer labels, genres, and a catalog link. Available thumbnails appear in Files at wider window sizes. These changes apply to future imports. They leave the source files and previously imported Reader books alone. Use **Connections → Match a title** to update an existing Reader entry individually.
+5. Apply the batch to save Mana Server labels, genres, and a catalog link. Available thumbnails appear in Files at wider window sizes. These changes apply to future imports. They leave the source files and previously imported Reader books alone. Use **Connections → Match a title** to update an existing Reader entry individually.
 
 In the **Review** tab, filter pending titles and choose **Review in bulk**. **Undo batch** restores the latest batch even after reopening the app. It skips changed, unavailable, and private books. A new batch replaces the previous undo point.
 
@@ -38,7 +38,7 @@ In **Connections → Automatic imports**, both options start off. Choose either 
 - **Add new downloads to Mana Reader** links new scheduled RSS downloads and newly completed local qBittorrent files into the main Windows library. The first qBittorrent scan establishes a baseline. Keep the original files available. A changed file can be seen as a new download.
 - **Suggest metadata from AniList** sends public download series titles for lookup, up to three series per scan. Only a unique title or alias match is suggested. Review the suggestions in **Series matches**. No new title is applied without your approval.
 
-Use **Watched folders** to choose a scan schedule, enable downloads for each relevant RSS feed, and connect qBittorrent when needed. ManaServer must be open. Remote connections and credentials last for the session.
+Use **Watched folders** to choose a scan schedule, enable downloads for each relevant RSS feed, and connect qBittorrent when needed. Mana Server must be open. Remote connections and credentials last for the session.
 
 ## Compare a reading list
 

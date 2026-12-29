@@ -8,14 +8,13 @@ part of 'wifi_sync.dart';
 const _probe = 'Mana Reader / find ManaShelf / 1';
 String _advertisedName(String pin) => 'ManaShelf ${shortId(pin)}';
 
-String? _discoveredName(String name) {
-  if (name.startsWith('ManaServer ')) return name;
-  if (!name.startsWith('ManaShelf ')) return null;
-  return name.replaceFirst('ManaShelf ', 'ManaServer ');
-}
+final _serverNamePrefix = RegExp(r'^Mana(?:Shelf| ?Server) ');
+String? _discoveredName(String name) => _serverNamePrefix.hasMatch(name)
+    ? name.replaceFirst(_serverNamePrefix, 'Mana Server ')
+    : null;
 
 final _replyPattern = RegExp(
-  r'^(?:ManaShelf|ManaServer) ([0-9A-F]{6}) ([0-9]{1,5})$',
+  r'^Mana(?:Shelf| ?Server) ([0-9A-F]{6}) ([0-9]{1,5})$',
 );
 
 class _LanProbe {
@@ -71,7 +70,7 @@ class _LanProbe {
             if (match != null) {
               found!(
                 localAddress('$ip:${match[2]}').authority,
-                'ManaServer ${match[1]}',
+                'Mana Server ${match[1]}',
               );
             }
           }

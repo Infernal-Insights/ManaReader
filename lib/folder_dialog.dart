@@ -46,7 +46,7 @@ Future<AddSource?> chooseSource(
           AddSource.transfer,
           Icons.wifi_rounded,
           'Receive over Wi-Fi',
-          'Receive books from ManaServer or a web browser.',
+          'Receive books from Mana Server or a web browser.',
         ),
       ])
         SizedBox(

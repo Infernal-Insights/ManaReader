@@ -524,7 +524,7 @@ class WebConsole {
           req.headers.contentType?.mimeType != 'application/json' ||
           (req.headers.value('X-ManaServer') != '1' &&
               req.headers.value('X-ManaShelf') != '1')) {
-        throw const _Failure(403, 'Open ManaServer directly.');
+        throw const _Failure(403, 'Open Mana Server directly.');
       }
       if (req.contentLength < 0 || req.contentLength > 16384) {
         throw const _Failure(413, 'Request too large.');

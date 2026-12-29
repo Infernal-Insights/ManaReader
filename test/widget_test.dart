@@ -90,7 +90,7 @@ void main() {
     expect(find.text('Receive over Wi-Fi'), findsOneWidget);
   });
   testWidgets(
-    'Windows can start in ManaServer and return to the same library',
+    'Windows can start in Mana Server and return to the same library',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1280, 800);
@@ -106,7 +106,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('River'), findsOneWidget);
       expect(find.text('Connections'), findsNothing);
-      await t.tap(find.text('ManaServer'));
+      await t.tap(find.text('Mana Server'));
       await t.pumpAndSettle();
       expect(
         t.widget<DesktopManager>(find.byType(DesktopManager)).manager,
@@ -120,7 +120,7 @@ void main() {
     skip: !Platform.isWindows,
   );
   testWidgets(
-    'Windows shows one ManaServer launcher and receives through Add books',
+    'Windows shows one Mana Server launcher and receives through Add books',
     (t) async {
       shelf.books.add(volume('River'));
       t.view.devicePixelRatio = 1;
@@ -128,14 +128,14 @@ void main() {
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       await t.pumpWidget(ManaReader(shelf));
-      expect(find.text('ManaServer').hitTestable(), findsOneWidget);
+      expect(find.text('Mana Server').hitTestable(), findsOneWidget);
       expect(find.byIcon(Icons.wifi_rounded), findsNothing);
       t.view.physicalSize = const Size(320, 640);
       await t.pumpAndSettle();
-      expect(find.byTooltip('Open ManaServer').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Open Mana Server').hitTestable(), findsOneWidget);
       await t.tap(find.byTooltip('More tools'));
       await t.pumpAndSettle();
-      expect(find.text('ManaServer'), findsNothing);
+      expect(find.text('Mana Server'), findsNothing);
       expect(find.text('Connections'), findsNothing);
       await t.binding.handlePopRoute();
       await t.pumpAndSettle();

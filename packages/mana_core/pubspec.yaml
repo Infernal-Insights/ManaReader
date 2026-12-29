@@ -1,5 +1,5 @@
 name: mana_core
-description: Shared ManaServer source discovery, labels and book formats.
+description: Shared Mana Server source discovery, labels and book formats.
 version: 0.1.0
 publish_to: none
 

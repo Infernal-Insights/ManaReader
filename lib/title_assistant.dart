@@ -237,7 +237,7 @@ class _AssistantState extends State<_Assistant> {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Welcome to ChatGPT in ManaServer'),
+          title: const Text('Welcome to ChatGPT in Mana Server'),
           content: const Text(
             'Eligible requests use your ChatGPT plan or available credits. Manage usage in your ChatGPT settings.',
           ),
@@ -330,14 +330,14 @@ class _AssistantState extends State<_Assistant> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Connect through Claude Desktop. Install the ManaServer extension once, then paste a temporary request into a new Claude chat.',
+          'Connect through Claude Desktop. Install the Mana Server extension once, then paste a temporary request into a new Claude chat.',
         ),
         if (!waiting) ...[
           if (extension.existsSync())
             TextButton.icon(
               onPressed: () => open(extension.uri),
               icon: const Icon(Icons.extension_outlined),
-              label: const Text('Open ManaServer extension'),
+              label: const Text('Open Mana Server extension'),
             )
           else
             const Text(
@@ -350,7 +350,7 @@ class _AssistantState extends State<_Assistant> {
         ] else ...[
           const SizedBox(height: 12),
           const Text(
-            'Request copied. Paste it into Claude Desktop and approve the two ManaServer tools. Keep this window open.',
+            'Request copied. Paste it into Claude Desktop and approve the two Mana Server tools. Keep this window open.',
             style: TextStyle(color: teal, fontWeight: FontWeight.w600),
           ),
           TextButton(
@@ -471,7 +471,7 @@ class _AssistantState extends State<_Assistant> {
           children: [
             Text(
               setup
-                  ? 'Choose how ManaServer suggests titles. Every change waits for your approval in Review.'
+                  ? 'Choose how Mana Server suggests titles. Every change waits for your approval in Review.'
                   : '${names.length} ${names.length == 1 ? "filename" : "filenames"} · You approve changes in Review. Book pages and folder paths stay private.',
             ),
             if (!setup)

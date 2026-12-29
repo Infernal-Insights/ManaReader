@@ -273,7 +273,7 @@ void main() {
       );
       await t.tap(find.byTooltip('Library settings'));
       await t.pumpAndSettle();
-      expect(find.text('ManaServer for Windows'), findsOneWidget);
+      expect(find.text('Mana Server for Windows'), findsOneWidget);
       await t.tap(find.text('Close'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(EditableText), 'cbz');

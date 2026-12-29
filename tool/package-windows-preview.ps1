@@ -55,7 +55,7 @@ $xml = @"
  <Resources><Resource Language="en-US" /></Resources>
  <Applications>
   <Application Id="ManaReader" Executable="app\mana_reader.exe" EntryPoint="Windows.FullTrustApplication">
-   <uap:VisualElements DisplayName="Mana Reader" Description="Read offline and manage your library with ManaServer."
+   <uap:VisualElements DisplayName="Mana Reader" Description="Read offline and manage your library with Mana Server."
     BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" />
   </Application>
  </Applications>

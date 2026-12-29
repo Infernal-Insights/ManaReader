@@ -59,7 +59,7 @@ const attempt = (proof = {}) =>
   };
   try {
     await page.goto(request.url);
-    assert.equal(await page.title(), 'ManaServer');
+    assert.equal(await page.title(), 'Mana Server');
     assert.match(await page.locator('#signin code').textContent(), /exec manaserver \/manaserver login/);
     await check('login');
     await page.fill('#code', request.code);

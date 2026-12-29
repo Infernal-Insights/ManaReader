@@ -37,7 +37,7 @@ def send(path, body=None, token=None, status=200):
     return json.loads(data) if body is not None else data
 
 
-assert b"ManaServer" in send("/")
+assert b"Mana Server" in send("/")
 send("/api/status", {}, status=401)
 token = send("/api/login", {"code": code})["token"]
 send("/api/login", {"code": code}, status=401)

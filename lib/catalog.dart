@@ -758,7 +758,7 @@ class Shelf {
   }
 
   // Update an existing Reader entry in one save, including its chosen genres.
-  // Matching a file managed only by ManaServer never calls this method.
+  // Matching a file managed only by Mana Server never calls this method.
   Future<void> applyCatalogMatch(
     Book book,
     String series,

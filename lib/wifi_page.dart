@@ -10,7 +10,7 @@ import 'private_library.dart';
 import 'transfer.dart' show receiveBooks;
 import 'wifi_sync.dart';
 
-/// Reader and ManaServer use one list of trusted destinations. The PC can
+/// Reader and Mana Server use one list of trusted destinations. The PC can
 /// queue selected library books even when the tablet is asleep.
 Future<String?> choosePairedReader(
   BuildContext context,
@@ -31,11 +31,11 @@ Future<String?> choosePairedReader(
           children: [
             if (host.devices.isEmpty)
               const Text(
-                'Pair your tablet with ManaServer once to send books over Wi-Fi.',
+                'Pair your tablet with Mana Server once to send books over Wi-Fi.',
               )
             else
               Text(
-                'Choose where to send $count ${count == 1 ? "book" : "books"}. The reader will pick up your selection on its next sync. Keep this PC awake and Mana Reader or ManaServer open.',
+                'Choose where to send $count ${count == 1 ? "book" : "books"}. The reader will pick up your selection on its next sync. Keep this PC awake and Mana Reader or Mana Server open.',
               ),
             const SizedBox(height: 12),
             if (host.devices.isEmpty || !host.active || !host.enabled)
@@ -280,8 +280,8 @@ class _WifiPageState extends State<WifiPage> {
       final ok = await confirm(
         'Allow private delivery?',
         link == null
-            ? 'Trust Mana Reader ${shortId(peer)} with all current and future books and folders marked private in ManaServer, including folders outside its public selection. Enable private delivery on that reader too.'
-            : 'Receive private books from ManaServer ${shortId(peer)} automatically. Identical copies already here move to your private library with their progress. Turning this off later leaves delivered copies private.',
+            ? 'Trust Mana Reader ${shortId(peer)} with all current and future books and folders marked private in Mana Server, including folders outside its public selection. Enable private delivery on that reader too.'
+            : 'Receive private books from Mana Server ${shortId(peer)} automatically. Identical copies already here move to your private library with their progress. Turning this off later leaves delivered copies private.',
         'Continue',
       );
       if (!mounted || !ok) return;
@@ -313,7 +313,7 @@ class _WifiPageState extends State<WifiPage> {
     subtitle: Text(
       id == null
           ? 'Receive into the PIN-protected library. Enable on both devices.'
-          : 'Send all books marked private in ManaServer to this reader. Requires a PIN on both devices.',
+          : 'Send all books marked private in Mana Server to this reader. Requires a PIN on both devices.',
     ),
     value: value,
     onChanged: (next) => privateSetting(next, id: id),
@@ -349,7 +349,7 @@ class _WifiPageState extends State<WifiPage> {
                     return const Padding(
                       padding: EdgeInsets.only(bottom: 12),
                       child: Text(
-                        'Largest first. Only main-library downloads with saved progress and a shared PC copy can be removed here.',
+                        'Largest first. Only main-library downloads with saved progress and a shared server copy can be removed here.',
                       ),
                     );
                   }
@@ -363,7 +363,7 @@ class _WifiPageState extends State<WifiPage> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
-                      '${size(link.bytesFor(book))}${safe.contains(book) ? "" : " · Sync with the PC first"}',
+                      '${size(link.bytesFor(book))}${safe.contains(book) ? "" : " · Sync with the server first"}',
                     ),
                     onChanged: safe.contains(book)
                         ? (v) => update(() {
@@ -393,7 +393,7 @@ class _WifiPageState extends State<WifiPage> {
           ok == true &&
           await confirm(
             'Remove ${selected.length} offline ${selected.length == 1 ? "copy" : "copies"}?',
-            'Free ${size(bytes())} on this device. PC originals stay in place. You can download the books again while they are shared.',
+            'Free ${size(bytes())} on this device. Originals stay on the server. You can download the books again while they are shared.',
             'Remove copies',
           ) &&
           mounted) {
@@ -412,7 +412,7 @@ class _WifiPageState extends State<WifiPage> {
     return [
       section('Your paired readers'),
       const Text(
-        'Choose a reader below to share your library or watched folders. On the tablet, open PC library and tap Download. To send individual books, use Files → Send to device. Private delivery is separate and off by default.',
+        'Choose a reader below to share your library or watched folders. On the tablet, open Mana Server and tap Download. To send individual books, use Files → Send to device. Private delivery is separate and off by default.',
       ),
       if (host.devices.isNotEmpty)
         SwitchListTile(
@@ -445,7 +445,7 @@ class _WifiPageState extends State<WifiPage> {
                 contentPadding: EdgeInsets.zero,
                 title: Text('${host.pendingCount(id)} waiting for this reader'),
                 subtitle: const Text(
-                  'Open PC library on the tablet and tap Sync now.',
+                  'Open Mana Server on the tablet and tap Sync now.',
                 ),
                 trailing: TextButton(
                   onPressed: () async {
@@ -492,7 +492,7 @@ class _WifiPageState extends State<WifiPage> {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.computer_rounded, color: teal),
+          leading: const BrandMark('manaserver', 32),
           title: Text(host.label),
           subtitle: SelectableText(pcAddresses(host)),
         ),
@@ -569,20 +569,20 @@ class _WifiPageState extends State<WifiPage> {
         child: const Text('Cancel pairing'),
       ),
     ] else ...[
-      section('Find your PC'),
+      section('Find Mana Server'),
       const Text(
-        'Connect both devices to the same Wi-Fi. In ManaServer, open Connections → Wi-Fi sync → Pair a reader.',
+        'Connect both devices to the same Wi-Fi. In Mana Server, open Connections → Wi-Fi sync → Pair a reader.',
       ),
       if (link.found.isEmpty)
         const ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.wifi_find_rounded),
-          title: Text('Looking for ManaServer…'),
+          title: Text('Looking for Mana Server…'),
         ),
       for (final e in link.found.entries)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.computer_rounded, color: teal),
+          leading: const BrandMark('manaserver', 32),
           title: Text(e.value),
           subtitle: Text(e.key),
           trailing: const Icon(Icons.chevron_right),
@@ -590,7 +590,7 @@ class _WifiPageState extends State<WifiPage> {
         ),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('Enter PC address manually'),
+        title: const Text('Enter server address manually'),
         children: [ipField(link, paired: false)],
       ),
     ],
@@ -613,11 +613,13 @@ class _WifiPageState extends State<WifiPage> {
   }
 
   List<Widget> options(ReaderLink link) => [
-    section('ManaServer ${shortId(link.pc!)}'),
+    section('Mana Server ${shortId(link.pc!)}'),
     Text(
-      link.identity == null
-          ? link.endpoint!
-          : 'Mana Reader ${shortId(link.identity!.pin)} · ${link.endpoint}',
+      [
+        if (link.identity case final identity?)
+          'Mana Reader ${shortId(identity.pin)}',
+        link.endpoint ?? 'Waiting for the server address',
+      ].join(' · '),
     ),
     if (link.settings['last'] case final int last)
       Text(
@@ -667,7 +669,7 @@ class _WifiPageState extends State<WifiPage> {
                 onPressed: link.busy
                     ? null
                     : () => link.chooseLayout(entry.key, true),
-                child: Text('PC · ${layoutLabel(entry.value.pc)}'),
+                child: Text('Server · ${layoutLabel(entry.value.pc)}'),
               ),
             ],
           ),
@@ -708,7 +710,7 @@ class _WifiPageState extends State<WifiPage> {
           contentPadding: EdgeInsets.zero,
           title: const Text('Manage downloads'),
           subtitle: const Text(
-            'Free space on this device. PC copies stay in place.',
+            'Free space on this device. Copies on the server stay in place.',
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: link.busy || link.downloadedCopies.isEmpty
@@ -734,7 +736,7 @@ class _WifiPageState extends State<WifiPage> {
           contentPadding: EdgeInsets.zero,
           title: const Text('Remove finished downloads'),
           subtitle: const Text(
-            'Only after progress syncs. Your PC copies stay safe.',
+            'Only after progress syncs. Your server copies stay safe.',
           ),
           value: link.removeFinished,
           onChanged: link.busy
@@ -743,7 +745,7 @@ class _WifiPageState extends State<WifiPage> {
                   if (!v ||
                       await confirm(
                         'Remove finished downloads?',
-                        'This also removes previously finished books downloaded from this PC. Other imports stay on your reader.',
+                        'This also removes previously finished books downloaded from this server. Other imports stay on your reader.',
                         'Enable',
                       )) {
                     link.option('remove', v);
@@ -752,13 +754,13 @@ class _WifiPageState extends State<WifiPage> {
         ),
         TextButton.icon(
           icon: const Icon(Icons.link_off),
-          label: const Text('Forget PC'),
+          label: const Text('Forget server'),
           onPressed: link.busy
               ? null
               : () async {
                   if (await confirm(
-                    'Forget this PC?',
-                    'This clears sync preferences and unfinished downloads. To revoke this reader, also forget it in ManaServer.',
+                    'Forget this server?',
+                    'This clears sync preferences and unfinished downloads. To revoke this reader, also forget it in Mana Server.',
                     'Forget',
                   )) {
                     await link.forget();
@@ -770,7 +772,7 @@ class _WifiPageState extends State<WifiPage> {
     history(),
     ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      title: const Text('Enter PC address manually'),
+      title: const Text('Enter server address manually'),
       children: [ipField(link, paired: true)],
     ),
     TextButton.icon(
@@ -812,7 +814,7 @@ class _WifiPageState extends State<WifiPage> {
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => submit(),
           decoration: const InputDecoration(
-            labelText: 'PC IP address',
+            labelText: 'Server IP address',
             prefixText: 'https://',
             floatingLabelBehavior: FloatingLabelBehavior.always,
             hintText: '192.168.1.10',
@@ -823,7 +825,7 @@ class _WifiPageState extends State<WifiPage> {
         const SizedBox(height: 12),
         FilledButton(
           onPressed: link.busy ? null : submit,
-          child: Text(paired ? 'Check address' : 'Connect to PC'),
+          child: Text(paired ? 'Check address' : 'Connect to server'),
         ),
       ],
     );
@@ -884,8 +886,8 @@ class _WifiPageState extends State<WifiPage> {
                           setState(() => showSettings = false);
                           refresh(link);
                         },
-                        icon: const Icon(Icons.computer),
-                        label: const Text('Browse PC library'),
+                        icon: const BrandMark('manaserver', 24),
+                        label: const Text(manaServerName),
                       ),
                       ...options(link),
                     ],

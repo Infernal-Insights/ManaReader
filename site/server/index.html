@@ -5,9 +5,9 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download ManaServer for Linux. Install the headless library server and Ollama with Docker Compose, then manage books, private folders and devices from a browser.">
+  <meta name="description" content="Download Mana Server for Linux. Install the headless library server and Ollama with Docker Compose, then manage books, private folders and devices from a browser.">
   <meta name="theme-color" content="#04192f">
-  <title>Download ManaServer for Linux · Mana Reader</title>
+  <title>Download Mana Server for Linux · Mana Reader</title>
   <link rel="canonical" href="https://www.manareader.com/server/">
   <link rel="icon" href="../assets/manaserver.png" type="image/png">
   <link rel="preload" href="../assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,7 +25,7 @@
       </a>
       <nav aria-label="Main navigation">
         <a href="../#reader">Reader</a>
-        <a href="../#manaserver">ManaServer</a>
+        <a href="../#manaserver">Mana Server</a>
         <a href="../support/">Help</a>
       </nav>
       <a class="nav-download" href="../#get-reader">
@@ -38,14 +38,14 @@
       <div class="container server-intro">
         <div>
           <p class="eyebrow">Linux · AMD64 and ARM64 · v0.4.0</p>
-          <h1>ManaServer</h1>
+          <h1>Mana Server</h1>
           <p>Host your library on a headless Linux server or NAS. Browse covers, manage private folders and pair readers from a browser on your PC or tablet.</p>
           <div class="actions">
             <a class="button" href="#install">Install with Docker<svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#right"></use></svg></a>
             <a class="text-link" href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/compose.pull.yaml"><svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg>Download Compose file</a>
           </div>
           <p class="version"><a href="https://github.com/ManaReader/ManaServer/releases/tag/v0.4.0">Release notes</a> · <a href="https://github.com/ManaReader/ManaServer/pkgs/container/manaserver">Container image</a> · <a href="#files">All downloads</a></p>
-          <p class="version">Using a desktop? Get <a href="../windows/">ManaServer for Windows</a> or check <a href="../macos/">Mac availability</a>.</p>
+          <p class="version">Using a desktop? Get <a href="../windows/">Mana Server for Windows</a> or check <a href="../macos/">Mac availability</a>.</p>
         </div>
         <img src="../assets/manaserver.svg" alt="" width="520" height="430">
       </div>
@@ -55,7 +55,7 @@
       <p>For a new installation, use a Linux host with <a href="https://docs.docker.com/compose/install/">Docker Compose v2 or later</a> and <code>curl</code>. Already hosting a library on Linux? <a href="https://github.com/ManaReader/ManaServer/blob/v0.4.0/docs/headless-linux.md#upgrade-an-existing-library">Follow the upgrade guide</a> to keep your library, pairings and reading progress.</p>
       <section class="step">
         <h3 id="start"><span>1</span>Download and start the server</h3>
-        <p>Paste this command into a terminal on the Linux host. It creates a <code>manaserver</code> folder with an empty library and starts both ManaServer and the required Ollama service.</p>
+        <p>Paste this command into a terminal on the Linux host. It creates a <code>manaserver</code> folder with an empty library and starts both Mana Server and the required Ollama service.</p>
         <pre><code>mkdir manaserver &amp;&amp; cd manaserver &amp;&amp; mkdir books &amp;&amp;
 curl -fsSL https://github.com/<wbr>ManaReader/ManaServer/<wbr>releases/download/<wbr>v0.4.0/compose.pull.yaml -o compose.yaml &amp;&amp;
 docker compose up -d --pull always --wait</code></pre>
@@ -81,16 +81,16 @@ docker compose up -d --pull always --wait</code></pre>
         <p>Run this in the same folder on the server to get a one-time administrator code.</p>
         <pre><code>docker compose exec manaserver /manaserver login</code></pre>
         <p>Compare the browser certificate’s SHA-256 fingerprint with the terminal output. If they match, enter the code within five minutes. Administrators can see private books, too.</p>
-        <p>Put books you want to share with <strong>all paired readers</strong> in the <code>books</code> folder, then choose <strong>Scan library</strong>. ManaServer reads the folder without modifying the originals. For private books, <a href="https://github.com/ManaReader/ManaServer/blob/v0.4.0/docs/headless-linux.md#use-a-pc-or-tablet-on-the-lan">set up a separate private folder</a> first.</p>
-        <p>With network access enabled, choose <strong>Devices → Pair reader</strong> in the console and open <strong>Library settings → Wi-Fi sync</strong> in Mana Reader. <a href="https://github.com/ManaReader/ManaServer/blob/main/docs/headless-linux.md#pair-mana-reader">See the pairing instructions</a>.</p>
+        <p>Put books you want to share with <strong>all paired readers</strong> in the <code>books</code> folder, then choose <strong>Scan library</strong>. Mana Server reads the folder without modifying the originals. For private books, <a href="https://github.com/ManaReader/ManaServer/blob/v0.4.0/docs/headless-linux.md#use-a-pc-or-tablet-on-the-lan">set up a separate private folder</a> first.</p>
+        <p>With network access enabled, choose <strong>Devices → Pair reader</strong> in the console and open <strong>Library settings → Wi-Fi sync</strong> in Mana Reader. Once paired, tap <strong>Mana Server</strong> in your reader library to browse shared books. <a href="https://github.com/ManaReader/ManaServer/blob/main/docs/headless-linux.md#pair-mana-reader">See the pairing instructions</a>.</p>
       </section>
-      <h2 id="files">ManaServer 0.4.0 downloads</h2>
+      <h2 id="files">Mana Server 0.4.0 downloads</h2>
       <ul class="downloads">
-        <li><a href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/compose.pull.yaml">Docker Compose file</a> for ManaServer and Ollama</li>
+        <li><a href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/compose.pull.yaml">Docker Compose file</a> for Mana Server and Ollama</li>
         <li><a href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/compose.private.yaml">Private folder configuration</a> to use with the Compose file</li>
         <li><a href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/ManaServer-Docker-0.4.0.tar.gz">Docker source kit</a> · <a href="https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/ManaServer-Docker-0.4.0.tar.gz.sha256">SHA-256 checksum</a> · <a href="https://github.com/ManaReader/ManaServer/blob/v0.4.0/docs/headless-linux.md#build-from-source">Build instructions</a></li>
       </ul>
-      <p><a href="https://github.com/ManaReader/ManaServer">ManaServer on GitHub</a> · <a href="../support/#server">Troubleshooting</a></p>
+      <p><a href="https://github.com/ManaReader/ManaServer">Mana Server on GitHub</a> · <a href="../support/#server">Troubleshooting</a></p>
     </div>
   </main>
   <footer class="site-footer">
@@ -99,7 +99,7 @@ docker compose up -d --pull always --wait</code></pre>
       <nav aria-label="Footer">
         <a href="../windows/">Windows preview</a>
         <a href="../macos/">macOS</a>
-        <a href="./" aria-current="page">ManaServer</a>
+        <a href="./" aria-current="page">Mana Server</a>
         <a href="../support/">Help</a>
         <a href="../privacy/">Privacy policy</a>
       </nav>

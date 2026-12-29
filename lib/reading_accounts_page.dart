@@ -145,7 +145,7 @@ class _AccountPageState extends State<AccountPage> {
           : 'The service returned an unexpected response.';
     } on SocketException {
       note =
-          'Check your network and close any other ManaServer sign-in window.';
+          'Check your network and close any other Mana Server sign-in window.';
     } catch (_) {
       note =
           'Couldn’t complete this request. Check the connection and compare again.';
@@ -372,7 +372,7 @@ class _AccountPageState extends State<AccountPage> {
                 ),
                 const SizedBox(height: 10),
                 const Text(
-                  'This connection lasts until you sign out or close ManaServer. You decide what to share, one series at a time.',
+                  'This connection lasts until you sign out or close Mana Server. You decide what to share, one series at a time.',
                 ),
                 if (busy) const LinearProgressIndicator(),
                 if (note.isNotEmpty)
@@ -446,7 +446,7 @@ class _AccountPageState extends State<AccountPage> {
                   ),
                   const Divider(),
                   const Text(
-                    'Compare reads the latest rating and progress using the catalog ID. Match your PC books to this service in ManaServer first.',
+                    'Compare reads the latest rating and progress using the catalog ID. Match your PC books to this service in Mana Server first.',
                   ),
                   if (groups.isEmpty)
                     const ListTile(

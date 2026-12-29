@@ -1,10 +1,10 @@
 {
   "manifest_version": "0.3",
   "name": "manaserver",
-  "display_name": "ManaServer",
+  "display_name": "Mana Server",
   "version": "1.1.0",
-  "description": "Suggest titles for books selected in ManaServer on this PC. Review and approve each change in ManaServer.",
-  "long_description": "Use a temporary code from ManaServer to share the selected filenames and instructions with this Claude chat. Claude can send title suggestions to Review. The extension cannot browse your library, open books, rename files or approve changes.",
+  "description": "Suggest titles for books selected in Mana Server on this PC. Review and approve each change in Mana Server.",
+  "long_description": "Use a temporary code from Mana Server to share the selected filenames and instructions with this Claude chat. Claude can send title suggestions to Review. The extension cannot browse your library, open books, rename files or approve changes.",
   "author": { "name": "Mana Reader" },
   "icon": "icon.png",
   "server": {
@@ -22,7 +22,7 @@
     },
     {
       "name": "submit_manaserver_suggestions",
-      "description": "Send proposed titles to Review in ManaServer. Changes require user approval."
+      "description": "Send proposed titles to Review in Mana Server. Changes require user approval."
     }
   ],
   "compatibility": {

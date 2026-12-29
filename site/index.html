@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Read manga and comics offline with Mana Reader. Organize and share your library with ManaServer on Windows or host it on Linux with Docker.">
+<meta name="description" content="Read manga and comics offline with Mana Reader. Organize and share your library with Mana Server on Windows or host it on Linux with Docker.">
 <meta name="theme-color" content="#04192f">
 <title>Mana Reader — Manga reader and library server</title>
 <link rel="canonical" href="https://www.manareader.com/">
 <link rel="icon" href="./assets/manareader.png" type="image/png">
 <link rel="preload" href="./assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./home.css?v=3">
+<link rel="stylesheet" href="./home.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -19,7 +19,7 @@
   <div class="wrap">
     <a class="brand" href="#main"><img src="./assets/manareader.png" alt="" width="40" height="40"><span>Mana Reader</span></a>
     <nav aria-label="Main">
-      <a href="#reader">Reader</a><a href="#potato">Potato Mode</a><a href="#manaserver">ManaServer</a><a href="#private">Private</a><a href="./server/">Docker</a>
+      <a href="#reader">Reader</a><a href="#potato">Potato Mode</a><a href="#manaserver">Mana Server</a><a href="#private">Private</a><a href="./server/">Docker</a>
     </nav>
     <a class="pill nav-download" href="#get-reader">Download</a>
   </div>
@@ -30,10 +30,10 @@
   <img class="art" src="./assets/night-reader.webp" alt="" width="1881" height="836">
   <div class="wrap">
     <h1>Just you and your <em>manga.</em></h1>
-    <p>Mana Reader is a lightweight manga reader for your phone and tablet. No ads, no account, no BS. Pair it with ManaServer on your PC or home server to browse your whole library over Wi-Fi.</p>
+    <p>Mana Reader is a lightweight manga reader for your phone and tablet. No ads, no account, no BS. Pair it with Mana Server on your PC or home server to browse your whole library over Wi-Fi.</p>
     <div class="acts">
       <a class="btn" href="#get-reader">Get Mana Reader</a>
-      <a class="more" href="#manaserver">Meet ManaServer</a>
+      <a class="more" href="#manaserver">Meet Mana Server</a>
     </div>
   </div>
 </section>
@@ -46,7 +46,7 @@
     </div>
     <div class="stage">
       <figure class="tablet"><img src="./assets/app-reader-tablet.webp" width="1200" height="1705" alt="A manga page open in Mana Reader on a tablet, reading right to left at page 121 of 188"></figure>
-      <figure class="phone"><img src="./assets/app-library-phone.webp" width="700" height="1435" alt="The Mana Reader library on a phone, with Moon River volume 2 ready to continue at page 84"></figure>
+      <figure class="phone"><img src="./assets/app-library-phone.webp?v=2" width="780" height="1640" alt="The Mana Reader phone library with Mana Server and Add books side by side"></figure>
       <ul class="feats">
         <li><h3>Reads the way manga should</h3><p>Go right to left, left to right, two pages at once or one long scroll. Set it once and it sticks for the series.</p></li>
         <li><h3>Always knows your page</h3><p>Continue Reading shows the volume and page you left. Finish one and the next volume in your library is ready to open.</p></li>
@@ -147,49 +147,49 @@
   <div class="wrap" id="manashelf"><!-- Preserve links from earlier releases. -->
     <div class="head">
       <img src="./assets/manaserver.png" alt="" width="72" height="72">
-      <h2>One library with ManaServer</h2>
-      <p>Choose a folder and browse your series by cover. ManaServer picks up new volumes on each scan and shares them with your paired readers. On Windows, switch between reading and managing books in the same window.</p>
+      <h2>One library with Mana Server</h2>
+      <p>Choose a folder and browse your series by cover. Mana Server picks up new volumes on each scan and shares them with your paired readers. On Windows, switch between reading and managing books in the same window.</p>
       <div class="acts"><a class="btn" href="./windows/">Get it for Windows</a><a class="more" href="./server/">Run on Linux with Docker</a></div>
     </div>
-    <figure class="window"><img src="./assets/manaserver-series.webp" width="1200" height="900" alt="ManaServer on Windows showing series by cover, with Mana Reader and ManaServer side by side in the toolbar" loading="lazy"></figure>
-    <div class="rename" id="demo" aria-label="Examples of filenames ManaServer turns into titles">
+    <figure class="window"><img src="./assets/manaserver-series.webp?v=2" width="1200" height="900" alt="Mana Server on Windows showing series by cover, with Mana Reader and Mana Server side by side in the toolbar" loading="lazy"></figure>
+    <div class="rename" id="demo" aria-label="Examples of filenames Mana Server turns into titles">
       <p><code>[Team] Moon_River_v02_c003.5 (Digital).cbz</code><strong>Moon River, Vol. 2 · Ch. 3.5</strong></p>
       <p><code>Ember_Fox_v08 (Digital) [HQ].cbz</code><strong>Ember Fox, Vol. 8</strong></p>
     </div>
     <div class="jobs">
-      <div><h3>Labels every volume</h3><p>ManaServer reads messy filenames and pulls out the series, volume and chapter. Your original files keep their names.</p></div>
+      <div><h3>Labels every volume</h3><p>Mana Server reads messy filenames and pulls out the series, volume and chapter. Your original files keep their names.</p></div>
       <div><h3>Finds the holes</h3><p>Got volumes 6 and 8? It flags the missing 7. It also spots duplicates, even when they were zipped differently.</p></div>
       <div><h3>Pulls from anywhere</h3><p>Bring in books from a Komga server, a network share, SFTP, WebDAV or an RSS feed.</p></div>
     </div>
     <div class="meta" id="metadata">
       <div>
         <h2>Metadata, automated</h2>
-        <p>Stop typing in series names. When a new volume arrives from qBittorrent or an RSS feed, ManaServer does the paperwork.</p>
+        <p>Stop typing in series names. When a new volume arrives from qBittorrent or an RSS feed, Mana Server does the paperwork.</p>
         <ol>
           <li><strong>Spots the new file</strong> on a schedule you set, from every 15 minutes to once a day.</li>
           <li><strong>Reads the label</strong> from the filename to get the series, volume and chapter.</li>
           <li><strong>Looks up the series</strong> on AniList for its proper title, genres and cover.</li>
           <li><strong>Lines up the matches</strong> for your OK. Approve a whole series at once, and undo it if you change your mind.</li>
         </ol>
-        <p class="fine">Optional lookups can continue while ManaServer runs in the Windows system tray. For books you already have, search AniList, MangaDex or MyAnimeList yourself. Private books are never looked up automatically.</p>
+        <p class="fine">Optional lookups can continue while Mana Server runs in the Windows system tray. For books you already have, search AniList, MangaDex or MyAnimeList yourself. Private books are never looked up automatically.</p>
       </div>
-      <figure class="window"><img src="./assets/manaserver-series-matches.webp" width="1300" height="1426" alt="ManaServer’s Series matches screen suggesting a cover, title and genres for four series, each with a Review match button"></figure>
+      <figure class="window"><img src="./assets/manaserver-series-matches.webp" width="1300" height="1426" alt="Mana Server’s Series matches screen suggesting a cover, title and genres for four series, each with a Review match button"></figure>
     </div>
   </div>
 </section>
 
 <section class="wifi" id="wifi">
   <div class="wrap">
-    <figure class="tablet"><img src="./assets/manaserver-tablet.webp" width="820" height="1040" alt="A tablet browsing eight series by cover from a paired ManaServer library" loading="lazy"></figure>
+    <figure class="tablet"><img src="./assets/manaserver-tablet.webp?v=2" width="820" height="1040" alt="A tablet browsing eight series by cover from a paired Mana Server library" loading="lazy"></figure>
     <div>
       <h2>Your library, from the couch</h2>
-      <p>Open <strong>PC library</strong> on your tablet to browse everything you share from ManaServer. Tap a volume and it comes over your Wi-Fi, ready to read offline.</p>
+      <p>Tap <strong>Mana Server</strong> in Mana Reader on your phone or tablet to browse shared series. Tap a volume and it comes over your Wi-Fi, ready to read offline.</p>
       <ol>
-        <li><h3>Pair once</h3><p>Scan the QR code in ManaServer or compare the code on both screens, then approve the reader.</p></li>
+        <li><h3>Pair once</h3><p>Scan the QR code in Mana Server or compare the code on both screens, then approve the reader.</p></li>
         <li><h3>Browse and pull</h3><p>Search by series or title. Grab one volume, tick a stack of them or follow a series to get new volumes when you sync.</p></li>
         <li><h3>Keep your place on both</h3><p>Turn on progress sync and your page, bookmarks, ratings and favorites match on PC and tablet.</p></li>
       </ol>
-      <p class="fine">Keep ManaServer running while you browse or sync. You can also send files directly to Mana Reader from a computer’s web browser over your home Wi-Fi.</p>
+      <p class="fine">Keep Mana Server running while you browse or sync. You can also send files directly to Mana Reader from a computer’s web browser over your home Wi-Fi.</p>
     </div>
   </div>
 </section>
@@ -198,15 +198,15 @@
   <div class="wrap">
     <div>
       <h2>Keep your secret stash secret</h2>
-      <p>Choose which readers can access private folders in ManaServer. On each device, set a PIN for the private library in Mana Reader.</p>
+      <p>Choose which readers can access private folders in Mana Server. On each device, set a PIN for the private library in Mana Reader.</p>
       <ul>
         <li><h3>Share with selected readers</h3><p>Mark a book or folder private to keep it out of the public library.</p></li>
         <li><h3>Hidden on your own device too</h3><p>Private books stay out of your main library, search and Continue Reading until you enter the PIN.</p></li>
         <li><h3>Still easy for you to reach</h3><p>Send private books to a tablet you trust, and they land straight in its private library.</p></li>
       </ul>
-      <p class="fine">The PIN protects the view in Mana Reader. ManaServer administrators can still see private books. The original files stay unencrypted.</p>
+      <p class="fine">The PIN protects the view in Mana Reader. Mana Server administrators can still see private books. The original files stay unencrypted.</p>
     </div>
-    <figure class="phone"><img src="./assets/app-private-pin.webp" width="700" height="1364" alt="Mana Reader on a phone asking for a PIN to open the private library"></figure>
+    <figure class="phone"><img src="./assets/app-private-pin.webp?v=2" width="780" height="1640" alt="Mana Reader on a phone asking for a PIN to open the private library"></figure>
   </div>
 </section>
 
@@ -215,14 +215,14 @@
     <img class="server-art" src="./assets/manaserver.svg" alt="A four-bay NAS with one drive tray pulled out, holding a manga volume instead of a hard drive" width="520" height="430" loading="lazy">
     <div>
       <span class="server-release">Linux · Docker Compose · 0.4.0</span>
-      <h2>ManaServer for Linux</h2>
-      <p>Turn a home server or a compatible NAS into a library you can manage from a browser on your PC or tablet. ManaServer runs headless, so you can leave the monitor unplugged.</p>
+      <h2>Mana Server for Linux</h2>
+      <p>Turn a home server or a compatible NAS into a library you can manage from a browser on your PC or tablet. Mana Server runs headless, so you can leave the monitor unplugged.</p>
       <ul>
         <li>Browse series by cover and import books from Connections.</li>
         <li>Choose which private folders each paired reader can access.</li>
         <li>Download volumes to Mana Reader and sync your place over Wi-Fi.</li>
       </ul>
-      <div class="acts"><a class="btn" href="./server/">Get ManaServer</a><a class="more" href="./server/#install">Installation guide</a></div>
+      <div class="acts"><a class="btn" href="./server/">Get Mana Server</a><a class="more" href="./server/#install">Installation guide</a></div>
     </div>
   </div>
 </section>
@@ -232,7 +232,7 @@
     <div>
       <span class="soon">Coming soon</span>
       <h2>Read the volumes nobody has translated</h2>
-      <p>We’re building Japanese-to-English translation into ManaServer. The goal is English that reads like a professional worked on it.</p>
+      <p>We’re building Japanese-to-English translation into Mana Server. The goal is English that reads like a professional worked on it.</p>
       <ul>
         <li>It uses the lines around each bubble, so short replies make sense.</li>
         <li>It remembers names, nicknames and honorifics across a series.</li>
@@ -259,22 +259,22 @@
       </article>
       <article>
         <img src="./assets/manaserver.png" alt="" width="64" height="64">
-        <h3>ManaServer <span>Desktop</span></h3><p>Includes Mana Reader</p>
+        <h3>Mana Server <span>Desktop</span></h3><p>Includes Mana Reader</p>
         <dl><div><dt>Windows 10/11</dt><dd class="on">Free preview · 1.0.9</dd></div><div><dt>Mac</dt><dd><!-- macos-link --><a href="./macos/">In development</a><!-- /macos-link --></dd></div></dl>
         <a class="btn" href="./windows/">Get the Windows preview</a>
       </article>
       <article>
         <img class="server-icon" src="./assets/manaserver.png" alt="" width="64" height="64" loading="lazy">
-        <h3>ManaServer <span>Linux</span></h3><p>Headless server with a web console</p>
+        <h3>Mana Server <span>Linux</span></h3><p>Headless server with a web console</p>
         <dl><div><dt>Docker Compose</dt><dd class="on">Free · 0.4.0</dd></div><div><dt>Linux</dt><dd>AMD64 and ARM64</dd></div><div><dt>Ollama</dt><dd>Installed automatically</dd></div></dl>
         <a class="btn" href="./server/">Install with Docker</a>
       </article>
     </div>
     <div class="faq">
-      <details><summary>Do I need ManaServer to use Mana Reader?</summary><p>No. Mana Reader works on its own with files on your device. ManaServer adds the organizing, the PC library and automatic sync.</p></details>
+      <details><summary>Do I need Mana Server to use Mana Reader?</summary><p>No. Mana Reader works on its own with files on your device. Mana Server lets you organize your collection, browse shared books and sync automatically.</p></details>
       <details><summary>Does it come with manga?</summary><p>No. It opens books you already have, and your library stays on your own devices.</p></details>
-      <details><summary>Does ManaServer move or rename my files?</summary><p>No. Clean titles are saved in ManaServer, and the originals stay as they are.</p></details>
-      <details><summary>Can I read a PC book without downloading it to the tablet?</summary><p>Not yet. You browse the PC library live, then download the volumes you want. That’s also why they work offline.</p></details>
+      <details><summary>Does Mana Server move or rename my files?</summary><p>No. Clean titles are saved in Mana Server, and the originals stay as they are.</p></details>
+      <details><summary>Can I read a shared book without downloading it?</summary><p>Not yet. You can browse covers in Mana Server, then download the volumes you want. That’s also why they work offline.</p></details>
     </div>
   </div>
 </section>
@@ -282,7 +282,7 @@
 
 <footer><div class="wrap">
   <a class="brand" href="#main"><img src="./assets/manareader.png" alt="" width="32" height="32">Mana Reader</a>
-  <nav aria-label="Footer"><a href="./windows/">Windows</a><!-- macos-link --><a href="./macos/">macOS in development</a><!-- /macos-link --><a href="./server/">ManaServer</a><a href="./support/">Help</a><a href="./privacy/">Privacy</a></nav>
+  <nav aria-label="Footer"><a href="./windows/">Windows</a><!-- macos-link --><a href="./macos/">macOS in development</a><!-- /macos-link --><a href="./server/">Mana Server</a><a href="./support/">Help</a><a href="./privacy/">Privacy</a></nav>
   <p>App screens show made-up books.</p>
 </div></footer>
 </body>

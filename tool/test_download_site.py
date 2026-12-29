@@ -59,8 +59,10 @@ class DownloadSiteTest(unittest.TestCase):
         for route, page in pages.items():
             with self.subTest(route=route, published=bool(expected_mac)):
                 visible = "".join(page.text_parts)
-                self.assertIn("ManaServer", visible)
+                self.assertIn("Mana Server", visible)
                 self.assertNotIn("ManaShelf", visible)
+                self.assertNotIn("pc library", visible.lower())
+                self.assertNotIn("ManaServer", visible.replace("ManaReader/ManaServer/", ""))
                 target = "/windows/#download" if route == "/windows/" else "/#get-reader"
                 self.assertEqual([urljoin(route, h) for h in page.navigation], [target])
                 downloads = [h for h in page.links if urlsplit(h).path.endswith(".dmg")]

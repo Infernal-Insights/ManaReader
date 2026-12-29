@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
   try {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
     // The English switch lets developers test the same pipeline without
-    // the optional Japanese language pack. ManaServer requests Japanese.
+    // the optional Japanese language pack. Mana Server requests Japanese.
     const bool english = argc == 2 && std::string(argv[1]) == "--english";
     const auto engine = Media::Ocr::OcrEngine::TryCreateFromLanguage(
         Globalization::Language(english ? L"en-US" : L"ja-JP"));

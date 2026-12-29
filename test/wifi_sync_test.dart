@@ -317,10 +317,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: WifiPage(link)));
-    expect(find.text('Find your PC'), findsOneWidget);
-    await tester.tap(find.text('Enter PC address manually'));
+    expect(find.text('Find Mana Server'), findsOneWidget);
+    await tester.tap(find.text('Enter server address manually'));
     await tester.pumpAndSettle();
-    expect(find.text('Connect to PC'), findsOneWidget);
+    expect(find.text('Connect to server'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(
       MaterialApp(home: WifiPage(host, key: const ValueKey(1))),

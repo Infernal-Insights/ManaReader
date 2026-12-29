@@ -22,7 +22,7 @@ class _FolderPicker extends FilePicker {
 }
 
 void main() {
-  testWidgets('A standalone Reader can receive without opening ManaServer', (
+  testWidgets('A standalone Reader can receive without opening Mana Server', (
     tester,
   ) async {
     var received = false;
@@ -41,11 +41,11 @@ void main() {
       ),
     );
     final receive = find.text('Receive over Wi-Fi');
-    expect(find.text('Get ManaServer for Windows'), findsOneWidget);
+    expect(find.text('Get Mana Server for Windows'), findsOneWidget);
     expect(find.textContaining('Optional. Organize books'), findsOneWidget);
     expect(find.text('Add books'), findsOneWidget);
     expect(find.text('Add a folder'), findsOneWidget);
-    expect(find.text('Open ManaServer'), findsNothing);
+    expect(find.text('Open Mana Server'), findsNothing);
     expect(find.text('Connections'), findsNothing);
     await tester.ensureVisible(receive);
     await tester.tap(receive);

@@ -203,8 +203,8 @@ class ReadingAccount extends ChangeNotifier {
           if (ani && req.method == 'GET') {
             response.headers.contentType = ContentType.html;
             response.write(
-              '''<!doctype html><meta charset="utf-8"><title>ManaServer</title>
-<p>Connecting to ManaServer…</p><script>
+              '''<!doctype html><meta charset="utf-8"><title>Mana Server</title>
+<p>Connecting to Mana Server…</p><script>
 const v=location.hash.slice(1);history.replaceState(null,"",location.pathname);
 fetch(location.pathname,{method:"POST",body:v}).then(r=>r.text()).then(t=>document.querySelector("p").textContent=t);
 </script>''',
@@ -232,13 +232,13 @@ fetch(location.pathname,{method:"POST",body:v}).then(r=>r.text()).then(t=>docume
           if (fields['state'] != state || result.isCompleted) {
             response.statusCode = 400;
             response.write(
-              'The session did not match. Return to ManaServer and retry.',
+              'The session did not match. Return to Mana Server and retry.',
             );
             return;
           }
           final value = fields[ani ? 'access_token' : 'code'] ?? '';
           response.write(
-            'Return to ManaServer to check your account. You can close this tab.',
+            'Return to Mana Server to check your account. You can close this tab.',
           );
           await response.close();
           if (!result.isCompleted) result.complete(value);

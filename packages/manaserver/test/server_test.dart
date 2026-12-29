@@ -342,7 +342,7 @@ void main() {
       models = null;
       expect(await run('health'), startsWith('ERROR Ollama unavailable.'));
       models = 2;
-      expect(await run('health'), startsWith('ManaServer'));
+      expect(await run('health'), startsWith('Mana Server'));
       expect(await run('status'), contains('Local models: 2.'));
       final first = await open('pair');
       await first.first;

@@ -1,7 +1,7 @@
 part of 'wifi_sync.dart';
 
 // A paired reader never gains private access by selecting a public parent
-// folder. Only explicitly marked ManaServer sources are eligible, not every
+// folder. Only explicitly marked Mana Server sources are eligible, not every
 // title in the PC's PIN-protected Reader library.
 extension PrivateSharing on ShelfHost {
   bool sendsPrivate(String key) => devices[key]?['privateDelivery'] == true;
@@ -244,7 +244,7 @@ extension PrivateDelivery on ReaderLink {
     return full
         ? 'Storage limit reached. Free space or raise the limit.'
         : deferred
-        ? 'Some transfers are waiting. Check the source folders in ManaServer.'
+        ? 'Some transfers are waiting. Check the source folders in Mana Server.'
         : null;
   }
 }

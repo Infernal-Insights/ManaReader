@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mana_reader/brand.dart';
 import 'package:mana_reader/catalog.dart';
 import 'package:mana_reader/desktop.dart';
 import 'package:mana_reader/main.dart' show Library;
@@ -16,6 +17,16 @@ import 'package:path/path.dart' as p;
 import 'manga_corpus.dart';
 
 class _Local extends HttpOverrides {}
+
+class _OfflineLink extends ReaderLink {
+  _OfflineLink(super.shelf) : super(network: false);
+  @override
+  Future<void> sync({bool manual = false, bool browseOnly = false}) async {}
+}
+
+final _serverLogo = find.byWidgetPredicate(
+  (widget) => widget is BrandMark && widget.asset == 'manaserver',
+);
 
 // The widget test exercises the real selection and on-disk queue without opening a LAN socket.
 class _UiHost extends ShelfHost {
@@ -222,6 +233,100 @@ void main() {
     timeout: const Timeout(Duration(minutes: 3)),
   );
 
+  testWidgets(
+    'Paired phones and tablets open Mana Server from the branded button',
+    (t) async {
+      final root = Directory.systemTemp.createTempSync('reader-toolbar-');
+      final shelf = Shelf(root);
+      shelf.books.add(
+        Book(root.createTempSync('local'), {
+          'series': 'Local',
+          'issue': 'Vol. 1',
+          'name': 'Local.cbz',
+          'added': 1,
+          'count': 10,
+        }),
+      );
+      final link = _OfflineLink(shelf);
+      link.settings['pc'] = 'a' * 64;
+      link.settings['automatic'] = false;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      try {
+        for (final (width, scale) in [
+          (320.0, 1.0),
+          (390.0, 1.0),
+          (500.0, 1.0),
+          (620.0, 1.0),
+          (820.0, 1.0),
+          (1024.0, 1.0),
+          (360.0, 1.5),
+          (820.0, 1.5),
+        ]) {
+          t.view.physicalSize = Size(width, 800);
+          await t.pumpWidget(
+            WifiScope(
+              node: link,
+              child: MaterialApp(
+                theme: readerTheme,
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                ),
+                home: Library(shelf),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          final button = find.widgetWithText(TextButton, 'Mana Server');
+          expect(
+            find.descendant(of: button, matching: _serverLogo),
+            findsOneWidget,
+          );
+          expect(find.byTooltip('Receive over Wi-Fi'), findsNothing);
+          expect(
+            t.takeException(),
+            isNull,
+            reason: 'width $width, scale $scale',
+          );
+          await t.tap(button);
+          await t.pumpAndSettle();
+          expect(find.byType(PcLibrary), findsOneWidget);
+          expect(find.widgetWithText(AppBar, 'Mana Server'), findsOneWidget);
+          expect(
+            find.descendant(of: find.byType(AppBar), matching: _serverLogo),
+            findsOneWidget,
+          );
+          expect(
+            t.takeException(),
+            isNull,
+            reason: 'width $width, scale $scale',
+          );
+          if (width == 390) {
+            await t.tap(find.byTooltip('Wi-Fi sync settings'));
+            await t.pumpAndSettle();
+            final browse = find.widgetWithText(FilledButton, 'Mana Server');
+            expect(
+              find.descendant(of: browse, matching: _serverLogo),
+              findsOneWidget,
+            );
+            await t.tap(browse);
+            await t.pumpAndSettle();
+            expect(find.byType(PcLibrary), findsOneWidget);
+          }
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
+        await t.pumpWidget(const SizedBox());
+      } finally {
+        link.dispose();
+        root.deleteSync(recursive: true);
+      }
+    },
+  );
+
   testWidgets('Paired library shortcut and IP-only fallback on small screens', (
     tester,
   ) async {
@@ -232,7 +337,7 @@ void main() {
     addTearDown(tester.view.reset);
     try {
       await tester.pumpWidget(MaterialApp(home: WifiPage(link)));
-      await tester.tap(find.text('Enter PC address manually'));
+      await tester.tap(find.text('Enter server address manually'));
       await tester.pumpAndSettle();
       expect(find.text('https://'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'https://192.168.1.25');
@@ -251,7 +356,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Browse PC library'), findsOneWidget);
+      expect(find.text('Mana Server'), findsOneWidget);
+      expect(_serverLogo, findsOneWidget);
+      expect(find.text('Get Mana Server for Windows'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     } finally {
@@ -260,7 +367,7 @@ void main() {
     }
   });
   testWidgets(
-    'ManaServer sends a selected real file to a paired reader without a code',
+    'Mana Server sends a selected real file to a paired reader without a code',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('reader-send-ui-');
       final manager = Manager(root)..registerDownload(mangaSource());
@@ -298,7 +405,7 @@ void main() {
     skip: skipWithoutManga != false,
   );
   testWidgets(
-    'PC library shows a long real title beside a bad row and supports search and multi-select',
+    'Mana Server shows a long real title beside a bad row and supports search and multi-select',
     (tester) async {
       final source = mangaSource();
       final name = p.basename(source.path);

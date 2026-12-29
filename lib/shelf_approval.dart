@@ -62,7 +62,7 @@ Future<ShelfUpdate?> confirmShelfUpdate(
           ),
           OutlinedButton(
             onPressed: () => Navigator.pop(c, ShelfUpdate.shelfOnly),
-            child: const Text('ManaServer only'),
+            child: const Text('Mana Server only'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, ShelfUpdate.both),
@@ -108,7 +108,7 @@ Future<ShelfUpdate?> confirmShelfUpdate(
   return update;
 }
 
-/// A watched file and a linked book share a path. A PC library copy, even one
+/// A watched file and a linked book share a path. A local library copy, even one
 /// with exactly the same name, is independent.
 Future<bool> approveShelfTitle(
   BuildContext context,
@@ -147,13 +147,13 @@ Future<bool> approveShelfTitle(
     try {
       await shelf.applyLinkedTitle(linked, before, proposal);
       if (context.mounted) {
-        _notice(context, 'Title updated in ManaServer and Mana Reader.');
+        _notice(context, 'Title updated in Mana Server and Mana Reader.');
       }
     } on FileSystemException {
       if (context.mounted) {
         _notice(
           context,
-          'Saved in ManaServer. Could not update the linked book in Mana Reader.',
+          'Saved in Mana Server. Could not update the linked book in Mana Reader.',
         );
       }
     }

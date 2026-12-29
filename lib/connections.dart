@@ -41,7 +41,7 @@ extension ServerName on Server {
 
 const _secondary = TextStyle(color: muted, fontSize: 14, height: 1.4);
 
-// A pane in ManaServer. The desktop keeps the current file selection and owns
+// A pane in Mana Server. The desktop keeps the current file selection and owns
 // the manager while individual services open their own detail screens.
 class Connections extends StatelessWidget {
   const Connections({
@@ -1228,7 +1228,7 @@ class _BrowseState extends State<Browse> {
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
               child: Text(
-                'Downloads appear in ManaServer under Files. The server keeps the original.',
+                'Downloads appear in Mana Server under Files. The server keeps the original.',
                 style: _secondary,
               ),
             ),

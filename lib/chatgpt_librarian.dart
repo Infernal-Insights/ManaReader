@@ -212,7 +212,7 @@ class ChatGptLibrarian {
       final url = Uri.parse('$_issuer/api/accounts/authorize').replace(
         queryParameters: {
           'client_id': saved ?? _registration,
-          if (saved == null) 'agent_name_hint': 'ManaServer',
+          if (saved == null) 'agent_name_hint': 'Mana Server',
           if (_needsConsent.contains(saved)) 'prompt': 'consent',
           'ext_agent_host_id': _host!,
           'response_type': 'code',
@@ -253,7 +253,7 @@ class ChatGptLibrarian {
           result.statusCode = valid ? 200 : 400;
           result.write(
             valid
-                ? 'Return to ManaServer to finish signing in. You can close this tab.'
+                ? 'Return to Mana Server to finish signing in. You can close this tab.'
                 : 'Invalid sign-in request.',
           );
           try {

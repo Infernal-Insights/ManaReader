@@ -60,7 +60,7 @@ Future<void> chooseBookToMatch(
       _notice(
         context,
         savedInShelf
-            ? 'Saved in ManaServer. Could not update the linked book in Mana Reader.'
+            ? 'Saved in Mana Server. Could not update the linked book in Mana Reader.'
             : 'Could not link this book. Check library access and try again.',
       );
     }
@@ -73,7 +73,7 @@ Future<void> chooseBookToMatch(
   }
   if (!context.mounted) return;
   var feedback = 'Linked ${hit.name}';
-  if (reader != null && target == null) feedback += ' in ManaServer only';
+  if (reader != null && target == null) feedback += ' in Mana Server only';
   if (hit.genres.isNotEmpty) {
     final labels = genres();
     final added = labels.length - before;
@@ -219,8 +219,8 @@ class _BookPickerState extends State<_BookPicker> {
     final location = file == null
         ? 'Mana Reader'
         : reader == null
-        ? 'ManaServer'
-        : 'ManaServer + Mana Reader';
+        ? 'Mana Server'
+        : 'Mana Server + Mana Reader';
     return ListTile(
       title: Text(title(choice), maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(
@@ -246,7 +246,7 @@ class _BookPickerState extends State<_BookPicker> {
           Text('No books to match yet', style: headline.copyWith(fontSize: 24)),
           const SizedBox(height: 8),
           const Text(
-            'Add a folder to ManaServer or download a book from Connections, then choose a title here.',
+            'Add a folder to Mana Server or download a book from Connections, then choose a title here.',
           ),
         ],
       );

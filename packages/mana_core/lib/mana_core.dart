@@ -1,4 +1,4 @@
-/// ManaServer source discovery and book parsing for Dart and Flutter clients.
+/// Mana Server source discovery and book parsing for Dart and Flutter clients.
 library;
 
 export 'catalog.dart';

@@ -948,7 +948,7 @@ class _LibraryState extends State<Library> {
                   title: const Text('Wi-Fi sync'),
                   subtitle: Text(
                     (wireless as ReaderLink).pc == null
-                        ? 'Pair once with ManaServer on your PC'
+                        ? 'Pair once with Mana Server'
                         : 'Manage downloads and reading progress',
                   ),
                   trailing: const Icon(Icons.chevron_right),
@@ -1000,7 +1000,7 @@ class _LibraryState extends State<Library> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const BrandMark('manaserver', 26),
-                  title: const Text('ManaServer for Windows'),
+                  title: const Text('Mana Server for Windows'),
                   subtitle: const Text(
                     'Optional tools for organizing books on your PC.',
                   ),
@@ -1014,7 +1014,7 @@ class _LibraryState extends State<Library> {
                 private
                     ? 'Clear books, progress and ratings from the private library only. The PIN stays in place.'
                     : 'Clear books, progress and ratings from your main library. Private books and original files stay in place.'
-                          '${manager == null ? "" : " ManaServer sources stay connected."}',
+                          '${manager == null ? "" : " Mana Server sources stay connected."}',
               ),
             ],
           ),
@@ -1506,7 +1506,7 @@ class _LibraryState extends State<Library> {
         if (selecting) setState(endSelection);
         final next = host.enabled && host.active
             ? 'Ready for the next Wi-Fi sync.'
-            : 'Turn on sharing in ManaServer to deliver.';
+            : 'Turn on sharing in Mana Server to deliver.';
         snack(
           'Queued ${batch.length} for Mana Reader ${shortId(target)}. $next',
         );
@@ -2073,14 +2073,46 @@ class _LibraryState extends State<Library> {
   }
 
   Widget toolbar(bool narrow, bool hasBooks) {
-    const shelfLabel = 'ManaServer';
     final width = MediaQuery.sizeOf(context).width;
     final scaled = MediaQuery.textScalerOf(context).scale(14);
+    final compact = narrow || (hasPairedPc && width < 760);
     final labels = width >= 1040 && scaled <= 17;
     final showShelf = hasBooks && manager != null;
     final labelShelf =
         labels || manager != null && width >= 480 && scaled <= 17;
-    return Row(
+    // Keep the full server name visible on small phones and at large text sizes.
+    final stacked =
+        hasBooks &&
+        hasPairedPc &&
+        (width < 500 || (scaled > 17 && width < 760));
+    final serverButton = Tooltip(
+      message: manaServerName,
+      excludeFromSemantics: true,
+      child: TextButton.icon(
+        onPressed: wifi,
+        style: TextButton.styleFrom(
+          backgroundColor: ocean,
+          foregroundColor: mint,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        ),
+        icon: const BrandMark('manaserver', 26),
+        label: const Text(manaServerName, textAlign: TextAlign.center),
+      ),
+    );
+    final addButton = FilledButton.icon(
+      style: stacked
+          ? mintAction.copyWith(
+              padding: const WidgetStatePropertyAll(
+                EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              ),
+            )
+          : mintAction,
+      onPressed: pick,
+      icon: const Icon(Icons.add_rounded),
+      label: const Text('Add books'),
+    );
+    final tools = Row(
       children: [
         if (private)
           IconButton(
@@ -2113,15 +2145,15 @@ class _LibraryState extends State<Library> {
               ),
               onPressed: openManager,
               icon: const BrandMark('manaserver', 24),
-              label: Text(shelfLabel),
+              label: Text(manaServerName),
             )
           else
             IconButton(
-              tooltip: 'Open ManaServer',
+              tooltip: 'Open Mana Server',
               onPressed: openManager,
               icon: const BrandMark('manaserver', 28),
             ),
-        if (narrow)
+        if (compact)
           PopupMenuButton<String>(
             tooltip: 'More tools',
             iconColor: paper,
@@ -2136,7 +2168,10 @@ class _LibraryState extends State<Library> {
             },
             itemBuilder: (_) => [
               if (manager != null && !showShelf)
-                const PopupMenuItem(value: 'desktop', child: Text(shelfLabel)),
+                const PopupMenuItem(
+                  value: 'desktop',
+                  child: Text(manaServerName),
+                ),
               const PopupMenuItem(
                 value: 'folder',
                 child: Text('Add book folder'),
@@ -2167,32 +2202,9 @@ class _LibraryState extends State<Library> {
             icon: const Icon(Icons.settings_outlined),
           ),
         ],
-        if (hasBooks) ...[
+        if (hasBooks && !stacked) ...[
           if (hasPairedPc)
-            TextButton(
-              onPressed: wifi,
-              style: TextButton.styleFrom(
-                backgroundColor: ocean,
-                foregroundColor: mint,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!narrow) ...[
-                    const Icon(Icons.computer_rounded),
-                    const SizedBox(width: 8),
-                  ],
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: narrow ? 86 : 144),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text('PC library'),
-                    ),
-                  ),
-                ],
-              ),
-            )
+            serverButton
           else if (manager == null && !private)
             IconButton(
               onPressed: wifi,
@@ -2200,7 +2212,7 @@ class _LibraryState extends State<Library> {
               icon: const Icon(Icons.wifi_rounded),
             ),
           const SizedBox(width: 6),
-          if (narrow)
+          if (compact)
             IconButton.filled(
               style: mintAction,
               onPressed: pick,
@@ -2208,13 +2220,23 @@ class _LibraryState extends State<Library> {
               icon: const Icon(Icons.add_rounded),
             )
           else
-            FilledButton.icon(
-              style: mintAction,
-              onPressed: pick,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Add books'),
-            ),
+            addButton,
         ],
+      ],
+    );
+    if (!stacked) return tools;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        tools,
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: serverButton),
+            const SizedBox(width: 10),
+            Expanded(child: addButton),
+          ],
+        ),
       ],
     );
   }
@@ -2890,7 +2912,7 @@ class _LibraryState extends State<Library> {
 
   @override
   Widget build(BuildContext context) {
-    // A direct ManaServer launch can import books before Reader first appears.
+    // A direct Mana Server launch can import books before Reader first appears.
     // Refresh this view when its route becomes current, including that first pop.
     if (manager != null) ModalRoute.isCurrentOf(context);
     if (_startingDocument) {

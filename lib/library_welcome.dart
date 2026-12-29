@@ -29,7 +29,9 @@ class LibraryWelcome extends StatelessWidget {
       final inset = (size.maxWidth * .055).clamp(20.0, 84.0);
       final shelf = _Shortcut(
         icon: const BrandMark('manaserver', 40),
-        title: hasManaServer ? 'Open ManaServer' : 'Get ManaServer for Windows',
+        title: hasManaServer
+            ? 'Open Mana Server'
+            : 'Get Mana Server for Windows',
         description: hasManaServer
             ? 'Organize your library, connect services and send books to a tablet.'
             : 'Optional. Organize books on your PC and send them here.',
@@ -38,14 +40,16 @@ class LibraryWelcome extends StatelessWidget {
       final tools = [
         if (hasManaServer) shelf,
         _Shortcut(
-          icon: Icon(paired ? Icons.computer_rounded : Icons.wifi_rounded),
-          title: paired ? 'Browse PC library' : 'Receive over Wi-Fi',
+          icon: paired
+              ? const BrandMark('manaserver', 40)
+              : const Icon(Icons.wifi_rounded),
+          title: paired ? manaServerName : 'Receive over Wi-Fi',
           description: paired
-              ? 'Choose books from ManaServer to download and read offline.'
+              ? 'Browse shared books and download them to read offline.'
               : 'Get books from another device on your network.',
           onTap: transfer,
         ),
-        if (!hasManaServer) shelf,
+        if (!hasManaServer && !paired) shelf,
       ];
       return SingleChildScrollView(
         child: Column(

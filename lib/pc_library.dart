@@ -51,7 +51,7 @@ class _PcLibraryState extends State<PcLibrary> {
       final onDevice = link.local(item) != null;
       if (!onDevice) byId[item.id] = item;
       if ((filter == 'On device' && !onDevice) ||
-          (filter == 'On PC only' && onDevice)) {
+          (filter == 'On server only' && onDevice)) {
         continue;
       }
       if (query.isEmpty || words.every(item.searchable.contains)) {
@@ -245,7 +245,7 @@ class _PcLibraryState extends State<PcLibrary> {
               ),
               TextButton(
                 onPressed: link.busy ? null : () => link.resolve(item, true),
-                child: Text('PC · page ${conflict.pc}'),
+                child: Text('Server · page ${conflict.pc}'),
               ),
             ],
           ),
@@ -265,7 +265,14 @@ class _PcLibraryState extends State<PcLibrary> {
       appBar: AppBar(
         title: const FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('PC library'),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BrandMark('manaserver', 28),
+              SizedBox(width: 8),
+              Text(manaServerName),
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -322,7 +329,7 @@ class _PcLibraryState extends State<PcLibrary> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'ManaServer ${shortId(link.pc!)}',
+                              'Server ID ${shortId(link.pc!)}',
                               style: const TextStyle(
                                 color: teal,
                                 fontWeight: FontWeight.bold,
@@ -330,7 +337,7 @@ class _PcLibraryState extends State<PcLibrary> {
                             ),
                             Text(
                               link.status.isEmpty
-                                  ? 'Looking for your PC…'
+                                  ? 'Looking for Mana Server…'
                                   : link.status,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
@@ -390,7 +397,7 @@ class _PcLibraryState extends State<PcLibrary> {
                                     children: [
                                       for (final tab in [
                                         'All',
-                                        'On PC only',
+                                        'On server only',
                                         'On device',
                                       ])
                                         ChoiceChip(
@@ -427,21 +434,17 @@ class _PcLibraryState extends State<PcLibrary> {
                                     ),
                                 ] else if (!link.busy) ...[
                                   const SizedBox(height: 24),
-                                  const Icon(
-                                    Icons.computer_rounded,
-                                    color: teal,
-                                    size: 48,
-                                  ),
+                                  const BrandMark('manaserver', 48),
                                   const SizedBox(height: 16),
                                   Text(
                                     link.hasCatalog
                                         ? 'No books shared yet'
-                                        : 'Connect to your PC',
+                                        : 'Connect to Mana Server',
                                     style: headline.copyWith(fontSize: 23),
                                   ),
                                   const SizedBox(height: 10),
                                   const Text(
-                                    'Keep ManaServer open on the same Wi-Fi. In Connections → Wi-Fi sync, select this reader and check your library or a watched folder. Then tap Sync now here.',
+                                    'Keep Mana Server open on the same Wi-Fi. In Connections → Wi-Fi sync, select this reader and check your library or a watched folder. Then tap Sync now here.',
                                   ),
                                   TextButton(
                                     onPressed: widget.settings,

@@ -10,7 +10,7 @@ import 'package:xml/xml.dart';
 import 'package:archive/archive_io.dart';
 
 const otherArchives = {'.rar', '.cbr', '.7z', '.cb7', '.cbt', '.tar'};
-// Shared by Reader, the folder pickers, Wi-Fi uploads and ManaServer sources.
+// Shared by Reader, the folder pickers, Wi-Fi uploads and Mana Server sources.
 const documentExtensions = {
   '.mobi',
   '.azw',

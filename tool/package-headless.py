@@ -1,4 +1,4 @@
-"""Create and inspect a reproducible Docker Compose source kit for ManaServer."""
+"""Create and inspect a reproducible Docker Compose source kit for Mana Server."""
 
 from gzip import GzipFile
 from hashlib import sha256

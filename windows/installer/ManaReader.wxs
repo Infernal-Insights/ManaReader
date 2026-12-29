@@ -18,7 +18,7 @@
     <StandardDirectory Id="DesktopFolder"/>
     <StandardDirectory Id="ProgramMenuFolder"/>
 
-    <Feature Id="Main" Title="Mana Reader and ManaServer" Level="1">
+    <Feature Id="Main" Title="Mana Reader and Mana Server" Level="1">
       <ComponentGroupRef Id="Payload"/>
       <ComponentRef Id="ShellIntegration"/>
     </Feature>
@@ -31,7 +31,7 @@
         <Shortcut Id="Reader$(location)" Directory="$(location)" Name="Mana Reader"
                   Target="[#ReaderExe]" WorkingDirectory="INSTALLFOLDER" Icon="Reader.ico"
                   Description="Read comics and ebooks"/>
-        <Shortcut Id="Shelf$(location)" Directory="$(location)" Name="ManaServer"
+        <Shortcut Id="Shelf$(location)" Directory="$(location)" Name="Mana Server"
                   Target="[#ReaderExe]" Arguments="--manaserver" WorkingDirectory="INSTALLFOLDER"
                   Icon="Shelf.ico" Description="Organize books and send them to your devices"/>
       <?endforeach?>

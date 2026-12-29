@@ -244,7 +244,9 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       return;
     }
     found[host] = name;
-    if (pc != null && name.startsWith('ManaServer ${shortId(pc!)}')) schedule();
+    if (pc != null && name.startsWith('Mana Server ${shortId(pc!)}')) {
+      schedule();
+    }
     changed();
   }
 
@@ -346,7 +348,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     if (busy || pc != null) return;
     busy = true;
     final generation = ++_generation;
-    changed('Contacting ManaServer…');
+    changed('Contacting Mana Server…');
     try {
       final uri = localAddress(address);
       identity ??= await WifiIdentity.load(newPair: true);
@@ -355,7 +357,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       _candidate = uri;
       _candidatePin = peer.fingerprint;
       pairingCode = _compare(peer.fingerprint, identity!.pin);
-      changed('Compare this code on your PC. Only approve a match.');
+      changed('Compare this code in Mana Server. Only approve a match.');
       final connection = _current = _Connection(
         uri,
         peer.fingerprint,
@@ -377,7 +379,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       if (generation == _generation) {
         cancelPair();
         changed(
-          'Couldn’t pair. Choose Pair a reader in ManaServer and try again on the same Wi-Fi.',
+          'Couldn’t pair. Choose Pair a reader in Mana Server and try again on the same Wi-Fi.',
         );
       }
     } finally {
@@ -395,7 +397,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       save();
     } catch (_) {
       settings.clear();
-      changed('Couldn’t remember this PC. Check device storage.');
+      changed('Couldn’t remember this server. Check device storage.');
       return;
     }
     cancelPair();
@@ -493,7 +495,9 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       _addressHint = localAddress(input).authority;
       await sync(manual: true);
     } on FormatException {
-      changed('PC unavailable. Enter the local address shown in ManaServer.');
+      changed(
+        'Server unavailable. Enter the local address shown in Mana Server.',
+      );
     } finally {
       _addressHint = null;
     }
@@ -501,7 +505,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
 
   Future<(_Connection, RemoteCatalog)> _connect(int generation) async {
     identity ??= await WifiIdentity.load(create: false);
-    final name = 'ManaServer ${shortId(pc!)}';
+    final name = 'Mana Server ${shortId(pc!)}';
     final candidates = <String>{
       ?_addressHint,
       ?endpoint,
@@ -831,7 +835,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     if (pc == null || busy || !_ready || (!automatic && !manual)) return;
     busy = true;
     final generation = ++_generation;
-    changed('Looking for ManaServer…');
+    changed('Looking for Mana Server…');
     var full = false, deferred = 0, downloaded = 0;
     String? deliveryIssue;
     _delivered = false;
@@ -872,20 +876,20 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
         changed('Checking deliveries…');
         if (!result.supportsPrivate) {
           deliveryIssue =
-              'Update ManaServer on Windows to enable private delivery.';
+              'Update Mana Server on Windows to enable private delivery.';
         } else {
           try {
             deliveryIssue = await _deliverPrivate(connection, generation);
           } on _Status catch (e) {
             deliveryIssue = e.code == 403
-                ? 'Allow private delivery for this reader in ManaServer → Wi-Fi sync.'
-                : 'A delivery is waiting. Check ManaServer and retry.';
+                ? 'Allow private delivery for this reader in Mana Server → Wi-Fi sync.'
+                : 'A delivery is waiting. Check Mana Server and retry.';
           } on FileSystemException {
             deliveryIssue =
                 'Couldn’t save a delivery. Check available storage.';
           } on FormatException {
             deliveryIssue =
-                'A delivery could not be verified. Check the source on the PC.';
+                'A delivery could not be verified. Check the source in Mana Server.';
           }
         }
         if (generation != _generation || !_ready) return;
@@ -970,17 +974,17 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
           ? 'Storage limit reached. Free space or raise the limit.'
           : deliveryIssue ??
                 (syncLayouts && result.layouts == null && result.supportsPrivate
-                    ? 'Couldn’t load series layouts. Check the PC reading settings.'
+                    ? 'Couldn’t load series layouts. Check the reading settings in Mana Server.'
                     : syncLayouts && result.layouts == null
-                    ? 'Update ManaServer on Windows to sync series layouts.'
+                    ? 'Update Mana Server on Windows to sync series layouts.'
                     : layoutConflicts.isNotEmpty
                     ? 'Choose which series layout to keep in Wi-Fi sync settings.'
                     : conflicts.isNotEmpty
-                    ? 'Choose which reading progress to keep in PC library.'
+                    ? 'Choose which reading progress to keep in Mana Server.'
                     : deferred > 0
                     ? '$deferred book(s) couldn’t sync. Close open books and retry.'
                     : removed.isNotEmpty
-                    ? 'Some queued books are no longer shared by this PC.'
+                    ? 'Some queued books are no longer shared by this server.'
                     : downloaded > 0
                     ? 'Downloaded $downloaded ${downloaded == 1 ? "book" : "books"} · Ready to read offline'
                     : _delivered
@@ -1010,15 +1014,15 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
         }
         record(
           e.code == 403
-              ? 'PC access ended. Check Connections in ManaServer.'
-              : 'ManaServer is busy. Try again shortly.',
+              ? 'Server access ended. Check Connections in Mana Server.'
+              : 'Mana Server is busy. Try again shortly.',
           warning: true,
         );
       }
     } on FormatException {
       if (generation == _generation) {
         record(
-          'Couldn’t load the PC library. Check sharing in ManaServer and refresh.',
+          'Couldn’t load shared books. Check sharing in Mana Server and refresh.',
           warning: true,
         );
       }
@@ -1029,7 +1033,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     } catch (_) {
       if (generation == _generation) {
         record(
-          'PC unavailable. Open ManaServer on the same Wi-Fi.${automatic ? " We’ll retry automatically." : ""}',
+          'Server unavailable. Open Mana Server on the same Wi-Fi.${automatic ? " We’ll retry automatically." : ""}',
           warning: true,
         );
       }

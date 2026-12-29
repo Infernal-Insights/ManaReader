@@ -76,7 +76,7 @@ Future<void> main(List<String> args) async {
     );
     if (await ollama.modelCount() == null) {
       stderr.writeln(
-        'ManaServer requires Ollama. Start both services with docker compose up -d --wait.',
+        'Mana Server requires Ollama. Start both services with docker compose up -d --wait.',
       );
       exitCode = 1;
       return;
@@ -119,7 +119,7 @@ Future<void> main(List<String> args) async {
       (socket) => unawaited(serveAdmin(socket, host, web: console)),
     );
     stdout.writeln(
-      'ManaServer listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. Pairing closed.',
+      'Mana Server listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. Pairing closed.',
     );
     final done = Completer<void>();
     final signals = [ProcessSignal.sigterm, ProcessSignal.sigint]
@@ -138,12 +138,12 @@ Future<void> main(List<String> args) async {
     await host.close();
   } on FormatException {
     stderr.writeln(
-      'Invalid ManaServer configuration or state. Check OLLAMA_HOST, SCAN_SECONDS and the data volume.',
+      'Invalid Mana Server configuration or state. Check OLLAMA_HOST, SCAN_SECONDS and the data volume.',
     );
     exitCode = 1;
   } catch (_) {
     stderr.writeln(
-      'ManaServer unavailable. Check the running container and access to /books, /data and /tmp.',
+      'Mana Server unavailable. Check the running container and access to /books, /data and /tmp.',
     );
     exitCode = 1;
   }

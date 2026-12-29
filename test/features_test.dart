@@ -211,7 +211,7 @@ void main() {
     }
     client.close();
   });
-  testWidgets('ManaServer routes Komga downloads through its own manager', (
+  testWidgets('Mana Server routes Komga downloads through its own manager', (
     t,
   ) async {
     final manager = Manager(root);

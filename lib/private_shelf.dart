@@ -59,8 +59,8 @@ Future<bool> markPrivateSources(
       : [folder];
   if (targets.isEmpty) return false;
   final description = folder == null
-      ? 'Hide ${targets.length} selected ${targets.length == 1 ? "book" : "books"} in ManaServer.'
-      : 'Hide this folder, its subfolders and future books in ManaServer.\n\n$folder';
+      ? 'Hide ${targets.length} selected ${targets.length == 1 ? "book" : "books"} in Mana Server.'
+      : 'Hide this folder, its subfolders and future books in Mana Server.\n\n$folder';
   if (!await requestPrivateAccess(
         context,
         PrivateAccess(main.root),
@@ -109,7 +109,7 @@ Future<bool> markPrivateSources(
       builder: (c) => AlertDialog(
         title: const Text('Check Mana Reader on this PC'),
         content: const Text(
-          'ManaServer saved your privacy settings. Some Reader copies could not be checked or moved. Use Book details in Reader to check them.',
+          'Mana Server saved your privacy settings. Some Reader copies could not be checked or moved. Use Book details in Reader to check them.',
         ),
         actions: [
           TextButton(
@@ -306,7 +306,7 @@ class _PrivateShelfState extends State<_PrivateShelf> {
       return Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            tooltip: 'Lock and return to ManaServer',
+            tooltip: 'Lock and return to Mana Server',
             icon: const Icon(Icons.lock_outline_rounded),
             onPressed: widget.close,
           ),

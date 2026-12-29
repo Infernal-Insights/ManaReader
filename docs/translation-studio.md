@@ -1,18 +1,18 @@
-# ManaServer • Translation Preview 29
+# Mana Server • Translation Preview 29
 
-Finish any running transfers or translations and close your older Windows preview. Open **ManaServer** in the Translation Preview 29 folder. Your existing Windows library and tablet pairing carry over. No tablet update is needed.
+Finish any running transfers or translations and close your older Windows preview. Open **Mana Server** in the Translation Preview 29 folder. Your existing Windows library and tablet pairing carry over. No tablet update is needed.
 
 ## Revisit pages that were skipped
 
-Open the book in **Translation studio** and run **Page range** or **Translate this book** again. ManaServer keeps saved translations and retries the unsaved pages. Check **Review pages** when the job finishes. A skipped page can mean OCR found no readable text, saw mostly Latin letters, or could not confirm Japanese dialogue. You can still select a bubble by hand.
+Open the book in **Translation studio** and run **Page range** or **Translate this book** again. Mana Server keeps saved translations and retries the unsaved pages. Check **Review pages** when the job finishes. A skipped page can mean OCR found no readable text, saw mostly Latin letters, or could not confirm Japanese dialogue. You can still select a bubble by hand.
 
 The Windows x64 preview includes a local [Manga OCR](https://github.com/kha-white/manga-ocr) model for faint or short dialogue. When the usual scans come up empty, it checks up to 12 candidate speech bubbles on the CPU. It can take several extra seconds. Pages recovered this way are flagged for review. Compare the Japanese with the page before relying on it. Some bubbles may still be missing, out of order or misread.
 
 ## Automatic setup
 
-Choose **Translate** on your Windows PC. ManaTranslate uses the local TranslateGemma 4B model. On first launch, ManaServer checks your graphics adapters and tests three built-in Japanese lines. This check uses no library content. It runs in the background and leaves your books and Wi-Fi sync available.
+Choose **Translate** on your Windows PC. ManaTranslate uses the local TranslateGemma 4B model. On first launch, Mana Server checks your graphics adapters and tests three built-in Japanese lines. This check uses no library content. It runs in the background and leaves your books and Wi-Fi sync available.
 
-The Windows reader, ManaServer and its built-in Wi-Fi server share the result. ManaServer uses the GPU when possible, supports partial acceleration and works on CPU-only computers. If Ollama is busy or unavailable, setup can try again when you open the studio.
+The Windows reader, Mana Server and its built-in Wi-Fi server share the result. Mana Server uses the GPU when possible, supports partial acceleration and works on CPU-only computers. If Ollama is busy or unavailable, setup can try again when you open the studio.
 
 To see the median time per line or repeat the test, open a book in **Translation studio → Advanced settings → Run check again**. The three test lines check a number, a time reference and a negative command. These checks can catch obvious mistakes. They cannot measure how accurate every translation will be.
 
@@ -21,7 +21,7 @@ Turn off **Automatic hardware and context** to adjust the context or use CPU onl
 ## Try one page
 
 1. Start Ollama on this PC. If TranslateGemma 4B is missing, run `ollama pull translategemma:4b` once in PowerShell.
-2. In **ManaServer → Files**, select one comic or PDF and click **Translate**. In a narrow window, use **More book actions → Translate**. **Link and open** adds a reference to a watched file. You can also use **Connections → Translation studio** to open a book already in your main library.
+2. In **Mana Server → Files**, select one comic or PDF and click **Translate**. In a narrow window, use **More book actions → Translate**. **Link and open** adds a reference to a watched file. You can also use **Connections → Translation studio** to open a book already in your main library.
 3. Choose a page with dialogue. Leave **Automatic** on. Click **Translate page** to scan and translate, or use **Scan page** to check the Japanese first. Click **Translate to English** after editing the Japanese.
 4. Read through the English draft and choose **Save to this page**. Open that page in Mana Reader and tap **English** to read it alongside the art.
 
@@ -41,7 +41,7 @@ If the PC is low on memory, try **8K context** or **4K context**. The selection 
 
 ## Check the automatic translation
 
-ManaServer looks for speech bubbles and reads them in Japanese manga order, starting at the upper right. Nearby lines can help resolve ambiguous dialogue. If the full-page scan missed text, the studio can recover likely Japanese from separate bubbles. Irregular panels, handwriting, sound effects and text on dark art can still be missed or misread.
+Mana Server looks for speech bubbles and reads them in Japanese manga order, starting at the upper right. Nearby lines can help resolve ambiguous dialogue. If the full-page scan missed text, the studio can recover likely Japanese from separate bubbles. Irregular panels, handwriting, sound effects and text on dark art can still be missed or misread.
 
 Expand **Review pages** to revisit unclear scans or questionable translations. The translator checks for missing preferred names, time references, numbers, leftover Japanese and unusually short output. It tries again once when these checks flag a problem. Review flags for saved pages survive a restart. Correct the text and save, or choose **Mark reviewed** if it already looks right.
 

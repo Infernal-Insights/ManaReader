@@ -1,10 +1,10 @@
-# ManaServer for Docker
+# Mana Server for Docker
 
-ManaServer runs a library service and a web console on Linux AMD64 or ARM64. Manage it from a PC or tablet. Docker Compose starts exactly two containers, **ManaServer** and **Ollama**. Mana Reader runs on your devices.
+Mana Server runs a library service and a web console on Linux AMD64 or ARM64. Manage it from a PC or tablet. Docker Compose starts exactly two containers, **Mana Server** and **Ollama**. Mana Reader runs on your devices.
 
 ## Start a new server
 
-Use Docker with Compose v2 or later. If you have the **ManaServer source kit**, [build from the included files](#build-from-source). Already have a library? [Keep its data volume when upgrading](#upgrade-an-existing-library).
+Use Docker with Compose v2 or later. If you have the **Mana Server source kit**, [build from the included files](#build-from-source). Already have a library? [Keep its data volume when upgrading](#upgrade-an-existing-library).
 
 For a published release, run the following on the Docker host. This creates an empty library available only on that computer, checks the [Compose file](https://raw.githubusercontent.com/ManaReader/ManaServer/main/compose.pull.yaml) for both services, then pulls the images and waits until both are healthy.
 
@@ -14,7 +14,7 @@ mkdir manaserver && cd manaserver && mkdir books &&
   docker compose up -d --pull always --wait manaserver ollama
 ```
 
-To download both images without launching them, run `docker compose pull` in that directory. A single `docker pull` only retrieves one image. ManaServer requires the Ollama API at startup.
+To download both images without launching them, run `docker compose pull` in that directory. A single `docker pull` only retrieves one image. Mana Server requires the Ollama API at startup.
 
 ```sh
 docker compose exec manaserver /manaserver login
@@ -47,7 +47,7 @@ docker compose exec manaserver /manaserver login
 
 ## Ollama
 
-Compose pulls the official [Ollama image](https://docs.ollama.com/docker) pinned to version 0.40.26 and its multi-architecture digest. ManaServer waits for a healthy Ollama service, checks the model list before opening its ports and reports an unhealthy container if the API becomes unavailable. On the **Connections** tab, choose **Check** next to Ollama to refresh the local model count.
+Compose pulls the official [Ollama image](https://docs.ollama.com/docker) pinned to version 0.40.26 and its multi-architecture digest. Mana Server waits for a healthy Ollama service, checks the model list before opening its ports and reports an unhealthy container if the API becomes unavailable. On the **Connections** tab, choose **Check** next to Ollama to refresh the local model count.
 
 Ollama has a separate `ollama-data` volume, no library mounts and no port published on the host. Cloud features are disabled. The health check sends no book information. A new install can have zero models. Downloading the container image does not install a model or enable automatic library analysis.
 
@@ -77,7 +77,7 @@ Run `docker compose config` to check your volume name, port bindings and private
 
 ## Build from source
 
-The source kit builds ManaServer and pulls the same required Ollama image. Place the checksum beside the archive, then run these commands.
+The source kit builds Mana Server and pulls the same required Ollama image. Place the checksum beside the archive, then run these commands.
 
 ```sh
 sha256sum -c ManaServer-Docker-0.4.0.tar.gz.sha256
@@ -98,7 +98,7 @@ The first build downloads the Dart SDK image and locked packages. Open **https:/
 
 Every web session has **full administrator access**, including private titles, covers and reader permissions. Share a sign-in code only with another administrator. Use **Devices** to connect a reader. The code for a browser and the invitation for a reader grant different permissions.
 
-## Manage ManaServer
+## Manage Mana Server
 
 - **Library** opens on public books. Choose Public, Private or Paused to filter the shelf. Tablets start in **Series** view. Tap a cover for its volumes and choose **Back to series** to return to your search and scroll position. **Books** shows individual files. Tap a book to see its folder, size and access controls. CBZ and ZIP files can show cover previews. Use **Scan library** to pick up host changes immediately.
 - **Folders** shows mounted folders and server downloads. Open a parent to browse subfolders. Select **Access** to change visibility. Public allows every active paired reader. Private limits delivery to readers approved for private books. Paused stops delivery. A restrictive parent takes precedence and a dedicated private mount stays private. Making a private or paused folder public requires confirmation. A book already copied to a device stays on that device.
@@ -120,9 +120,9 @@ For SMB, mount the share read-only on Linux and use it as a library folder. The 
 ## Pair Mana Reader
 
 1. In the browser choose **Devices → Pair reader**. The invitation lasts two minutes.
-2. In Mana Reader choose **Library settings → Wi-Fi sync → Scan ManaServer QR code**. Scan the browser’s QR code. Verify the displayed reader ID, set a recognizable name and choose **Allow reader** in the browser.
-3. If you are using the same tablet or have no camera, choose **Enter PC address manually**. Enter the Linux host address, for example `192.168.1.20:49736`. Choose **Connect to PC**. Compare the entire code on both screens. Only when they match, allow the reader in the browser and tap **Codes match · connect** in the app.
-4. Use **PC library** in Mana Reader to browse series and download books. A reader remembers one host at a time.
+2. In Mana Reader choose **Library settings → Wi-Fi sync → Scan Mana Server QR code**. Scan the browser’s QR code. Verify the displayed reader ID, set a recognizable name and choose **Allow reader** in the browser.
+3. If you are using the same tablet or have no camera, choose **Enter server address manually**. Enter the Linux host address, for example `192.168.1.20:49736`. Choose **Connect to server**. Compare the entire code on both screens. Only when they match, allow the reader in the browser and tap **Codes match · connect** in the app.
+4. Use **Mana Server** in Mana Reader to browse series and download books. A reader remembers one host at a time.
 
 New readers get public access only. To grant private access, go to **Devices → Manage → Allow private delivery** and choose one of these options.
 

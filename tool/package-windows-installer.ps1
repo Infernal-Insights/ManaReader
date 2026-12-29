@@ -54,7 +54,7 @@ try {
         & $wix extension add "WixToolset.UI.wixext/$versionPin"
         if ($LASTEXITCODE) { throw 'WiX UI extension installation failed.' }
     }
-    # Use the bundled ManaServer artwork for its own desktop shortcut.
+    # Use the bundled Mana Server artwork for its own desktop shortcut.
     Add-Type -AssemblyName System.Drawing
     $logo = [Drawing.Image]::FromFile($files['data\flutter_assets\assets\manaserver.png'])
     $icon = [IO.BinaryWriter]::new([IO.File]::Create("$work\ManaServer.ico"))

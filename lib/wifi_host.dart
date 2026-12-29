@@ -95,7 +95,7 @@ class ShelfHost extends WifiNode {
   int? get boundPort => _server?.port;
   bool get enabled => settings['enabled'] == true;
   Map get devices => settings.putIfAbsent('peers', () => <String, dynamic>{});
-  String get label => 'ManaServer ${shortId(identity!.pin)}';
+  String get label => 'Mana Server ${shortId(identity!.pin)}';
   final _indexes = <String, Map<String, _Source>>{};
   final _privateIndexes = <String, Map<String, _Source>>{};
   final _hashes = <String, String>{};
@@ -147,7 +147,7 @@ class ShelfHost extends WifiNode {
       } on SocketException {
         await _stop();
         record(
-          'Wi-Fi port $port is busy. Close any other copy of ManaServer and try again.',
+          'Wi-Fi port $port is busy. Close any other copy of Mana Server and try again.',
           warning: true,
         );
         return;

@@ -201,7 +201,7 @@ class _PinDialogState extends State<_PinDialog> with WidgetsBindingObserver {
                 Text(
                   widget.sources == null
                       ? 'This PIN hides books in Mana Reader on this device. Files stay unencrypted. Other apps can still see your originals.'
-                      : 'ManaServer and Mana Reader share this PC’s PIN. Original files and paths remain unencrypted.',
+                      : 'Mana Server and Mana Reader share this PC’s PIN. Original files and paths remain unencrypted.',
                   style: const TextStyle(color: muted, fontSize: 13),
                 ),
               ],

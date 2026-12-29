@@ -12,7 +12,7 @@ RUN dart compile exe bin/manaserver.dart -o /manaserver \
  && chmod 700 /empty/data /empty/tmp
 
 FROM scratch
-LABEL org.opencontainers.image.title="ManaServer" \
+LABEL org.opencontainers.image.title="Mana Server" \
       org.opencontainers.image.description="Library server and web console. Deploy with Docker Compose and Ollama." \
       org.opencontainers.image.source="https://github.com/ManaReader/ManaServer" \
       org.opencontainers.image.documentation="https://github.com/ManaReader/ManaServer/blob/main/docs/headless-linux.md" \

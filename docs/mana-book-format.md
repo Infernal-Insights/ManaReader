@@ -11,8 +11,8 @@ Fire tablets.
 | --- | --- |
 | mana-format | Root entry. ASCII text containing version 1 followed by a newline. |
 | manifest.json | Root UTF-8 JSON document. The manifest defines reading order and book metadata. |
-| ComicInfo.xml | Optional metadata for CBZ readers. ManaServer retains existing ComicInfo bytes and can generate basic metadata when the source lacks it. |
-| pages/00001.png | Example image entry. ManaServer uses zero-padded names in reading order so conventional CBZ readers can sort the same pages. |
+| ComicInfo.xml | Optional metadata for CBZ readers. Mana Server retains existing ComicInfo bytes and can generate basic metadata when the source lacks it. |
+| pages/00001.png | Example image entry. Mana Server uses zero-padded names in reading order so conventional CBZ readers can sort the same pages. |
 
 JPEG (.jpg or .jpeg), PNG, WebP, GIF, and BMP are valid page types. WebP is
 recommended for optimized copies. A separate cover may be declared as a local
@@ -32,7 +32,7 @@ up to 20,000 pages and occupy up to 2 MiB before ZIP compression.
 Include both conformance URLs shown below. Metadata includes a nonempty title
 and stable edition identifier. Every reading-order entry has a nonempty ID
 unique within that edition. Exporters preserve edition and page IDs when making
-another rendition. ManaServer derives the edition ID from the source archive
+another rendition. Mana Server derives the edition ID from the source archive
 SHA-256 when it imports a book with no edition identifier, and assigns page IDs
 from the source reading order.
 

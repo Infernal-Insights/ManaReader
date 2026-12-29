@@ -41,7 +41,7 @@ async function listen(t, listener) {
       if (err.code !== 'EADDRINUSE') throw err;
     }
   }
-  throw new Error('No free ManaServer test port');
+  throw new Error('No free Mana Server test port');
 }
 
 const init = { protocolVersion: '2025-11-25', clientInfo: { name: 'test', version: '1' }, capabilities: {} };

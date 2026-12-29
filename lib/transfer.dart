@@ -627,7 +627,7 @@ class _TransferState extends State<Transfer> {
         ),
         if (receiver.secure)
           Text(
-            'HTTPS · Port $readerPort is filled in by ManaServer. For older versions, enter $url',
+            'HTTPS · Port $readerPort is filled in by Mana Server. For older versions, enter $url',
             style: const TextStyle(color: rule),
           ),
         const Divider(height: 28, color: ocean),
@@ -681,7 +681,7 @@ class _TransferState extends State<Transfer> {
               else ...[
                 Text(
                   receiver.secure
-                      ? '1   In ManaServer, select books, choose Send to device and use a one-time transfer. Private books go to your private library.'
+                      ? '1   In Mana Server, select books, choose Send to device and use a one-time transfer. Private books go to your private library.'
                       : '1   Open this address in your PC browser to send regular books.',
                 ),
                 const SizedBox(height: 10),
@@ -693,7 +693,7 @@ class _TransferState extends State<Transfer> {
                 if (receiver.verification != null) ...[
                   const SizedBox(height: 10),
                   const Text(
-                    'Check that ManaServer shows the same number before sending.',
+                    'Check that Mana Server shows the same number before sending.',
                   ),
                   SelectableText(
                     receiver.verification!,
@@ -752,7 +752,7 @@ class _TransferState extends State<Transfer> {
                     child: Text(
                       browser
                           ? 'Switch to encrypted transfer'
-                          : 'Use browser or older ManaServer (unencrypted)',
+                          : 'Use browser or older Mana Server (unencrypted)',
                     ),
                   ),
               ],

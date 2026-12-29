@@ -76,7 +76,7 @@ Future<void> serveAdmin(
           socket.writeln('Ollama connected. Local models: $models.');
         }
       }
-      socket.writeln('ManaServer: ${host.summary}.');
+      socket.writeln('Mana Server: ${host.summary}.');
       if (command == 'status') {
         for (final id in host.peers) {
           socket.writeln(id);

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const manaServerName = 'Mana Server';
+
 const night = Color(0xff04192f);
 const ocean = Color(0xff163955);
 const ink = Color(0xff0c263c);

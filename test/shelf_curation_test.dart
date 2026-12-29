@@ -163,7 +163,7 @@ void main() {
     );
   }
 
-  group('PC library', () {
+  group('Mana Server', () {
     late Directory temp;
     late Manager m;
     late Shelf shelf;

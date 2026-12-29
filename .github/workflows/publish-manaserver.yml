@@ -1,4 +1,4 @@
-name: Publish ManaServer image
+name: Publish Mana Server image
 on:
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
           docker run --rm --mount "type=bind,source=$PWD/packages,target=/packages" \
             --workdir /packages/manaserver --entrypoint /bin/sh dart:3.12.1 \
             -ec 'dart pub get --enforce-lockfile && dart analyze lib bin test tool && dart test'
-      - name: Check the empty ManaServer image and exercise the stack with Ollama
+      - name: Check the empty Mana Server image and exercise the stack with Ollama
         run: bash tool/test-headless.sh
       - name: Save the tested image without container data or test mounts
         env:

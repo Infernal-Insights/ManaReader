@@ -1,4 +1,4 @@
-# Mana Reader and ManaServer • First-use review
+# Mana Reader and Mana Server • First-use review
 
 Windows host • 17 December 2026 • Preview 1.0.0 (5)
 
@@ -7,7 +7,7 @@ Windows host • 17 December 2026 • Preview 1.0.0 (5)
 ## Peer-review fixes and large-book retest
 
 - **Mana Reader** shows the volume and reading position above the title. Full reading directions replace abbreviations. The first newly opened multi-page book offers a dismissible direction tip.
-- **ManaServer** shows which checked titles need a decision. Choose **Keep current** or **Use suggested**. Connections distinguishes saved configuration from live availability. A rescan reports dropped selections and provides **Show list**. Restored files require deliberate reselection.
+- **Mana Server** shows which checked titles need a decision. Choose **Keep current** or **Use suggested**. Connections distinguishes saved configuration from live availability. A rescan reports dropped selections and provides **Show list**. Restored files require deliberate reselection.
 - **Transfers** check available space when possible. They report progress and distinguish partial results, duplicates, failures and completed transfers. Confirmed deliveries are excluded from retries. Both apps should be updated because older receivers may reject large books.
 - **Large-book run** used a generated 2,149,315,416-byte CBZ with 4,661 valid image entries. The test exercised mock RSS and server downloads, a watched ZIP, Windows link and independent local copy, a real loopback HTTP transfer, cover generation, first/middle/last page rendering, saved progress and offline reopen. Both streamed library IDs matched the source SHA-256. This tests large archives of normal pages. Existing safety limits for individual images and text remain.
 - **Recovery** also covered an incomplete WebDAV response and mocked Android folder-provider completion, interruption and cancellation. Run the opt-in exercise with `flutter test --no-pub test/large_book_test.dart --dart-define=MANA_LARGE_BOOK_TEST=true` and at least 9 GiB free in temporary storage.
@@ -24,7 +24,7 @@ Windows host • 17 December 2026 • Preview 1.0.0 (5)
 | 6. Resume a long series | Similar titles hid which volume would open. The resume card gives the issue a separate line. | Restored volume 2 on page 4 of 5 after reloading the library. |
 | 7. Review a suggestion | It was unclear what had been checked or why a change was proposed. Review shows counts, reasons, current and proposed titles. Conflicting Reader titles get a choice on approval or catalog matching. | Checked batches of 12, 12 and 1. Verified pause, restart, cancel, updating both, keeping a separate Reader edit, preserving progress and rejecting changed files. |
 | 8. Choose across searches | Filtering could obscure earlier choices. The selection shows total size and hidden count, with a view of the complete selection. | Switched searches, Files, Review and Connections. Verified selection, filters and scroll positions on return. |
-| 9. Find outside services | Reader and manager responsibilities were confusing. Windows ManaServer owns Connections. Its rows distinguish session access and saved configuration. | Checked standalone receiving, navigation, mocked services and restricted store catalogs. No live account sign-ins were required. |
+| 9. Find outside services | Reader and manager responsibilities were confusing. Windows Mana Server owns Connections. Its rows distinguish session access and saved configuration. | Checked standalone receiving, navigation, mocked services and restricted store catalogs. No live account sign-ins were required. |
 | 10. Send ten books | The sender needed a selection summary and clearer receiving steps. It checks the destination before uploading. Approved catalog details can travel with a book. | Sent ten text volumes and separately ten sample CBZ and ZIP books over loopback. Reopened offline. Checked labels, bytes, cover availability, page counts, optional metadata and duplicate handling. |
 | 11. Recover a transfer | A wrong port could accept a book and report false success. The sender checks for a Reader interface, rejects redirects, times out stalled connections and retries outstanding items. | Confirmed unrelated pages saw no code or file. Tested wrong codes, lockout, old receivers, insufficient storage, interrupted batches, optimized retry bytes, malformed archives and unrecognized replies. |
 | 12. Finish a book | Readers needed an obvious next step. Finishing offers a rating, a safe next volume when clear, or an exit. Removal requires confirmation. | Rated a book and opened the next volume. Checked gaps, ambiguous copies, bonus chapters, whole decimal issues and season markers. |

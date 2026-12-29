@@ -36,14 +36,14 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
   final start = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Text('Use ManaServer on Windows'),
+      title: const Text('Use Mana Server on Windows'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Mana Reader works on its own. The optional Windows app includes ManaServer for organizing a large collection and sending books to this device.',
+              'Mana Reader works on its own. The optional Windows app includes Mana Server for organizing a large collection and sending books to this device.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -77,7 +77,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Open ManaServer on the PC. Watch a folder or use Connections to find books. Select the books you want in Files.',
+              'Open Mana Server on the PC. Watch a folder or use Connections to find books. Select the books you want in Files.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -85,7 +85,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Connect both devices to the same home Wi-Fi. Tap Receive here and leave the screen open. In ManaServer, choose Send to device and enter the address and code shown here.',
+              'Connect both devices to the same home Wi-Fi. Tap Receive here and leave the screen open. In Mana Server, choose Send to device and enter the address and code shown here.',
             ),
           ],
         ),
@@ -331,7 +331,7 @@ class _DesktopState extends State<DesktopManager> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Find completed books in qBittorrent on this computer. ManaServer reads the download list without changing your torrents.',
+                    'Find completed books in qBittorrent on this computer. Mana Server reads the download list without changing your torrents.',
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -351,7 +351,7 @@ class _DesktopState extends State<DesktopManager> {
                   ),
                   if (Platform.isMacOS)
                     const Text(
-                      'Choose your downloads folder in ManaServer to grant macOS access to completed files.',
+                      'Choose your downloads folder in Mana Server to grant macOS access to completed files.',
                       style: _secondary,
                     ),
                   input(user, 'Web UI username'),
@@ -464,7 +464,7 @@ class _DesktopState extends State<DesktopManager> {
         builder: (c) => AlertDialog(
           title: const Text('Link this book to Mana Reader?'),
           content: const Text(
-            'ManaServer saves English alongside the linked book so you can read it on this PC and sync it to your tablet. Linking leaves the original untouched and uses no extra copy.',
+            'Mana Server saves English alongside the linked book so you can read it on this PC and sync it to your tablet. Linking leaves the original untouched and uses no extra copy.',
           ),
           actions: [
             TextButton(
@@ -606,7 +606,7 @@ class _DesktopState extends State<DesktopManager> {
             if (selected.isEmpty) clearSelection();
           });
           note(
-            'Queued ${books.length} for Mana Reader ${shortId(destination)}. Open PC library → Sync now on the tablet.',
+            'Queued ${books.length} for Mana Reader ${shortId(destination)}. Open Mana Server → Sync now on the tablet.',
           );
         } on FormatException catch (e) {
           note(e.message);
@@ -686,7 +686,7 @@ class _DesktopState extends State<DesktopManager> {
               Text(
                 m.checkingWithOllama
                     ? 'Checking with Ollama · ${m.titlesChecked} of ${m.titlesTotal}'
-                    : 'Checking titles on this PC · ${m.titlesChecked} of ${m.titlesTotal}',
+                    : 'Checking titles on this Server · ${m.titlesChecked} of ${m.titlesTotal}',
                 style: const TextStyle(color: ink, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
@@ -737,7 +737,7 @@ class _DesktopState extends State<DesktopManager> {
           if (!compact)
             Text(
               m.automatic
-                  ? 'This PC · Check titles on each scan'
+                  ? 'This Server · Check titles on each scan'
                   : 'Manual checks · ${m.method.label}',
               style: _secondary,
             ),
@@ -852,7 +852,7 @@ class _DesktopState extends State<DesktopManager> {
     final schedule = _section(
       Icons.schedule_rounded,
       'Scan schedule',
-      'Choose how often to check folders, connected downloads and feeds while ManaServer is open. Turn on automatic downloads separately for each saved RSS feed.',
+      'Choose how often to check folders, connected downloads and feeds while Mana Server is open. Turn on automatic downloads separately for each saved RSS feed.',
       DropdownButtonFormField<int>(
         key: ValueKey(m.interval),
         initialValue: m.interval,
@@ -1129,7 +1129,7 @@ class _DesktopState extends State<DesktopManager> {
     children: [
       const BrandMark('manaserver', 36),
       const SizedBox(width: 10),
-      Text('ManaServer', style: headline.copyWith(fontSize: 22, color: paper)),
+      Text('Mana Server', style: headline.copyWith(fontSize: 22, color: paper)),
     ],
   );
 
@@ -1155,7 +1155,7 @@ class _DesktopState extends State<DesktopManager> {
             itemBuilder: (context, index) {
               if (index == 0) {
                 return const Text(
-                  'These files changed or were unavailable. ManaServer won’t select them again automatically. Check the source, scan again and select the books you want in Files.',
+                  'These files changed or were unavailable. Mana Server won’t select them again automatically. Check the source, scan again and select the books you want in Files.',
                 );
               }
               final path = paths[index - 1];
