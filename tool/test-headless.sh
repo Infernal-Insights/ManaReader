@@ -78,9 +78,21 @@ if web:
 '
 compose exec -T manaserver /manaserver status | grep -F '0 books, 0 skipped, 0 readers'
 url="https://127.0.0.1:$MANA_PORT"
-test "$(curl --noproxy '*' -kfsS "$url/pair-ready")" = '{"open":false}'
+check_pairing() {
+  curl --noproxy '*' -kfsS "$url/pair-ready" | python3 -c '
+import json, sys
+ready = json.load(sys.stdin)
+assert ready["open"] is False, ready
+assert ready["openPairing"] is (sys.argv[1] == "open"), ready
+' "$1"
+}
+check_pairing approval
 test "$(curl --noproxy '*' -ksS -o /dev/null -w '%{http_code}' "$url/books")" = 403
 python3 "$web_check" "$project" 0
+compose exec -T manaserver /manaserver pairing open
+check_pairing open
+# Open pairing allows enrollment, not anonymous library access.
+test "$(curl --noproxy '*' -ksS -o /dev/null -w '%{http_code}' "$url/books")" = 403
 # Create the scan fixture on the host only after examining the packaged image.
 printf 'private' > "$MANA_PRIVATE_BOOKS/secret.txt"
 printf 'scan' > "$MANA_BOOKS/check.txt"
@@ -96,6 +108,9 @@ compose up -d --wait --wait-timeout 120 ollama
 compose exec -T manaserver /manaserver health
 compose up --no-build --force-recreate -d --wait --wait-timeout 180
 compose exec -T manaserver /manaserver status | grep -F '1 book, 0 skipped, 0 readers'
+check_pairing open
+compose exec -T manaserver /manaserver pairing approval
+check_pairing approval
 python3 "$web_check" "$project" 1
 test "$(cat "$MANA_PRIVATE_BOOKS/secret.txt")" = private
 test "$(cat "$MANA_BOOKS/check.txt")" = scan
