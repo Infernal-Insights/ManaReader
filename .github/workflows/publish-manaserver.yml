@@ -104,3 +104,10 @@ jobs:
               jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]'
           done
           echo "Published $image:$version and $image:latest for linux/amd64 and linux/arm64." >> "$GITHUB_STEP_SUMMARY"
+
+  quick-install:
+    needs: publish
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-compose.yml

@@ -4,7 +4,39 @@ Mana Server runs a library service and a web console on Linux AMD64 or ARM64. Ma
 
 ## Start a new server
 
-Use Docker with Compose v2 or later. If you have the **Mana Server source kit**, [build from the included files](#build-from-source). Already have a library? [Keep its data volume when upgrading](#upgrade-an-existing-library).
+For an empty library with imports through **Connections**, run this on a Linux host with a recent [Docker Compose that supports OCI packages](https://docs.docker.com/compose/how-tos/oci-artifact/). No account, checkout or setup files are required.
+
+```sh
+docker compose -f oci://ghcr.io/manareader/manaserver:compose up --wait
+```
+
+If prompted, review the package and its two services. Docker downloads Mana Server and the required Ollama image, starts them in the background and waits for both services to be healthy. The default binds both ports to the Docker host. The versioned package for this release is `ghcr.io/manareader/manaserver:compose-0.5.0`.
+
+**For a PC or tablet on the same trusted network**, use the command below on the Docker host. Replace `192.168.1.20` with its LAN IPv4 address. Keep the same settings each time you start or update. Do not forward either port through the router.
+
+```sh
+MANA_BIND_IP=192.168.1.20 docker compose -f oci://ghcr.io/manareader/manaserver:compose up --wait
+```
+
+Get a one-time administrator code on the Docker host.
+
+```sh
+docker exec manaserver /manaserver login
+```
+
+Open **https://127.0.0.1:49737** on that host, or [sign in from your LAN](#sign-in-from-the-lan) using its configured address. Compare the browser certificate’s SHA-256 fingerprint with the terminal before entering the code. Import books through **Connections** and [pair your readers](#pair-mana-reader). For private books, choose **Private downloads**.
+
+The quick install uses the `manaserver-quick` project with volumes `manaserver-quick_shelf-state` and `manaserver-quick_ollama-data`. To stop it and keep your data, run the following.
+
+```sh
+docker compose -f oci://ghcr.io/manareader/manaserver:compose down
+```
+
+For the other examples in this guide, replace `docker compose exec manaserver` with `docker exec manaserver` and use `docker compose -f oci://ghcr.io/manareader/manaserver:compose` for other Compose commands. Host mounts and custom TLS files require the file-based setup below.
+
+## Install with a books folder
+
+Choose this setup for folders already on disk or a Compose v2 installation without OCI support. It uses its own data volume and the same default ports. Choose one setup per host. If you have the **Mana Server source kit**, [build from the included files](#build-from-source). Already have a library? [Keep its data volume when upgrading](#upgrade-an-existing-library).
 
 For a published release, run the following on the Docker host. This creates an empty library available only on that computer, checks the [Compose file](https://raw.githubusercontent.com/ManaReader/ManaServer/main/compose.pull.yaml) for both services, then pulls the images and waits until both are healthy.
 
@@ -24,7 +56,9 @@ Open **https://127.0.0.1:49737** on the host. Verify the certificate fingerprint
 
 ## Use a PC or tablet on the LAN
 
-In the same directory as `compose.yaml`, create a file named `.env`. Replace the example values with the server’s LAN IPv4 address and an existing public book folder on the host. Omit `MANA_BOOKS` to use the empty `books` directory next to the Compose file.
+For a [one-command install](#start-a-new-server), use the command with `MANA_BIND_IP` above.
+
+For a file-based install, create a file named `.env` beside `compose.yaml`. Replace the example values with the server’s LAN IPv4 address and an existing public book folder on the host. Omit `MANA_BOOKS` to use the empty `books` directory next to the Compose file.
 
 ```dotenv
 MANA_BIND_IP=192.168.1.20
@@ -61,6 +95,10 @@ If Ollama is offline, run `docker compose up -d --wait` to bring both services b
 ## Upgrade an existing library
 
 Back up your existing data volume and configuration first. Keep the same book paths, private mount, reader port, TLS files and Compose project name. Never run `docker compose down -v` during an upgrade.
+
+**One-command install** — Repeat the [original start command](#start-a-new-server) with the same LAN settings and the rolling `:compose` tag. Check your existing library and readers. If you used a local Compose file, stay with that setup to reuse its volumes and mounts.
+
+### File-based and legacy installations
 
 - **Existing Compose installation** — From the original directory, run `docker compose down` with the old files in place. Keep your `.env` and replace the Compose files, including the private overlay if used. When upgrading from ManaShelf 0.3.0, set `COMPOSE_PROJECT_NAME=manashelf` in `.env` unless you already chose another project name. The existing `shelf-state` volume contains the server identities, access rules, pairings, imports and reading state. Change the service key in custom overlays from `shelf` to `manaserver`. If you keep the filename `compose.pull.yaml`, keep that filename in `COMPOSE_FILE` too.
 - **Previous standalone container** — Stop the old container first. The standalone command used a volume called `manashelf-data`. Confirm its name with `docker volume inspect manashelf-data`. In the new Compose file replace the final top-level `volumes` section with the following to reuse that volume. Do not change the service mounts.

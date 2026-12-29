@@ -119,6 +119,13 @@ class DownloadSiteTest(unittest.TestCase):
         for name in ("compose.pull.yaml", "compose.private.yaml", kit, kit + ".sha256"):
             self.assertIn(SERVER_RELEASE + name, page.links)
         commands = "".join(page.text_parts)
+        quick = "docker compose -f oci://ghcr.io/manareader/manaserver:compose up --wait"
+        self.assertTrue({"install", "lan", "quick-login", "folders"} <= page.ids)
+        self.assertIn(quick, commands)
+        self.assertIn("MANA_BIND_IP=192.168.1.20 " + quick, commands)
+        self.assertIn("docker exec manaserver /manaserver login", commands)
+        self.assertLess(commands.index(quick), commands.index("mkdir manaserver"))
+        self.assertIn(quick, (site.parent / "docs/headless-linux.md").read_text(encoding="utf-8"))
         self.assertIn("curl -fsSL " + SERVER_RELEASE + "compose.pull.yaml -o compose.yaml &&", commands)
         self.assertIn("docker compose up -d --pull always --wait", commands)
         self.assertIn("docker compose exec manaserver /manaserver login", commands)

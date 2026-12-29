@@ -1,0 +1,71 @@
+name: Publish Mana Server quick install
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: manaserver-quick-install
+  cancel-in-progress: false
+
+jobs:
+  quick-install:
+    if: github.repository == 'ManaReader/ManaServer' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      IMAGE: ghcr.io/manareader/manaserver
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare a portable stack for the published Linux image
+        run: |
+          set -euo pipefail
+          docker compose version
+          version=$(awk '/^version: / {print $2}' packages/manaserver/pubspec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          digest=$(docker buildx imagetools inspect "$IMAGE:$version" --format '{{.Manifest.Digest}}')
+          docker buildx imagetools inspect --raw "$IMAGE@$digest" |
+            jq -e '[.manifests[].platform | select(.os=="linux") | .architecture] | sort == ["amd64","arm64"]'
+          mkdir "$RUNNER_TEMP/quick"
+          python3 tool/quick-compose.py "$digest" > "$RUNNER_TEMP/quick/compose.yaml"
+          cd "$RUNNER_TEMP/quick"
+          docker compose config --format json | jq -e '
+            .name == "manaserver-quick" and
+            .services.manaserver.depends_on.ollama.condition == "service_healthy" and
+            .services.manaserver.depends_on.ollama.required and
+            (.services.manaserver.ports | all(.host_ip == "127.0.0.1")) and
+            (.services.ollama.ports == null) and
+            (.services.ollama.image | startswith("ollama/ollama:")) and
+            (.services | all(.volumes | all(.type == "volume")))'
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish the versioned Compose package
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tool/publish-compose.sh "compose-$VERSION"
+      - name: Test an anonymous install before promoting the short tag
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/quick"
+          docker compose -f "oci://$IMAGE:compose-$VERSION" up --wait --wait-timeout 240 --yes
+          docker exec manaserver /manaserver status | grep -F 'Ollama connected.'
+          docker exec manaserver /manaserver status | grep -F '0 books, 0 skipped, 0 readers'
+          test "$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' manaserver)" = manaserver-quick
+          MANA_WEB_PORT=49737 python3 "$GITHUB_WORKSPACE/tool/check-headless-web.py" manaserver-quick 0
+          docker compose down
+      - name: Publish the quick install tag
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash tool/publish-compose.sh compose
+      - name: Verify the public command from an empty directory
+        run: |
+          set -euo pipefail
+          cd "$(mktemp -d)"
+          docker compose -f "oci://$IMAGE:compose" up --wait --wait-timeout 240 --yes
+          docker exec manaserver /manaserver status | grep -F 'Ollama connected.'
+          curl --noproxy '*' -kfsS https://127.0.0.1:49736/pair-ready | jq -e '.openPairing == false'
+          echo "Run \`docker compose -f oci://$IMAGE:compose up --wait\`" >> "$GITHUB_STEP_SUMMARY"

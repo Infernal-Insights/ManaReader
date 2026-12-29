@@ -5,7 +5,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download Mana Server for Linux. Install the headless library server and Ollama with Docker Compose, then manage books, private folders and devices from a browser.">
+  <meta name="description" content="Start Mana Server and Ollama with one Docker Compose command on Linux. Manage books, private folders and devices from a browser on your PC or tablet.">
   <meta name="theme-color" content="#04192f">
   <title>Download Mana Server for Linux · Mana Reader</title>
   <link rel="canonical" href="https://www.manareader.com/server/">
@@ -51,15 +51,41 @@
       </div>
     </div>
     <div class="article guide">
-      <h2 id="install">Install with Docker Compose</h2>
-      <p>For a new installation, use a Linux host with <a href="https://docs.docker.com/compose/install/">Docker Compose v2 or later</a> and <code>curl</code>. Already hosting a library on Linux? <a href="https://github.com/ManaReader/ManaServer/blob/v0.5.0/docs/headless-linux.md#upgrade-an-existing-library">Follow the upgrade guide</a> to keep your library, pairings and reading progress.</p>
+      <h2 id="install">Install with one Docker command</h2>
+      <p>Start an empty library on Linux using a recent version of <a href="https://docs.docker.com/compose/how-tos/oci-artifact/">Docker Compose</a> with OCI support. To scan books already on disk, <a href="#folders">install with a books folder</a>. Already running Mana Server? <a href="https://github.com/ManaReader/ManaServer/blob/main/docs/headless-linux.md#upgrade-an-existing-library">Follow the upgrade guide</a> to keep your library and pairings.</p>
+      <section class="step">
+        <h3 id="quick-start"><span>1</span>Start Mana Server and Ollama</h3>
+        <p>Run this on your Docker host. By default, only that machine can connect.</p>
+        <pre><code>docker compose -f oci://ghcr.io/<wbr>manareader/manaserver:compose up --wait</code></pre>
+        <p class="note">No account or setup file needed. If Docker asks for confirmation, review the two services before continuing. Ollama starts without models.</p>
+        <details>
+          <summary>Using a NAS, another PC or a tablet?</summary>
+          <p id="lan">Use this version of the command on the Docker host. Replace <code>192.168.1.20</code> with its local IPv4 address. Use the same address each time you run it.</p>
+          <pre><code>MANA_BIND_IP=192.168.1.20 docker compose -f oci://ghcr.io/<wbr>manareader/manaserver:compose up --wait</code></pre>
+          <p>On the same trusted network, open <code>https://192.168.1.20:49737</code> with your server’s address. Keep ports 49736 and 49737 off the public internet.</p>
+        </details>
+      </section>
+      <section class="step">
+        <h3 id="quick-login"><span>2</span>Sign in to the web console</h3>
+        <p>Run this on the Docker host for a one-time administrator code.</p>
+        <pre><code>docker exec manaserver /manaserver login</code></pre>
+        <p>Open <code>https://127.0.0.1:49737</code> on the host or use the local network address above. Match the browser certificate’s SHA-256 fingerprint to the terminal output before entering the code. It expires in five minutes.</p>
+        <p>Use <strong>Connections</strong> to import books. Choose <strong>Private downloads</strong> for private books. Docker keeps imports and settings in a volume across restarts.</p>
+      </section>
+      <section class="step">
+        <h2 id="open-pairing">Pair your phone or tablet</h2>
+        <p>Enable local network access for the <a href="#lan">one-command install</a> or the <a href="#network">books folder setup</a>. By default, you approve each reader. Choose <strong>Devices → Pair reader</strong> in the console and open <strong>Library settings → Wi-Fi sync</strong> in Mana Reader.</p>
+        <p>On a trusted home network, choose <strong>Devices → Open pairing → Turn on</strong> to skip QR codes and approval. In a compatible version of Mana Reader, tap <strong>Mana Server</strong> and choose the server. If it doesn’t appear, enter the <strong>Reader address</strong> shown under Devices.</p>
+        <p>Anyone who can reach the server on your local network can then join, download public books and sync progress. Private delivery and administrator sign-in stay separate. Open pairing survives restarts. Choose <strong>Require approval</strong> to turn it off and keep existing pairings. <a href="https://github.com/ManaReader/ManaServer/blob/main/docs/headless-linux.md#pair-mana-reader">See the pairing guide</a>.</p>
+      </section>
+      <h2 id="folders">Install with a books folder</h2>
+      <p>Choose this option for mounted folders or older versions of <a href="https://docs.docker.com/compose/install/">Docker Compose v2</a>. It uses a separate library and the same ports as the one-command install. Choose one setup per host.</p>
       <section class="step">
         <h3 id="start"><span>1</span>Download and start the server</h3>
-        <p>Paste this command into a terminal on the Linux host. It creates a <code>manaserver</code> folder with an empty library and starts both Mana Server and the required Ollama service.</p>
+        <p>Run this on the Linux host with <code>curl</code> installed. It creates a <code>manaserver</code> folder with an empty library and starts Mana Server and Ollama.</p>
         <pre><code>mkdir manaserver &amp;&amp; cd manaserver &amp;&amp; mkdir books &amp;&amp;
 curl -fsSL https://github.com/<wbr>ManaReader/ManaServer/<wbr>releases/download/<wbr>v0.5.0/compose.pull.yaml -o compose.yaml &amp;&amp;
 docker compose up -d --pull always --wait</code></pre>
-        <p class="note">No account is required. Ollama starts without any AI models. Mana Reader stays on your devices.</p>
         <details>
           <summary>Already downloaded the Compose file?</summary>
           <p>Skip the command above. On the Linux host, put <code>compose.pull.yaml</code> in a new <code>manaserver</code> folder and rename it to <code>compose.yaml</code>. Create an empty <code>books</code> folder beside the file. Open a terminal in <code>manaserver</code> and run the command below.</p>
@@ -83,12 +109,7 @@ docker compose up -d --pull always --wait</code></pre>
         <p>Compare the browser certificate’s SHA-256 fingerprint with the terminal output. If they match, enter the code within five minutes. Administrators can see private books, too.</p>
         <p>Put books you want to share with <strong>all paired readers</strong> in the <code>books</code> folder, then choose <strong>Scan library</strong>. Mana Server reads the folder without modifying the originals. For private books, <a href="https://github.com/ManaReader/ManaServer/blob/v0.5.0/docs/headless-linux.md#use-a-pc-or-tablet-on-the-lan">set up a separate private folder</a> first.</p>
       </section>
-      <section class="step">
-        <h3 id="open-pairing"><span>4</span>Pair your phone or tablet</h3>
-        <p>Enable local network access in <a href="#network">step 2</a>. By default, you approve each reader. Choose <strong>Devices → Pair reader</strong> in the console and open <strong>Library settings → Wi-Fi sync</strong> in Mana Reader.</p>
-        <p>On a trusted home network, choose <strong>Devices → Open pairing → Turn on</strong> to skip QR codes and approval. In a compatible version of Mana Reader, tap <strong>Mana Server</strong> and choose the server. If it doesn’t appear, enter the <strong>Reader address</strong> shown under Devices.</p>
-        <p>Anyone who can reach the server on your local network can then join, download public books and sync progress. Private delivery and administrator sign-in stay separate. Open pairing survives restarts. Choose <strong>Require approval</strong> to turn it off and keep existing pairings. <a href="https://github.com/ManaReader/ManaServer/blob/v0.5.0/docs/headless-linux.md#pair-mana-reader">See the pairing guide</a>.</p>
-      </section>
+      <p><a href="#open-pairing">Pair a phone or tablet</a> once your library is ready.</p>
       <h2 id="files">Mana Server 0.5.0 downloads</h2>
       <ul class="downloads">
         <li><a href="https://github.com/ManaReader/ManaServer/releases/download/v0.5.0/compose.pull.yaml">Docker Compose file</a> for Mana Server and Ollama</li>

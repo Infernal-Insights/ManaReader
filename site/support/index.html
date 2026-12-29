@@ -172,15 +172,15 @@
       <p>Use the <a href="../server/">Mana Server download and installation guide</a> to install Mana Server and Ollama together with Docker Compose.</p>
       <details>
         <summary>Why can’t I open the console from my tablet?</summary>
-        <p>The default installation accepts connections only on the Linux host. <a href="../server/#network">Set the server’s local IP address</a>, apply the change and open that address on the same trusted network. Use HTTPS and port 49737.</p>
+        <p>By default, only the Linux host can connect. Set the server’s local IP address for the <a href="../server/#lan">one-command install</a> or the <a href="../server/#network">books folder setup</a>. Open that address on the same trusted network using HTTPS and port 49737.</p>
       </details>
       <details>
         <summary>How do I get a new sign-in code?</summary>
-        <p>From the folder containing <code>compose.yaml</code>, run <code>docker compose exec manaserver /manaserver login</code>. The new code replaces the old one. <a href="../server/#login">Check the certificate before signing in</a>.</p>
+        <p>For the <a href="../server/#quick-login">one-command install</a>, run <code>docker exec manaserver /manaserver login</code> on the host. For the <a href="../server/#login">books folder setup</a>, run <code>docker compose exec manaserver /manaserver login</code> beside <code>compose.yaml</code>. The new code replaces the old one. Check the certificate before signing in.</p>
       </details>
       <details>
         <summary>What if Mana Server is waiting for Ollama?</summary>
-        <p>In the same folder, run <code>docker compose ps</code> to check both services. Run <code>docker compose up -d --wait</code> to start them again. Ollama must be healthy, even when no models are installed.</p>
+        <p>Run <code>docker ps -a</code> to check both services. For the <a href="../server/#install">one-command install</a>, repeat your original start command with the same network settings. For the books folder setup, run <code>docker compose up -d --wait</code> beside <code>compose.yaml</code>. Ollama must be healthy, even when no models are installed.</p>
       </details>
       <h2>Still stuck?</h2>
       <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. Please leave out books, private filenames, passwords and network addresses.</p>
