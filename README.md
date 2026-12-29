@@ -14,6 +14,16 @@ The [shared Dart package](packages/mana_core/README.md) handles source discovery
 
 The [Mac build and test guide](docs/macos-preview.md) covers the Apple silicon preview, cloud Mac testing and release checks. Check the [desktop download page](https://www.manareader.com/#get-reader) for public availability.
 
+## ManaShelf on Linux
+
+Pull the [ManaShelf container](https://github.com/Infernal-Insights/ManaReader/pkgs/container/manashelf) for Linux on AMD64 or ARM64.
+
+```sh
+docker pull ghcr.io/infernal-insights/manashelf:latest
+```
+
+The [Docker guide](docs/headless-linux.md) covers launching the HTTPS console, mounting books read-only, pairing readers and controlling private delivery.
+
 ## ManaShelf on Windows
 
 ManaShelf is built into Mana Reader for Windows. Use it to organize books and send them to a tablet.

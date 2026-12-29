@@ -19,6 +19,8 @@ class DesktopFile {
 ({List<DesktopFile> files, List<String> skipped}) discover(
   List<String> roots, {
   String? exclude,
+  bool skipHidden = false,
+  void Function(String path)? onDirectory,
 }) {
   final result = <DesktopFile>[];
   final skipped = <String>[];
@@ -28,6 +30,7 @@ class DesktopFile {
     while (directories.isNotEmpty) {
       final dir = directories.removeLast();
       if (exclude != null && p.equals(dir.path, exclude)) continue;
+      onDirectory?.call(dir.path);
       List<FileSystemEntity> entries;
       try {
         entries = dir.listSync(followLinks: false);
@@ -36,6 +39,7 @@ class DesktopFile {
         continue;
       }
       for (final entity in entries) {
+        if (skipHidden && p.basename(entity.path).startsWith('.')) continue;
         if (entity is Directory) {
           directories.add(entity);
           continue;

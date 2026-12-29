@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#082939" />
+    <title>ManaShelf</title>
+    <link rel="icon" href="/mark.png" />
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main id="gate">
+      <section class="welcome">
+        <div class="art">
+          <div class="brand"><img src="/mark.png" alt="" />ManaShelf</div>
+          <svg viewBox="0 0 420 320" fill="none" aria-hidden="true">
+            <path d="M68 284V168Q68 89 210 22Q352 89 352 168V284" stroke="#397772" stroke-width="2" />
+            <path
+              d="M85 284V168Q85 96 210 40Q335 96 335 168V284"
+              fill="#104052"
+              stroke="#5E9F90"
+              stroke-width="2"
+            />
+            <circle cx="210" cy="142" r="66" fill="#13505a" />
+            <path
+              d="M210 63Q215 110 256 116Q215 121 210 169Q205 121 164 116Q205 110 210 63"
+              fill="#ffd472"
+            />
+            <path
+              d="M292 107Q294 123 308 125Q294 128 292 143Q290 128 276 125Q290 123 292 107M128 74Q130 86 142 88Q130 90 128 102Q126 90 114 88Q126 86 128 74"
+              fill="#fff0be"
+            />
+            <g fill="#78e2c9">
+              <circle cx="150" cy="135" r="3" />
+              <circle cx="244" cy="75" r="3" />
+              <circle cx="266" cy="139" r="2" />
+              <circle cx="176" cy="85" r="2" />
+            </g>
+            <g stroke-linejoin="round" stroke-width="3" stroke="#092b38">
+              <rect x="105" y="174" width="37" height="112" rx="5" fill="#86e1ce" />
+              <rect x="142" y="154" width="40" height="132" rx="5" fill="#ffe5ac" />
+              <rect x="182" y="188" width="33" height="98" rx="5" fill="#62abaf" />
+              <rect x="215" y="175" width="46" height="111" rx="5" fill="#f99b76" />
+              <g transform="rotate(-17 294 286)">
+                <rect x="292" y="157" width="35" height="128" rx="5" fill="#f6be61" />
+                <path d="M299 174H320M299 180H320M299 268H320" />
+              </g>
+              <path
+                d="M113 190H134M113 197H134M113 269H134M152 169H172M152 268H172M190 202H207M190 268H207M224 192H252M224 265H252M224 271H252"
+              />
+              <circle cx="162" cy="213" r="8" />
+              <path d="M238 211L244 225L238 239L232 225Z" />
+              <path d="M39 283H381L370 300H50Z" fill="#f4ca76" />
+            </g>
+          </svg>
+          <p>Library server</p>
+        </div>
+        <form id="signin" autocomplete="off">
+          <div class="kicker">Administrator access</div>
+          <h1>Sign in</h1>
+          <p>Enter a one-time code from your server or another signed-in browser.</p>
+          <label
+            >Sign-in code
+            <input
+              id="code"
+              required
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="characters"
+              maxlength="24"
+              placeholder="XXXX XXXX XXXX"
+            />
+          </label>
+          <button class="primary wide">Open ManaShelf</button>
+          <p id="loginError" role="alert" class="error"></p>
+          <details>
+            <summary>How do I get a code?</summary>
+            <p>In your Compose folder, run this command on the Linux host.</p>
+            <code>docker compose exec shelf /shelf login</code>
+            <p>Or select <b>Link browser</b> in ManaShelf. Each code works once for five minutes.</p>
+          </details>
+        </form>
+      </section>
+    </main>
+    <div id="app" hidden>
+      <aside>
+        <div class="brand"><img src="/mark.png" alt="" />ManaShelf</div>
+        <nav aria-label="ManaShelf"></nav>
+        <div class="account">
+          <button data-do="link"><i data-icon="link"></i>Link browser</button>
+          <button data-do="logout"><i data-icon="out"></i>Sign out</button>
+        </div>
+      </aside>
+      <main id="page">
+        <header>
+          <div>
+            <div class="kicker" id="status"></div>
+            <h1 id="title"></h1>
+          </div>
+          <div id="tools"></div>
+        </header>
+        <div id="problem" role="alert" class="error"></div>
+        <div id="content"></div>
+      </main>
+    </div>
+    <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

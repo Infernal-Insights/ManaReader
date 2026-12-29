@@ -1,0 +1,30 @@
+name: manashelf
+services:
+  shelf:
+    build:
+      context: .
+      dockerfile: packages/manashelf_server/Dockerfile
+    image: manashelf:0.3.0
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=0700,uid=10001,gid=10001
+    ports:
+      - "${MANA_BIND_IP:-127.0.0.1}:${MANA_PORT:-49736}:49736/tcp"
+      - "${MANA_WEB_BIND_IP:-${MANA_BIND_IP:-127.0.0.1}}:${MANA_WEB_PORT:-49737}:49737/tcp"
+    environment:
+      SCAN_SECONDS: "${MANA_SCAN_SECONDS:-900}"
+      READER_PORT: "${MANA_PORT:-49736}"
+      READER_IP: "${MANA_READER_IP:-${MANA_BIND_IP:-127.0.0.1}}"
+    volumes:
+      - type: bind
+        source: ${MANA_BOOKS:?Set MANA_BOOKS to your public library directory}
+        target: /books
+        read_only: true
+        bind:
+          create_host_path: false
+      - shelf-state:/data
+volumes:
+  shelf-state:

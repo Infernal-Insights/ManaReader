@@ -1,0 +1,9 @@
+services:
+  shelf:
+    volumes:
+      - type: bind
+        source: ${MANA_PRIVATE_BOOKS:?Choose a separate private library directory}
+        target: /private
+        read_only: true
+        bind:
+          create_host_path: false

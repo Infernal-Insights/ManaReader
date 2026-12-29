@@ -14,7 +14,37 @@ String clean(String s) => s
     .replaceAll(RegExp(r'[_\s]+'), ' ')
     .replaceAll(RegExp(r'^[ .-]+|[ .-]+$'), '')
     .trim();
-String keyFor(String s) => s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'), '');
+String legacySeriesKey(String s) =>
+    s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'), '');
+
+// EPUB titles can contain typographic apostrophes and end in "?, Vol. 1".
+// Windows filenames cannot contain the question mark. Keep the display title
+// intact and preserve meaningful distinctions such as C vs C++ and season IDs.
+String _apostropheKey(String s) {
+  final key = legacySeriesKey(s).replaceAll(RegExp('[‘’ʼ＇]'), "'");
+  return key.replaceFirst(RegExp(r'(?<=[\p{L}\p{N}])\?,?$', unicode: true), '');
+}
+
+// A subtitle separator can become a dash in a filename. A comma left
+// before a volume number isn't part of the series name. Preserve internal
+// commas, numeric colons, symbols and sequel numbers.
+String keyFor(String s) {
+  final key = legacySeriesKey(s)
+      .replaceAll(RegExp('[‘’ʼ＇]'), "'")
+      .replaceAll(RegExp('[“”＂]'), '"')
+      .replaceAll(RegExp('[‐‑‒–—\u00ad\u200b\ufeff]'), '')
+      .replaceAll('，', ',')
+      .replaceAll('？', '?')
+      .replaceAll('：', ':')
+      .replaceAll(RegExp(r'(?<=\p{L}):(?=\p{L})', unicode: true), '')
+      .replaceFirst(RegExp(r'[,:]$'), '');
+  return key.replaceFirst(RegExp(r'(?<=[\p{L}\p{N}])\?$', unicode: true), '');
+}
+
+// Find preferences and translation notes saved before key normalization.
+Iterable<String> earlierSeriesKeys(String title) =>
+    {_apostropheKey(title), legacySeriesKey(title)}..remove(keyFor(title));
+
 Labels identify(String file, [String? info, ManaManifest? manifest]) {
   final base = p.basenameWithoutExtension(file);
   final cleaned = clean(

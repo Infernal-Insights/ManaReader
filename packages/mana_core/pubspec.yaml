@@ -7,11 +7,16 @@ environment:
   sdk: ^3.12.0
 
 dependencies:
+  http: ^1.7.0
+  dartssh2: ^4.4.0
   archive: ^4.7.1
+  basic_utils: 5.8.2
   collection: ^1.19.1
+  crypto: ^3.0.6
   html: ^0.15.8
   koni_archive: ^0.9.0
   path: ^1.9.1
+  pointycastle: ^4.0.0
   xml: ^7.0.1
 
 dev_dependencies:

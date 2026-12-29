@@ -103,6 +103,30 @@ jobs:
       - run: dart analyze lib test
       - run: dart test
 
+  headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.12.1'
+      - working-directory: packages/manashelf_server
+        run: |
+          dart pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib bin test tool
+          dart analyze lib bin test tool
+          dart test
+      - name: Check the HTTPS console in desktop and tablet layouts
+        working-directory: packages/manashelf_server
+        run: |
+          npm install --prefix "$RUNNER_TEMP/mana-web" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 jsqr@1.4.0
+          export NODE_PATH="$RUNNER_TEMP/mana-web/node_modules"
+          export MANA_CHROME="$(command -v google-chrome)"
+          dart run tool/browser_check.dart
+      - name: Build the Docker kit and check the running server
+        run: bash tool/test-headless.sh
+
   macos:
     runs-on: macos-15
     timeout-minutes: 45
