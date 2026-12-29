@@ -1,0 +1,16 @@
+**
+!LICENSE
+!packages/mana_core/pubspec.yaml
+!packages/mana_core/lib/*.dart
+!packages/manaserver/pubspec.yaml
+!packages/manaserver/pubspec.lock
+!packages/manaserver/lib/*.dart
+!packages/manaserver/bin/manaserver.dart
+!packages/manaserver/web/index.html
+!packages/manaserver/web/app.js
+!packages/manaserver/web/app.css
+!assets/manaserver.png
+!assets/fonts/dm-sans.ttf
+!assets/fonts/fraunces.ttf
+!site/assets/fonts/dm-sans-LICENSE.txt
+!site/assets/fonts/fraunces-LICENSE.txt

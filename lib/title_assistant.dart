@@ -237,7 +237,7 @@ class _AssistantState extends State<_Assistant> {
       await showDialog<void>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Welcome to ChatGPT in ManaShelf'),
+          title: const Text('Welcome to ChatGPT in ManaServer'),
           content: const Text(
             'Eligible requests use your ChatGPT plan or available credits. Manage usage in your ChatGPT settings.',
           ),
@@ -324,24 +324,24 @@ class _AssistantState extends State<_Assistant> {
 
   Widget claude() {
     final extension = File(
-      p.join(p.dirname(Platform.resolvedExecutable), 'ManaShelf.mcpb'),
+      p.join(p.dirname(Platform.resolvedExecutable), 'ManaServer.mcpb'),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Connect through Claude Desktop. Install the ManaShelf extension once, then paste a temporary request into a new Claude chat.',
+          'Connect through Claude Desktop. Install the ManaServer extension once, then paste a temporary request into a new Claude chat.',
         ),
         if (!waiting) ...[
           if (extension.existsSync())
             TextButton.icon(
               onPressed: () => open(extension.uri),
               icon: const Icon(Icons.extension_outlined),
-              label: const Text('Open ManaShelf extension'),
+              label: const Text('Open ManaServer extension'),
             )
           else
             const Text(
-              'Install ManaShelf.mcpb from the Windows preview folder.',
+              'Install ManaServer.mcpb from the Windows preview folder.',
             ),
           const Text(
             'Allow Claude to read the selected filenames and return suggestions. The code expires in 10 minutes or when you close this window.',
@@ -350,7 +350,7 @@ class _AssistantState extends State<_Assistant> {
         ] else ...[
           const SizedBox(height: 12),
           const Text(
-            'Request copied. Paste it into Claude Desktop and approve the two ManaShelf tools. Keep this window open.',
+            'Request copied. Paste it into Claude Desktop and approve the two ManaServer tools. Keep this window open.',
             style: TextStyle(color: teal, fontWeight: FontWeight.w600),
           ),
           TextButton(
@@ -471,7 +471,7 @@ class _AssistantState extends State<_Assistant> {
           children: [
             Text(
               setup
-                  ? 'Choose how ManaShelf suggests titles. Every change waits for your approval in Review.'
+                  ? 'Choose how ManaServer suggests titles. Every change waits for your approval in Review.'
                   : '${names.length} ${names.length == 1 ? "filename" : "filenames"} · You approve changes in Review. Book pages and folder paths stay private.',
             ),
             if (!setup)

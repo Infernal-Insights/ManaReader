@@ -1,4 +1,4 @@
-# ManaShelf core
+# ManaServer core
 
 This package runs on the Dart VM without Flutter. Both desktop clients use it
 through the existing Mana Reader imports. A headless program can import

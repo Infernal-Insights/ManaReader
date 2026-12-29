@@ -1,82 +1,96 @@
-# ManaShelf for Docker on Linux
+# ManaServer for Docker
 
-Manage your shelf in a browser on your PC or tablet. Use the Mana Reader app to read, download and sync. The server starts with an empty library and needs no desktop session.
+ManaServer runs a library service and a web console on Linux AMD64 or ARM64. Manage it from a PC or tablet. Docker Compose starts exactly two containers, **ManaServer** and **Ollama**. Mana Reader runs on your devices.
 
-## Pull and run the published image
+## Start a new server
 
-Use Linux Docker on AMD64 or ARM64. Docker selects the architecture for your machine.
+Use Docker with Compose v2 or later. If you have the **ManaServer source kit**, [build from the included files](#build-from-source). Already have a library? [Keep its data volume when upgrading](#upgrade-an-existing-library).
 
-```sh
-docker pull ghcr.io/infernal-insights/manashelf:latest
-```
-
-For a first run on the Docker host, this command automatically pulls the image, starts an empty shelf and saves state and imports in the `manashelf-data` volume. The console is accessible only on that host.
+For a published release, run the following on the Docker host. This creates an empty library available only on that computer, checks the [Compose file](https://raw.githubusercontent.com/ManaReader/ManaServer/main/compose.pull.yaml) for both services, then pulls the images and waits until both are healthy.
 
 ```sh
-docker run -d --name manashelf --restart unless-stopped \
-  --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m,mode=0700,uid=10001,gid=10001 \
-  -p 127.0.0.1:49737:49737 -v manashelf-data:/data \
-  ghcr.io/infernal-insights/manashelf:latest
+mkdir manaserver && cd manaserver && mkdir books &&
+  curl -fsSL https://raw.githubusercontent.com/ManaReader/ManaServer/main/compose.pull.yaml -o compose.yaml &&
+  docker compose up -d --pull always --wait manaserver ollama
 ```
 
-Once the container is healthy, run `docker exec manashelf /shelf login`. Compare the terminal fingerprint with the certificate at **https://127.0.0.1:49737** before entering your one-time code. Use `docker start manashelf` to restart a stopped container. Pulling a newer image alone does not replace a running container.
-
-## Use the published image on your LAN
-
-For PC or tablet access, use Compose in a dedicated directory. Choose this option from the start to use the same `shelf-state` volume for all Compose updates. The standalone command above uses its own volume. Skip the standalone command if you already have a Compose library.
+To download both images without launching them, run `docker compose pull` in that directory. A single `docker pull` only retrieves one image. ManaServer requires the Ollama API at startup.
 
 ```sh
-curl -fSLO https://raw.githubusercontent.com/Infernal-Insights/ManaReader/main/compose.pull.yaml
+docker compose exec manaserver /manaserver login
 ```
 
-Create a `.env` file next to `compose.pull.yaml` with the existing book directory and LAN IPv4 address of your Linux server.
+Open **https://127.0.0.1:49737** on the host. Verify the certificate fingerprint against the terminal before entering the one-time code. For a server without a desktop, configure LAN access below.
+
+## Use a PC or tablet on the LAN
+
+In the same directory as `compose.yaml`, create a file named `.env`. Replace the example values with the server’s LAN IPv4 address and an existing public book folder on the host. Omit `MANA_BOOKS` to use the empty `books` directory next to the Compose file.
 
 ```dotenv
-COMPOSE_FILE=compose.pull.yaml
-MANA_BOOKS=/srv/books/public
 MANA_BIND_IP=192.168.1.20
-```
-
-For a dedicated private mount, download [compose.private.yaml](https://raw.githubusercontent.com/Infernal-Insights/ManaReader/main/compose.private.yaml) to the same directory, change `COMPOSE_FILE` to `compose.pull.yaml:compose.private.yaml` and set `MANA_PRIVATE_BOOKS` to a separate folder outside the public library. The container needs read access and directory traversal for UID and GID 10001. **Every active paired reader can see the public mount by default.**
-
-```sh
-docker compose up -d --pull always --wait
-docker compose exec shelf /shelf login
-```
-
-Open **https://192.168.1.20:49737** using your server IP, verify the certificate and follow the sign-in steps below. Keep both ports on your trusted LAN. The pull-only file pins a release for predictable upgrades. To upgrade, update the image tag in that file and rerun the Compose up command. Keep the project name, volumes, folder paths and private mount configuration unchanged.
-
-## Build from source
-
-Use Docker Engine with Compose v2 on Linux. The first build downloads the Dart SDK image and locked packages. If you received the source kit, put its checksum beside the archive and run these commands.
-
-```sh
-sha256sum -c ManaShelf-Docker-0.3.0.tar.gz.sha256
-tar -xzf ManaShelf-Docker-0.3.0.tar.gz
-cd ManaShelf-Docker-0.3.0
-```
-
-From the extracted directory or project root, create a file named `.env` next to `compose.yaml`. Replace these values with an existing folder and your Linux host’s private IPv4 address.
-
-```dotenv
 MANA_BOOKS=/srv/books/public
-MANA_BIND_IP=192.168.1.20
 ```
 
-**Every paired reader can see books in the public folder by default.** Start with an empty folder if you want to set up access first. Desktop folder rules are separate. For a dedicated private library, add both lines below before starting. Use a separate directory outside the public folder.
+**Every active paired reader can see the public mount by default.** For a dedicated private folder, download the [private mount file](https://raw.githubusercontent.com/ManaReader/ManaServer/main/compose.private.yaml) beside `compose.yaml` and append both lines to `.env`.
 
 ```dotenv
 COMPOSE_FILE=compose.yaml:compose.private.yaml
 MANA_PRIVATE_BOOKS=/srv/books/private
 ```
 
-The container runs as UID and GID 10001. Give that user read and directory traversal permissions. Both library mounts are read-only. The scanner skips symbolic links, dotfiles and hidden directories starting with a dot. Keep backups and credentials outside the mounts.
+Choose separate folders outside one another. Both library mounts are read-only. Give UID and GID 10001 read and directory traversal access. The scanner skips symbolic links, dotfiles and hidden directories starting with a dot. Keep backups and credentials outside these folders.
 
 ```sh
-docker compose up -d --build --wait
-docker compose exec shelf /shelf login
+docker compose up -d --wait manaserver ollama
+docker compose exec manaserver /manaserver login
 ```
+
+## Ollama
+
+Compose pulls the official [Ollama image](https://docs.ollama.com/docker) pinned to version 0.40.26 and its multi-architecture digest. ManaServer waits for a healthy Ollama service, checks the model list before opening its ports and reports an unhealthy container if the API becomes unavailable. On the **Connections** tab, choose **Check** next to Ollama to refresh the local model count.
+
+Ollama has a separate `ollama-data` volume, no library mounts and no port published on the host. Cloud features are disabled. The health check sends no book information. A new install can have zero models. Downloading the container image does not install a model or enable automatic library analysis.
+
+```sh
+docker compose ps
+docker compose exec ollama ollama list
+```
+
+If Ollama is offline, run `docker compose up -d --wait` to bring both services back. Leave port 11434 unpublished.
+
+## Upgrade an existing library
+
+Back up your existing data volume and configuration first. Keep the same book paths, private mount, reader port, TLS files and Compose project name. Never run `docker compose down -v` during an upgrade.
+
+- **Existing Compose installation** — From the original directory, run `docker compose down` with the old files in place. Keep your `.env` and replace the Compose files, including the private overlay if used. When upgrading from ManaShelf 0.3.0, set `COMPOSE_PROJECT_NAME=manashelf` in `.env` unless you already chose another project name. The existing `shelf-state` volume contains the server identities, access rules, pairings, imports and reading state. Change the service key in custom overlays from `shelf` to `manaserver`. If you keep the filename `compose.pull.yaml`, keep that filename in `COMPOSE_FILE` too.
+- **Previous standalone container** — Stop the old container first. The standalone command used a volume called `manashelf-data`. Confirm its name with `docker volume inspect manashelf-data`. In the new Compose file replace the final top-level `volumes` section with the following to reuse that volume. Do not change the service mounts.
+
+```yaml
+volumes:
+  shelf-state:
+    external: true
+    name: manashelf-data
+  ollama-data:
+```
+
+Run `docker compose config` to check your volume name, port bindings and private mount. Run `docker compose up -d --pull always --wait` with the published Compose file. Verify the existing library and paired devices before retiring old files. For later releases update the pinned image versions and repeat the checks.
+
+## Build from source
+
+The source kit builds ManaServer and pulls the same required Ollama image. Place the checksum beside the archive, then run these commands.
+
+```sh
+sha256sum -c ManaServer-Docker-0.4.0.tar.gz.sha256
+tar -xzf ManaServer-Docker-0.4.0.tar.gz
+cd ManaServer-Docker-0.4.0
+mkdir books
+docker compose up -d --build --wait
+docker compose exec manaserver /manaserver login
+```
+
+The first build downloads the Dart SDK image and locked packages. Open **https://127.0.0.1:49737** on the host and compare the certificate fingerprint before entering the code. To use the console from another device, follow the LAN steps above. The kit already includes the matching private folder overlay.
+
+## Sign in from the LAN
 
 1. On your PC or tablet, open **https://192.168.1.20:49737** using the actual IP you configured. Keep both ports on your trusted LAN. Do not forward them through your router.
 2. The server creates its own certificate by default. Before entering a code, compare the certificate’s full SHA-256 fingerprint in your browser with the terminal output. If they differ, stop. If your browser cannot display or accept the verified certificate, use a trusted certificate as described below.
@@ -84,7 +98,7 @@ docker compose exec shelf /shelf login
 
 Every web session has **full administrator access**, including private titles, covers and reader permissions. Share a sign-in code only with another administrator. Use **Devices** to connect a reader. The code for a browser and the invitation for a reader grant different permissions.
 
-## Manage the shelf
+## Manage ManaServer
 
 - **Library** opens on public books. Choose Public, Private or Paused to filter the shelf. Tablets start in **Series** view. Tap a cover for its volumes and choose **Back to series** to return to your search and scroll position. **Books** shows individual files. Tap a book to see its folder, size and access controls. CBZ and ZIP files can show cover previews. Use **Scan library** to pick up host changes immediately.
 - **Folders** shows mounted folders and server downloads. Open a parent to browse subfolders. Select **Access** to change visibility. Public allows every active paired reader. Private limits delivery to readers approved for private books. Paused stops delivery. A restrictive parent takes precedence and a dedicated private mount stays private. Making a private or paused folder public requires confirmation. A book already copied to a device stays on that device.
@@ -94,6 +108,7 @@ Every web session has **full administrator access**, including private titles, c
 
 | Connection | What you can do |
 | --- | --- |
+| Ollama | Check the required local service and see the number of installed models. |
 | Komga | Browse pages and import books over HTTPS. Use an account or leave the username blank for an API key. |
 | WebDAV | Browse folders and import books from the configured HTTPS server. |
 | SFTP | Enter an `sftp://` address, account, password and the server’s verified SHA256 host fingerprint. |
@@ -105,7 +120,7 @@ For SMB, mount the share read-only on Linux and use it as a library folder. The 
 ## Pair Mana Reader
 
 1. In the browser choose **Devices → Pair reader**. The invitation lasts two minutes.
-2. In Mana Reader choose **Library settings → Wi-Fi sync → Scan ManaShelf QR code**. Scan the browser’s QR code. Verify the displayed reader ID, set a recognizable name and choose **Allow reader** in the browser.
+2. In Mana Reader choose **Library settings → Wi-Fi sync → Scan ManaServer QR code**. Scan the browser’s QR code. Verify the displayed reader ID, set a recognizable name and choose **Allow reader** in the browser.
 3. If you are using the same tablet or have no camera, choose **Enter PC address manually**. Enter the Linux host address, for example `192.168.1.20:49736`. Choose **Connect to PC**. Compare the entire code on both screens. Only when they match, allow the reader in the browser and tap **Codes match · connect** in the app.
 4. Use **PC library** in Mana Reader to browse series and download books. A reader remembers one host at a time.
 
@@ -118,7 +133,7 @@ Save the setting. Set a private folder PIN and enable private delivery in Mana R
 
 ## Sessions, network and upgrades
 
-Passwords, service tokens, browser tokens and pairing codes stay in memory. Signing out closes connections, stops unfinished imports and cancels outstanding invitations from that browser. Reloading the page requires a new code. Sessions expire after 30 minutes idle or eight hours total. To revoke all browser access and outstanding login codes immediately, run `docker compose exec shelf /shelf lock`.
+Passwords, service tokens, browser tokens and pairing codes stay in memory. Signing out closes connections, stops unfinished imports and cancels outstanding invitations from that browser. Reloading the page requires a new code. Sessions expire after 30 minutes idle or eight hours total. To revoke all browser access and outstanding login codes immediately, run `docker compose exec manaserver /manaserver lock`.
 
 | Setting | Default |
 | --- | --- |
@@ -133,19 +148,19 @@ For a trusted browser certificate, place a PEM certificate chain named `tls.crt`
 
 ```yaml
 services:
-  shelf:
+  manaserver:
     volumes:
-      - /srv/manashelf/tls:/run/manashelf:ro
+      - /srv/manaserver/tls:/run/manashelf:ro
 ```
 
 | Task | Command |
 | --- | --- |
-| See public counts and reader IDs | `docker compose exec shelf /shelf status` |
-| Rescan all libraries | `docker compose exec shelf /shelf scan` |
-| Pair manually in the terminal | `docker compose exec shelf /shelf pair` |
-| Forget a reader by full ID | `docker compose exec shelf /shelf forget READER_ID` |
+| See Ollama status, public counts and reader IDs | `docker compose exec manaserver /manaserver status` |
+| Rescan all libraries | `docker compose exec manaserver /manaserver scan` |
+| Pair manually in the terminal | `docker compose exec manaserver /manaserver pair` |
+| Forget a reader by full ID | `docker compose exec manaserver /manaserver forget READER_ID` |
 | Stop and retain data | `docker compose down` |
-| Build and apply an update | `docker compose up -d --build --wait` |
+| Rebuild from source | `docker compose up -d --build --wait` |
 
 Keep the same Compose project name, mount paths and `shelf-state` volume when upgrading. Copy your `.env` and any TLS override to the new kit. Stop the service before backing up the volume. It contains the reader and web server identities, paired reader certificates, access rules, downloaded books and reading state. Removing the volume loses these and requires pairing again. Anyone with Docker access can administer the service.
 

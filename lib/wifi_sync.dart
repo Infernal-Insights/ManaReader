@@ -51,7 +51,7 @@ Uri localAddress(String raw) {
       .replaceFirst(RegExp(r'/$'), '');
   if (!RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?$').hasMatch(value)) {
     throw const FormatException(
-      'Enter the local IP address shown in ManaShelf.',
+      'Enter the local IP address shown in ManaServer.',
     );
   }
   final parts = value.split(':');
@@ -72,7 +72,9 @@ Uri localAddress(String raw) {
       return Uri(scheme: 'https', host: ip.address, port: port);
     }
   }
-  throw const FormatException('Enter the local IP address shown in ManaShelf.');
+  throw const FormatException(
+    'Enter the local IP address shown in ManaServer.',
+  );
 }
 
 Future<JsonMap> _readJson(Stream<List<int>> input, int max) async {

@@ -6,7 +6,7 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Mana Reader is already installed."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="medium"/>
     <Icon Id="Reader.ico" SourceFile="$(ReaderIcon)"/>
-    <Icon Id="Shelf.ico" SourceFile="ManaShelf.ico"/>
+    <Icon Id="Shelf.ico" SourceFile="ManaServer.ico"/>
     <Property Id="ARPPRODUCTICON" Value="Reader.ico"/>
     <Property Id="ARPHELPLINK" Value="https://www.manareader.com/support/"/>
     <Property Id="ARPURLINFOABOUT" Value="https://www.manareader.com/windows/"/>
@@ -18,7 +18,7 @@
     <StandardDirectory Id="DesktopFolder"/>
     <StandardDirectory Id="ProgramMenuFolder"/>
 
-    <Feature Id="Main" Title="Mana Reader and ManaShelf" Level="1">
+    <Feature Id="Main" Title="Mana Reader and ManaServer" Level="1">
       <ComponentGroupRef Id="Payload"/>
       <ComponentRef Id="ShellIntegration"/>
     </Feature>
@@ -31,8 +31,8 @@
         <Shortcut Id="Reader$(location)" Directory="$(location)" Name="Mana Reader"
                   Target="[#ReaderExe]" WorkingDirectory="INSTALLFOLDER" Icon="Reader.ico"
                   Description="Read comics and ebooks"/>
-        <Shortcut Id="Shelf$(location)" Directory="$(location)" Name="ManaShelf"
-                  Target="[#ReaderExe]" Arguments="--manashelf" WorkingDirectory="INSTALLFOLDER"
+        <Shortcut Id="Shelf$(location)" Directory="$(location)" Name="ManaServer"
+                  Target="[#ReaderExe]" Arguments="--manaserver" WorkingDirectory="INSTALLFOLDER"
                   Icon="Shelf.ico" Description="Organize books and send them to your devices"/>
       <?endforeach?>
       <RemoveFolder Id="RemoveAppFolder" On="uninstall"/>

@@ -198,18 +198,18 @@ void main() {
         'capabilities': {},
         'clientInfo': {'name': 'test', 'version': '1'},
       });
-      expect(init['serverInfo']['name'], 'manashelf');
+      expect(init['serverInfo']['name'], 'manaserver');
       child.stdin.writeln(
         jsonEncode({'jsonrpc': '2.0', 'method': 'notifications/initialized'}),
       );
       final result = await send('tools/call', {
-        'name': 'get_manashelf_batch',
+        'name': 'get_manaserver_batch',
         'arguments': {'code': batch.code},
       });
       expect(result['content'][0]['text'], contains(prompt));
       expect(result['content'][0]['text'], isNot(contains(batch.code)));
       await send('tools/call', {
-        'name': 'submit_manashelf_suggestions',
+        'name': 'submit_manaserver_suggestions',
         'arguments': {'code': batch.code, 'suggestions': example},
       });
       expect(jsonDecode((await batch.reply)!), example);

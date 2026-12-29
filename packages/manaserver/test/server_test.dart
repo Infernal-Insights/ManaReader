@@ -4,8 +4,9 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:mana_core/wifi_identity.dart';
-import 'package:manashelf_server/admin.dart';
-import 'package:manashelf_server/server.dart';
+import 'package:manaserver/admin.dart';
+import 'package:manaserver/server.dart';
+import 'package:manaserver/web.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -60,7 +61,7 @@ void main() {
   }
 
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('manashelf-host-');
+    root = Directory.systemTemp.createTempSync('manaserver-host-');
     books = root.createTempSync('public-');
     data = root.createTempSync('data-');
     server = await HeadlessShelf.start(library: books, data: data, port: 0);
@@ -305,7 +306,17 @@ void main() {
               type: InternetAddressType.unix,
             );
       final listener = await ServerSocket.bind(address, 0);
-      listener.listen((socket) => unawaited(serveAdmin(socket, server)));
+      int? models = 0;
+      final web = await WebConsole.start(
+        server,
+        assets: Directory('web'),
+        port: 0,
+        ollamaModels: () async => models,
+      );
+      addTearDown(web.close);
+      listener.listen(
+        (socket) => unawaited(serveAdmin(socket, server, web: web)),
+      );
       addTearDown(listener.close);
       final port = Platform.isWindows ? listener.port : 0;
       Future<Socket> open(String line) async {
@@ -324,6 +335,15 @@ void main() {
       }
 
       expect(await run('health'), contains('0 books'));
+      expect(
+        await run('status'),
+        contains('Ollama connected. Local models: 0.'),
+      );
+      models = null;
+      expect(await run('health'), startsWith('ERROR Ollama unavailable.'));
+      models = 2;
+      expect(await run('health'), startsWith('ManaServer'));
+      expect(await run('status'), contains('Local models: 2.'));
       final first = await open('pair');
       await first.first;
       first.destroy();

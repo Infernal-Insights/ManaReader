@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'remote.dart';
 
-/// Live server connections retained until the user disconnects or quits ManaShelf.
+/// Live server connections retained until the user disconnects or quits ManaServer.
 /// The browser owns a connection by default and takes it back on [release].
 class ServerSessions extends ChangeNotifier {
   final _kept = <Server, Remote>{};

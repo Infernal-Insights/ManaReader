@@ -1,10 +1,14 @@
-name: manashelf
+name: manaserver
 services:
-  shelf:
+  manaserver:
     build:
       context: .
-      dockerfile: packages/manashelf_server/Dockerfile
-    image: manashelf:0.3.0
+      dockerfile: packages/manaserver/Dockerfile
+    image: manaserver:0.4.0
+    depends_on:
+      ollama:
+        condition: service_healthy
+    pull_policy: build
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -15,16 +19,31 @@ services:
       - "${MANA_BIND_IP:-127.0.0.1}:${MANA_PORT:-49736}:49736/tcp"
       - "${MANA_WEB_BIND_IP:-${MANA_BIND_IP:-127.0.0.1}}:${MANA_WEB_PORT:-49737}:49737/tcp"
     environment:
+      OLLAMA_HOST: http://ollama:11434
       SCAN_SECONDS: "${MANA_SCAN_SECONDS:-900}"
       READER_PORT: "${MANA_PORT:-49736}"
       READER_IP: "${MANA_READER_IP:-${MANA_BIND_IP:-127.0.0.1}}"
     volumes:
       - type: bind
-        source: ${MANA_BOOKS:?Set MANA_BOOKS to your public library directory}
+        source: ${MANA_BOOKS:-./books}
         target: /books
         read_only: true
         bind:
           create_host_path: false
       - shelf-state:/data
+  ollama:
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+    restart: unless-stopped
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "/bin/ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
 volumes:
   shelf-state:
+  ollama-data:

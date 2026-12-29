@@ -172,7 +172,7 @@ void main() {
     () async {
       await app.signIn();
       expect(params['client_id'], 'dynamic_agent_client');
-      expect(params['agent_name_hint'], 'ManaShelf');
+      expect(params['agent_name_hint'], 'ManaServer');
       expect(params['ext_agent_host_id'], startsWith('urn:uuid:'));
       expect(params['code_challenge_method'], 'S256');
       final fields = sent.first.bodyFields;

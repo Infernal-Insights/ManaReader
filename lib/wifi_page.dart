@@ -10,7 +10,7 @@ import 'private_library.dart';
 import 'transfer.dart' show receiveBooks;
 import 'wifi_sync.dart';
 
-/// Reader and ManaShelf use one list of trusted destinations. The PC can
+/// Reader and ManaServer use one list of trusted destinations. The PC can
 /// queue selected library books even when the tablet is asleep.
 Future<String?> choosePairedReader(
   BuildContext context,
@@ -31,11 +31,11 @@ Future<String?> choosePairedReader(
           children: [
             if (host.devices.isEmpty)
               const Text(
-                'Pair your tablet with ManaShelf once to send books over Wi-Fi.',
+                'Pair your tablet with ManaServer once to send books over Wi-Fi.',
               )
             else
               Text(
-                'Choose where to send $count ${count == 1 ? "book" : "books"}. The reader will pick up your selection on its next sync. Keep this PC awake and Mana Reader or ManaShelf open.',
+                'Choose where to send $count ${count == 1 ? "book" : "books"}. The reader will pick up your selection on its next sync. Keep this PC awake and Mana Reader or ManaServer open.',
               ),
             const SizedBox(height: 12),
             if (host.devices.isEmpty || !host.active || !host.enabled)
@@ -280,8 +280,8 @@ class _WifiPageState extends State<WifiPage> {
       final ok = await confirm(
         'Allow private delivery?',
         link == null
-            ? 'Trust Mana Reader ${shortId(peer)} with all current and future books and folders marked private in ManaShelf, including folders outside its public selection. Enable private delivery on that reader too.'
-            : 'Receive private books from ManaShelf ${shortId(peer)} automatically. Identical copies already here move to your private library with their progress. Turning this off later leaves delivered copies private.',
+            ? 'Trust Mana Reader ${shortId(peer)} with all current and future books and folders marked private in ManaServer, including folders outside its public selection. Enable private delivery on that reader too.'
+            : 'Receive private books from ManaServer ${shortId(peer)} automatically. Identical copies already here move to your private library with their progress. Turning this off later leaves delivered copies private.',
         'Continue',
       );
       if (!mounted || !ok) return;
@@ -313,7 +313,7 @@ class _WifiPageState extends State<WifiPage> {
     subtitle: Text(
       id == null
           ? 'Receive into the PIN-protected library. Enable on both devices.'
-          : 'Send all books marked private in ManaShelf to this reader. Requires a PIN on both devices.',
+          : 'Send all books marked private in ManaServer to this reader. Requires a PIN on both devices.',
     ),
     value: value,
     onChanged: (next) => privateSetting(next, id: id),
@@ -571,13 +571,13 @@ class _WifiPageState extends State<WifiPage> {
     ] else ...[
       section('Find your PC'),
       const Text(
-        'Connect both devices to the same Wi-Fi. In ManaShelf, open Connections → Wi-Fi sync → Pair a reader.',
+        'Connect both devices to the same Wi-Fi. In ManaServer, open Connections → Wi-Fi sync → Pair a reader.',
       ),
       if (link.found.isEmpty)
         const ListTile(
           contentPadding: EdgeInsets.zero,
           leading: Icon(Icons.wifi_find_rounded),
-          title: Text('Looking for ManaShelf…'),
+          title: Text('Looking for ManaServer…'),
         ),
       for (final e in link.found.entries)
         ListTile(
@@ -613,7 +613,7 @@ class _WifiPageState extends State<WifiPage> {
   }
 
   List<Widget> options(ReaderLink link) => [
-    section('ManaShelf ${shortId(link.pc!)}'),
+    section('ManaServer ${shortId(link.pc!)}'),
     Text(
       link.identity == null
           ? link.endpoint!
@@ -758,7 +758,7 @@ class _WifiPageState extends State<WifiPage> {
               : () async {
                   if (await confirm(
                     'Forget this PC?',
-                    'This clears sync preferences and unfinished downloads. To revoke this reader, also forget it in ManaShelf.',
+                    'This clears sync preferences and unfinished downloads. To revoke this reader, also forget it in ManaServer.',
                     'Forget',
                   )) {
                     await link.forget();

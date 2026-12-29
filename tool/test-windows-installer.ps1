@@ -47,7 +47,7 @@ foreach ($row in Get-MsiRecords 'SELECT `Directory_`, `Name`, `Target`, `Argumen
     $links[$row.StringData(1) + '/' + $name] = $row.StringData(4)
 }
 foreach ($directory in 'DesktopFolder','ProgramMenuFolder') {
-    if ($links["$directory/Mana Reader"] -ne '' -or $links["$directory/ManaShelf"] -ne '--manashelf') {
+    if ($links["$directory/Mana Reader"] -ne '' -or $links["$directory/ManaServer"] -ne '--manaserver') {
         throw "Missing or invalid shortcuts in $directory."
     }
 }

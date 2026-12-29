@@ -4,7 +4,7 @@
 
 Start with people who already have manga or comics scattered across folders on a Windows PC or NAS and want to read selected volumes on a tablet. Fire owners with CBZ and ZIP archives are the first audience. Android tablet readers are the next audience. Use the iPad release to reach the same kind of collector.
 
-The Fire tablet launch tests a **$1.00 USD one-time purchase** of the full reader. The Google Play test stays free. Both versions are ad-free. The main demonstration starts with a nested folder, ends with a page open on a tablet, and makes it clear where the original books live. ManaShelf is the library manager built into Mana Reader for Windows.
+The Fire tablet launch tests a **$1.00 USD one-time purchase** of the full reader. The Google Play test stays free. Both versions are ad-free. The main demonstration starts with a nested folder, ends with a page open on a tablet, and makes it clear where the original books live. ManaServer is the library manager built into Mana Reader for Windows.
 
 For the first 30 days after public release, record U.S. paid app sales and returns each week in [My Reports → Sales Units](https://developer.amazon.com/docs/reports-promo/sales-reports). Record the displayed price and any promotions alongside sales. Check listing traffic where available before interpreting a quiet week as evidence about the price.
 
@@ -16,10 +16,10 @@ For the first 30 days after public release, record U.S. paid app sales and retur
 >
 > Turn the manga and comics you already own into a library you can browse. Send the volumes you want from Windows to your tablet over Wi-Fi and read them offline.
 
-Put a 25–35 second screen recording beside the headline. Show a nested sample collection on Windows, ManaShelf finding books in subfolders, two volumes selected for transfer, and one opening right to left on a real tablet. End on the tablet library grouped by series. Use fictional titles and original or licensed artwork throughout.
+Put a 25–35 second screen recording beside the headline. Show a nested sample collection on Windows, ManaServer finding books in subfolders, two volumes selected for transfer, and one opening right to left on a real tablet. End on the tablet library grouped by series. Use fictional titles and original or licensed artwork throughout.
 
 - **Before public release** link **Download Windows preview** to the existing Windows page. Add **Join the Android beta** when the testing invitation is ready. For unreleased platforms, offer **Email me when it’s ready** only once a monitored, opt-in signup exists. Ask for email and platform.
-- **After each release** show that platform’s official store link and keep **Get ManaShelf for Windows** visible. Link directly to the relevant store from each device guide. Keep the website usable for visitors on any platform.
+- **After each release** show that platform’s official store link and keep **Get ManaServer for Windows** visible. Link directly to the relevant store from each device guide. Keep the website usable for visitors on any platform.
 - **Below the demo** show three steps with actual screenshots. Use **Add a book or folder**, **Browse by series and genre**, and **Read offline**. Give the Windows companion its own short section with a download link and a direct link to setup. Show the same information in text alongside the video.
 - **Open your first book.** Show how to pick an existing book with **Add books** or import a whole series with **Add a folder**.
 - **Answer before download** explain what files open, where books are stored, whether a Windows PC is needed, and how transfer works. Windows can read from folders in place. Files imported on Android and Fire and books received over Wi-Fi use storage on the receiving device. Reading progress is saved on the reading device. A user can also send a file from a desktop browser on the same trusted network.
@@ -38,7 +38,7 @@ The Google Play title and short description fit its 30- and 80-character fields.
 
 ### Opening description
 
-> Turn your manga and comic folders into a library you can browse. Open DRM-free CBZ, image ZIP, CBR, PDF and EPUB files. Group books by series, find something by genre, and pick up where you left off on your device. Read manga right to left or switch directions for comics. Use the optional ManaShelf companion built into Mana Reader for Windows to send selected volumes over your home Wi-Fi.
+> Turn your manga and comic folders into a library you can browse. Open DRM-free CBZ, image ZIP, CBR, PDF and EPUB files. Group books by series, find something by genre, and pick up where you left off on your device. Read manga right to left or switch directions for comics. Use the optional ManaServer companion built into Mana Reader for Windows to send selected volumes over your home Wi-Fi.
 
 Follow with the supported format list and one sentence on optional connections that have passed testing in the submitted build. The local reader, organized library, and PC-to-tablet transfer are the launch features. Use the [submission draft](store-submission.md) for platform-specific reviewer notes and verified capabilities.
 

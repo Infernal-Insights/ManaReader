@@ -31,7 +31,11 @@ void main() {
   });
 
   test('recognize shell documents and leave ordinary archives alone', () {
-    expect(windowsBookArgument(['--manashelf', comic.path]), comic.path);
+    for (final flag in ['--manaserver', '--manashelf']) {
+      expect(isServerLaunch(flag), isTrue);
+      expect(windowsBookArgument([flag, comic.path]), comic.path);
+    }
+    expect(isServerLaunch('--reader'), isFalse);
     for (final ext in [
       'cbz',
       'CBR',
@@ -47,7 +51,7 @@ void main() {
       expect(windowsBookArgument([name]), p.absolute(name));
     }
     for (final arg in [
-      '--manashelf',
+      '--manaserver',
       '--setting=test.cbz',
       'x.Zip',
       'a.rar',

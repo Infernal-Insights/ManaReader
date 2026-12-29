@@ -385,7 +385,7 @@ class _FeedPageState extends State<FeedPage> {
                                     (
                                       Icons.photo_library_outlined,
                                       'Comic pages',
-                                      'ManaShelf packs the images in each post into a CBZ to read offline.',
+                                      'ManaServer packs the images in each post into a CBZ to read offline.',
                                     ),
                                     (
                                       Icons.file_download_outlined,
@@ -444,7 +444,7 @@ class _FeedPageState extends State<FeedPage> {
                                 'Download new posts on each scan',
                               ),
                               subtitle: Text(
-                                'Only future posts with books or images. Up to 10 per scan. ${manager.interval == 0 ? "Scans are manual. Set a schedule in Watched folders." : "Checks every ${manager.interval} minutes while ManaShelf is open."}',
+                                'Only future posts with books or images. Up to 10 per scan. ${manager.interval == 0 ? "Scans are manual. Set a schedule in Watched folders." : "Checks every ${manager.interval} minutes while ManaServer is open."}',
                               ),
                               value: manager.following(source!),
                               onChanged: busy || manager.busy

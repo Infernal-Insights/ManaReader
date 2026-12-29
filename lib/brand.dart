@@ -119,7 +119,7 @@ final readerTheme = ThemeData(
 AppBar shelfAppBar(String title) => AppBar(
   title: Row(
     children: [
-      const BrandMark('manashelf', 30),
+      const BrandMark('manaserver', 30),
       const SizedBox(width: 10),
       Flexible(child: Text(title)),
     ],

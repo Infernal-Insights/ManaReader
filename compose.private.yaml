@@ -1,5 +1,5 @@
 services:
-  shelf:
+  manaserver:
     volumes:
       - type: bind
         source: ${MANA_PRIVATE_BOOKS:?Choose a separate private library directory}

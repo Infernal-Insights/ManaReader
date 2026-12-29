@@ -80,7 +80,7 @@ class _LocalSetupState extends State<LocalSetup> {
         if (mounted && client == widget.client) {
           finish(
             _Status.failed,
-            'ManaShelf couldn’t verify the local Qwen model. Check your Ollama installation.',
+            'ManaServer couldn’t verify the local Qwen model. Check your Ollama installation.',
           );
         }
         return;
@@ -271,7 +271,7 @@ class _LocalSetupState extends State<LocalSetup> {
             contentPadding: EdgeInsets.zero,
             title: const Text('Suggest titles on each scan'),
             subtitle: const Text(
-              'Check every unchecked title while ManaShelf is open. You can pause a check and review changes as they appear.',
+              'Check every unchecked title while ManaServer is open. You can pause a check and review changes as they appear.',
             ),
             value: widget.automatic,
             onChanged: widget.onAutomatic,

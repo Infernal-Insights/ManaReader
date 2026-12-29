@@ -29,7 +29,7 @@ foreach ($item in Get-ChildItem -LiteralPath $source -Recurse -File | Sort-Objec
     $files[$rel] = $item.FullName
 }
 foreach ($required in @($exe,'mana_ocr.exe','flutter_windows.dll','pdfium.dll','data\app.so','data\icudtl.dat',
-    'data\webp\cwebp.exe','data\ocr\tesseract50.dll','data\flutter_assets\assets\manashelf.png')) {
+    'data\webp\cwebp.exe','data\ocr\tesseract50.dll','data\flutter_assets\assets\manaserver.png')) {
     if (!$files.Contains($required)) { throw "Missing $required. Build the Windows release first." }
 }
 
@@ -54,10 +54,10 @@ try {
         & $wix extension add "WixToolset.UI.wixext/$versionPin"
         if ($LASTEXITCODE) { throw 'WiX UI extension installation failed.' }
     }
-    # Use the bundled ManaShelf artwork for its own desktop shortcut.
+    # Use the bundled ManaServer artwork for its own desktop shortcut.
     Add-Type -AssemblyName System.Drawing
-    $logo = [Drawing.Image]::FromFile($files['data\flutter_assets\assets\manashelf.png'])
-    $icon = [IO.BinaryWriter]::new([IO.File]::Create("$work\ManaShelf.ico"))
+    $logo = [Drawing.Image]::FromFile($files['data\flutter_assets\assets\manaserver.png'])
+    $icon = [IO.BinaryWriter]::new([IO.File]::Create("$work\ManaServer.ico"))
     try {
         $sizes = @(16, 32, 48, 64, 128, 256)
         $icon.Write([byte[]]@(0,0,1,0,$sizes.Count,0))

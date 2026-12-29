@@ -161,7 +161,7 @@ async function api(action, args = {}, signal) {
     keepalive: action === 'logout',
     headers: {
       'Content-Type': 'application/json',
-      'X-ManaShelf': '1',
+      'X-ManaServer': '1',
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
     body: JSON.stringify(args),
@@ -291,6 +291,7 @@ function render() {
         ? btn('refresh', 'Refresh', 'secondary', '', 'scan')
         : scan;
   $('#content').innerHTML = { library, folders, devices, connections }[view.tab]();
+  if (view.tab === 'connections') run(checkOllama);
   if (view.tab === 'library') run(() => showBooks(view.scroll.library));
   if (state.scanning)
     setTimeout(() => {
@@ -779,6 +780,16 @@ async function pair() {
   }
   await tick(intro);
 }
+async function checkOllama() {
+  const label = $('#ollama-status');
+  const { models } = await api('ollama');
+  if (!label?.isConnected) return;
+  label.textContent = models === null
+    ? 'Unavailable · Check the Ollama container'
+    : models === 0
+      ? 'Connected · No models installed'
+      : `Connected · ${fmt(models)} local model${models === 1 ? '' : 's'}`;
+}
 function connections() {
   const rows = Object.entries(services)
     .map(([key, [title, symbol, description]]) => {
@@ -788,8 +799,11 @@ function connections() {
       ${btn(connected ? 'browse' : 'connect', connected ? 'Browse' : 'Connect', 'secondary', key)}</div>`;
     })
     .join('');
-  return `<p class="intro">Browse and import books from your services. Connections last until you disconnect, sign out or the session expires.</p>
-    <div id="imports">${importStatus()}</div><div class="panel">${rows}</div>
+  return `<p class="intro">Browse and import books from your services. Import connections last until you disconnect, sign out or the session expires.</p>
+    <div id="imports">${importStatus()}</div><div class="panel">${rows}
+      <div class="row">${tile('server')}<div class="grow"><strong>Ollama</strong>
+      <span id="ollama-status" class="sub" role="status">Checking local service…</span></div>
+      ${btn('ollama', 'Check')}</div></div>
     <p class="hint">For SMB shares, mount the network folder read-only on your Linux host and include it in the library.</p>`;
 }
 function connect(key) {
@@ -1023,6 +1037,9 @@ async function click(action, value) {
       break;
     case 'refresh':
       await refresh();
+      break;
+    case 'ollama':
+      await checkOllama();
       break;
     case 'scan':
       await update('scan', {}, 'Scan complete');

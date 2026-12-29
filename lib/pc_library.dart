@@ -322,7 +322,7 @@ class _PcLibraryState extends State<PcLibrary> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'ManaShelf ${shortId(link.pc!)}',
+                              'ManaServer ${shortId(link.pc!)}',
                               style: const TextStyle(
                                 color: teal,
                                 fontWeight: FontWeight.bold,
@@ -441,7 +441,7 @@ class _PcLibraryState extends State<PcLibrary> {
                                   ),
                                   const SizedBox(height: 10),
                                   const Text(
-                                    'Keep ManaShelf open on the same Wi-Fi. In Connections → Wi-Fi sync, select this reader and check your library or a watched folder. Then tap Sync now here.',
+                                    'Keep ManaServer open on the same Wi-Fi. In Connections → Wi-Fi sync, select this reader and check your library or a watched folder. Then tap Sync now here.',
                                   ),
                                   TextButton(
                                     onPressed: widget.settings,

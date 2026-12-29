@@ -59,6 +59,8 @@ const attempt = (proof = {}) =>
   };
   try {
     await page.goto(request.url);
+    assert.equal(await page.title(), 'ManaServer');
+    assert.match(await page.locator('#signin code').textContent(), /exec manaserver \/manaserver login/);
     await check('login');
     await page.fill('#code', request.code);
     await page.click('#signin button');
@@ -82,6 +84,8 @@ const attempt = (proof = {}) =>
     await visible('[data-do=locate]');
     await action('close');
     await tab('connections');
+    await page.getByText('Connected · No models installed', { exact: true }).waitFor();
+    await action('ollama');
     await check('connections');
     await action('connect', 'webdav');
     await page.fill('dialog [name=address]', 'https://dav.example.org/archive/');

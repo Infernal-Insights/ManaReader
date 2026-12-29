@@ -244,7 +244,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       return;
     }
     found[host] = name;
-    if (pc != null && name.startsWith('ManaShelf ${shortId(pc!)}')) schedule();
+    if (pc != null && name.startsWith('ManaServer ${shortId(pc!)}')) schedule();
     changed();
   }
 
@@ -266,12 +266,9 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       _search = search;
       _events = search.eventStream!.listen((event) async {
         final service = event.service;
-        if (closed ||
-            _search != search ||
-            service == null ||
-            !service.name.startsWith('ManaShelf ')) {
-          return;
-        }
+        if (closed || _search != search || service == null) return;
+        final name = _discoveredName(service.name);
+        if (name == null) return;
         if (event is BonsoirDiscoveryServiceFoundEvent) {
           try {
             await service.resolve(search.serviceResolver);
@@ -281,13 +278,13 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
           for (final address in service.hostAddresses) {
             try {
               final host = localAddress('$address:${service.port}').authority;
-              _found(host, service.name);
+              _found(host, name);
             } on FormatException {
               continue;
             }
           }
         } else if (event is BonsoirDiscoveryServiceLostEvent) {
-          found.removeWhere((_, v) => v == service.name);
+          found.removeWhere((_, v) => v == name);
           changed();
         }
       }, onError: (Object _) {});
@@ -349,7 +346,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     if (busy || pc != null) return;
     busy = true;
     final generation = ++_generation;
-    changed('Contacting ManaShelf…');
+    changed('Contacting ManaServer…');
     try {
       final uri = localAddress(address);
       identity ??= await WifiIdentity.load(newPair: true);
@@ -380,7 +377,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       if (generation == _generation) {
         cancelPair();
         changed(
-          'Couldn’t pair. Choose Pair a reader in ManaShelf and try again on the same Wi-Fi.',
+          'Couldn’t pair. Choose Pair a reader in ManaServer and try again on the same Wi-Fi.',
         );
       }
     } finally {
@@ -496,7 +493,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       _addressHint = localAddress(input).authority;
       await sync(manual: true);
     } on FormatException {
-      changed('PC unavailable. Enter the local address shown in ManaShelf.');
+      changed('PC unavailable. Enter the local address shown in ManaServer.');
     } finally {
       _addressHint = null;
     }
@@ -504,7 +501,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
 
   Future<(_Connection, RemoteCatalog)> _connect(int generation) async {
     identity ??= await WifiIdentity.load(create: false);
-    final name = 'ManaShelf ${shortId(pc!)}';
+    final name = 'ManaServer ${shortId(pc!)}';
     final candidates = <String>{
       ?_addressHint,
       ?endpoint,
@@ -834,7 +831,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     if (pc == null || busy || !_ready || (!automatic && !manual)) return;
     busy = true;
     final generation = ++_generation;
-    changed('Looking for ManaShelf…');
+    changed('Looking for ManaServer…');
     var full = false, deferred = 0, downloaded = 0;
     String? deliveryIssue;
     _delivered = false;
@@ -875,14 +872,14 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
         changed('Checking deliveries…');
         if (!result.supportsPrivate) {
           deliveryIssue =
-              'Update ManaShelf on Windows to enable private delivery.';
+              'Update ManaServer on Windows to enable private delivery.';
         } else {
           try {
             deliveryIssue = await _deliverPrivate(connection, generation);
           } on _Status catch (e) {
             deliveryIssue = e.code == 403
-                ? 'Allow private delivery for this reader in ManaShelf → Wi-Fi sync.'
-                : 'A delivery is waiting. Check ManaShelf and retry.';
+                ? 'Allow private delivery for this reader in ManaServer → Wi-Fi sync.'
+                : 'A delivery is waiting. Check ManaServer and retry.';
           } on FileSystemException {
             deliveryIssue =
                 'Couldn’t save a delivery. Check available storage.';
@@ -975,7 +972,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
                 (syncLayouts && result.layouts == null && result.supportsPrivate
                     ? 'Couldn’t load series layouts. Check the PC reading settings.'
                     : syncLayouts && result.layouts == null
-                    ? 'Update ManaShelf on Windows to sync series layouts.'
+                    ? 'Update ManaServer on Windows to sync series layouts.'
                     : layoutConflicts.isNotEmpty
                     ? 'Choose which series layout to keep in Wi-Fi sync settings.'
                     : conflicts.isNotEmpty
@@ -1013,15 +1010,15 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
         }
         record(
           e.code == 403
-              ? 'PC access ended. Check Connections in ManaShelf.'
-              : 'ManaShelf is busy. Try again shortly.',
+              ? 'PC access ended. Check Connections in ManaServer.'
+              : 'ManaServer is busy. Try again shortly.',
           warning: true,
         );
       }
     } on FormatException {
       if (generation == _generation) {
         record(
-          'Couldn’t load the PC library. Check sharing in ManaShelf and refresh.',
+          'Couldn’t load the PC library. Check sharing in ManaServer and refresh.',
           warning: true,
         );
       }
@@ -1032,7 +1029,7 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     } catch (_) {
       if (generation == _generation) {
         record(
-          'PC unavailable. Open ManaShelf on the same Wi-Fi.${automatic ? " We’ll retry automatically." : ""}',
+          'PC unavailable. Open ManaServer on the same Wi-Fi.${automatic ? " We’ll retry automatically." : ""}',
           warning: true,
         );
       }

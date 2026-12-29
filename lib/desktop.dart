@@ -36,14 +36,14 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
   final start = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
-      title: const Text('Use ManaShelf on Windows'),
+      title: const Text('Use ManaServer on Windows'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Mana Reader works on its own. The optional Windows app includes ManaShelf for organizing a large collection and sending books to this device.',
+              'Mana Reader works on its own. The optional Windows app includes ManaServer for organizing a large collection and sending books to this device.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -77,7 +77,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Open ManaShelf on the PC. Watch a folder or use Connections to find books. Select the books you want in Files.',
+              'Open ManaServer on the PC. Watch a folder or use Connections to find books. Select the books you want in Files.',
             ),
             const SizedBox(height: 18),
             const Text(
@@ -85,7 +85,7 @@ Future<void> companionGuide(BuildContext context, VoidCallback receive) async {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
             const Text(
-              'Connect both devices to the same home Wi-Fi. Tap Receive here and leave the screen open. In ManaShelf, choose Send to device and enter the address and code shown here.',
+              'Connect both devices to the same home Wi-Fi. Tap Receive here and leave the screen open. In ManaServer, choose Send to device and enter the address and code shown here.',
             ),
           ],
         ),
@@ -331,7 +331,7 @@ class _DesktopState extends State<DesktopManager> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Find completed books in qBittorrent on this computer. ManaShelf reads the download list without changing your torrents.',
+                    'Find completed books in qBittorrent on this computer. ManaServer reads the download list without changing your torrents.',
                   ),
                   const SizedBox(height: 12),
                   const Text(
@@ -351,7 +351,7 @@ class _DesktopState extends State<DesktopManager> {
                   ),
                   if (Platform.isMacOS)
                     const Text(
-                      'Choose your downloads folder in ManaShelf to grant macOS access to completed files.',
+                      'Choose your downloads folder in ManaServer to grant macOS access to completed files.',
                       style: _secondary,
                     ),
                   input(user, 'Web UI username'),
@@ -464,7 +464,7 @@ class _DesktopState extends State<DesktopManager> {
         builder: (c) => AlertDialog(
           title: const Text('Link this book to Mana Reader?'),
           content: const Text(
-            'ManaShelf saves English alongside the linked book so you can read it on this PC and sync it to your tablet. Linking leaves the original untouched and uses no extra copy.',
+            'ManaServer saves English alongside the linked book so you can read it on this PC and sync it to your tablet. Linking leaves the original untouched and uses no extra copy.',
           ),
           actions: [
             TextButton(
@@ -852,7 +852,7 @@ class _DesktopState extends State<DesktopManager> {
     final schedule = _section(
       Icons.schedule_rounded,
       'Scan schedule',
-      'Choose how often to check folders, connected downloads and feeds while ManaShelf is open. Turn on automatic downloads separately for each saved RSS feed.',
+      'Choose how often to check folders, connected downloads and feeds while ManaServer is open. Turn on automatic downloads separately for each saved RSS feed.',
       DropdownButtonFormField<int>(
         key: ValueKey(m.interval),
         initialValue: m.interval,
@@ -1127,9 +1127,9 @@ class _DesktopState extends State<DesktopManager> {
   Widget header() => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      const BrandMark('manashelf', 36),
+      const BrandMark('manaserver', 36),
       const SizedBox(width: 10),
-      Text('ManaShelf', style: headline.copyWith(fontSize: 22, color: paper)),
+      Text('ManaServer', style: headline.copyWith(fontSize: 22, color: paper)),
     ],
   );
 
@@ -1155,7 +1155,7 @@ class _DesktopState extends State<DesktopManager> {
             itemBuilder: (context, index) {
               if (index == 0) {
                 return const Text(
-                  'These files changed or were unavailable. ManaShelf won’t select them again automatically. Check the source, scan again and select the books you want in Files.',
+                  'These files changed or were unavailable. ManaServer won’t select them again automatically. Check the source, scan again and select the books you want in Files.',
                 );
               }
               final path = paths[index - 1];
@@ -1572,7 +1572,7 @@ class _DesktopState extends State<DesktopManager> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              if (hasManaShelf && !canOptimize && !compact)
+              if (hasManaServer && !canOptimize && !compact)
                 Text(tabletHint, style: _secondary.copyWith(fontSize: 13)),
             ],
           ),
@@ -1641,7 +1641,7 @@ class _DesktopState extends State<DesktopManager> {
                         value: 'translate',
                         child: Text('Translate'),
                       ),
-                    if (hasManaShelf)
+                    if (hasManaServer)
                       PopupMenuItem(
                         value: 'tablet',
                         enabled: canOptimize,
@@ -1682,7 +1682,7 @@ class _DesktopState extends State<DesktopManager> {
                     icon: const Icon(Icons.translate_rounded),
                     label: const Text('Translate'),
                   ),
-                if (hasManaShelf)
+                if (hasManaServer)
                   Tooltip(
                     message: tabletHint,
                     child: TextButton.icon(

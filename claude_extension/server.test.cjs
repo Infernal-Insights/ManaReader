@@ -41,7 +41,7 @@ async function listen(t, listener) {
       if (err.code !== 'EADDRINUSE') throw err;
     }
   }
-  throw new Error('No free ManaShelf test port');
+  throw new Error('No free ManaServer test port');
 }
 
 const init = { protocolVersion: '2025-11-25', clientInfo: { name: 'test', version: '1' }, capabilities: {} };
@@ -58,7 +58,7 @@ test('Exposes only two scoped tools and respects protocol negotiation', { timeou
   assert.deepEqual(result.capabilities, { tools: {} });
   await rpc('notifications/initialized', {}, true);
   const list = await rpc('tools/list');
-  assert.deepEqual(list.result.tools.map(tool => tool.name), ['get_manashelf_batch', 'submit_manashelf_suggestions']);
+  assert.deepEqual(list.result.tools.map(tool => tool.name), ['get_manaserver_batch', 'submit_manaserver_suggestions']);
   assert.equal((await rpc('tools/call', { name: 'open_file' })).error.code, -32602);
   assert.equal((await rpc('resources/list')).error.code, -32601);
 });

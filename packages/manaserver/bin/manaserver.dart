@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:manashelf_server/server.dart';
-import 'package:manashelf_server/admin.dart';
-import 'package:manashelf_server/web.dart';
+import 'package:manaserver/server.dart';
+import 'package:manaserver/admin.dart';
+import 'package:manaserver/ollama.dart';
+import 'package:manaserver/web.dart';
 
-const _socket = '/tmp/manashelf-admin.sock';
+const _socket = '/tmp/manaserver-admin.sock';
 final _address = InternetAddress(_socket, type: InternetAddressType.unix);
 
 Future<void> _client(String command) async {
@@ -58,7 +59,7 @@ Future<void> main(List<String> args) async {
           }.contains(command) &&
           !RegExp(r'^forget [a-f0-9]{64}$').hasMatch(command)) {
         stderr.writeln(
-          'Usage: /shelf [serve | health | status | scan | login | lock | pair | forget READER_ID]',
+          'Usage: /manaserver [serve | health | status | scan | login | lock | pair | forget READER_ID]',
         );
         exitCode = 64;
         return;
@@ -69,6 +70,16 @@ Future<void> main(List<String> args) async {
     final seconds = int.parse(Platform.environment['SCAN_SECONDS'] ?? '900');
     if (seconds != 0 && (seconds < 30 || seconds > 86400)) {
       throw const FormatException('Use SCAN_SECONDS=0 or 30 through 86400.');
+    }
+    final ollama = Ollama(
+      Platform.environment['OLLAMA_HOST'] ?? 'http://ollama:11434',
+    );
+    if (await ollama.modelCount() == null) {
+      stderr.writeln(
+        'ManaServer requires Ollama. Start both services with docker compose up -d --wait.',
+      );
+      exitCode = 1;
+      return;
     }
     final host = await HeadlessShelf.start(
       library: Directory('/books'),
@@ -91,6 +102,7 @@ Future<void> main(List<String> args) async {
           : null;
       console = await WebConsole.start(
         host,
+        ollamaModels: ollama.modelCount,
         assets: Directory('/web'),
         bind: InternetAddress.anyIPv4,
         advertise: Platform.environment['READER_IP'],
@@ -107,7 +119,7 @@ Future<void> main(List<String> args) async {
       (socket) => unawaited(serveAdmin(socket, host, web: console)),
     );
     stdout.writeln(
-      'ManaShelf listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. Pairing closed.',
+      'ManaServer listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. Pairing closed.',
     );
     final done = Completer<void>();
     final signals = [ProcessSignal.sigterm, ProcessSignal.sigint]
@@ -126,12 +138,12 @@ Future<void> main(List<String> args) async {
     await host.close();
   } on FormatException {
     stderr.writeln(
-      'Invalid ManaShelf configuration or state. Check SCAN_SECONDS and the data volume.',
+      'Invalid ManaServer configuration or state. Check OLLAMA_HOST, SCAN_SECONDS and the data volume.',
     );
     exitCode = 1;
   } catch (_) {
     stderr.writeln(
-      'ManaShelf unavailable. Check the running container and access to /books, /data and /tmp.',
+      'ManaServer unavailable. Check the running container and access to /books, /data and /tmp.',
     );
     exitCode = 1;
   }

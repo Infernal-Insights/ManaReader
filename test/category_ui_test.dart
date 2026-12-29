@@ -219,7 +219,7 @@ void main() {
   );
 
   testWidgets(
-    'Reader book details keep local labels but leave catalogs in ManaShelf',
+    'Reader book details keep local labels but leave catalogs in ManaServer',
     (t) async {
       createShelf();
       volume('River').data['catalogLink'] = 'https://anilist.co/manga/21';
@@ -233,7 +233,7 @@ void main() {
   );
 
   testWidgets(
-    'Matching in ManaShelf merges only chosen genres into the selected Reader book',
+    'Matching in ManaServer merges only chosen genres into the selected Reader book',
     (t) async {
       createShelf();
       final other = volume('River');
@@ -246,7 +246,7 @@ void main() {
       if (Platform.isWindows || Platform.isMacOS) {
         await show(t);
         expect(find.text('Connections'), findsNothing);
-        await tap(t, find.text('ManaShelf'));
+        await tap(t, find.text('ManaServer'));
       } else {
         t.view.devicePixelRatio = 1;
         t.view.physicalSize = const Size(1180, 760);

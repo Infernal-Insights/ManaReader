@@ -11,7 +11,7 @@ Uri localAddress(String raw) {
       .replaceFirst(RegExp(r'/$'), '');
   if (!RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?$').hasMatch(value)) {
     throw const FormatException(
-      'Enter the local IP address shown in ManaShelf.',
+      'Enter the local IP address shown in ManaServer.',
     );
   }
   final parts = value.split(':');
@@ -32,7 +32,9 @@ Uri localAddress(String raw) {
       return Uri(scheme: 'https', host: ip.address, port: port);
     }
   }
-  throw const FormatException('Enter the local IP address shown in ManaShelf.');
+  throw const FormatException(
+    'Enter the local IP address shown in ManaServer.',
+  );
 }
 
 /// The QR is a short-lived pairing invitation, never persisted.
@@ -45,6 +47,7 @@ String wifiPairingQr(String address, String pin, String number) {
       !RegExp(r'^[0-9]{32}$').hasMatch(number)) {
     throw const FormatException();
   }
+  // Keep v2 invitations readable by already-installed tablet builds.
   return Uri(
     scheme: 'manashelf',
     host: 'pair',
@@ -61,7 +64,7 @@ WifiInvitation parseWifiPairingQr(String value) {
   if (value.length > 512) throw const FormatException();
   final uri = Uri.parse(value);
   final fields = uri.queryParametersAll;
-  if (uri.scheme != 'manashelf' ||
+  if ((uri.scheme != 'manashelf' && uri.scheme != 'manaserver') ||
       uri.host != 'pair' ||
       uri.userInfo.isNotEmpty ||
       uri.hasPort ||

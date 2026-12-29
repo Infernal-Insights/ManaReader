@@ -10,7 +10,7 @@ import sys
 
 
 project, expected = sys.argv[1], int(sys.argv[2])
-cmd = ["docker", "compose", "--project-name", project, "exec", "-T", "shelf", "/shelf"]
+cmd = ["docker", "compose", "--project-name", project, "exec", "-T", "manaserver", "/manaserver"]
 output = subprocess.check_output(cmd + ["login"], text=True).splitlines()
 code, fingerprint = [line.split()[-1] for line in output]
 host = "127.0.0.1"
@@ -24,7 +24,7 @@ def send(path, body=None, token=None, status=200):
     c.connect()
     if sha256(c.sock.getpeercert(True)).hexdigest() != fingerprint:
         raise ValueError("The console certificate changed")
-    headers = {"X-ManaShelf": "1", "Content-Type": "application/json",
+    headers = {"X-ManaServer": "1", "Content-Type": "application/json",
                "Origin": f"https://{host}:{port}"}
     if token:
         headers["Authorization"] = "Bearer " + token
@@ -37,10 +37,12 @@ def send(path, body=None, token=None, status=200):
     return json.loads(data) if body is not None else data
 
 
-assert b"ManaShelf" in send("/")
+assert b"ManaServer" in send("/")
 send("/api/status", {}, status=401)
 token = send("/api/login", {"code": code})["token"]
 send("/api/login", {"code": code}, status=401)
+send("/api/ollama", {}, status=401)
+assert send("/api/ollama", {}, token) == {"models": 0}
 state = send("/api/status", {}, token)
 assert state["public"] == state["private"] == expected and state["total"] == 2 * expected
 subprocess.check_call(cmd + ["lock"])

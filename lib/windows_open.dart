@@ -7,6 +7,10 @@ import 'catalog.dart';
 import 'formats.dart';
 import 'manager.dart';
 
+// Existing portable shortcuts and sign-in links can still open the server.
+bool isServerLaunch(String argument) =>
+    argument == '--manaserver' || argument == '--manashelf';
+
 // Explorer sends a quoted path, not a URL. Never split it on whitespace or
 // treat ordinary archives as shell documents. In-app imports still accept them.
 String? windowsBookArgument(Iterable<String> arguments) {

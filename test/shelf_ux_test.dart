@@ -15,7 +15,7 @@ void main() {
   late Shelf shelf;
 
   setUp(() {
-    root = Directory.systemTemp.createTempSync('mana-shelf-ux-');
+    root = Directory.systemTemp.createTempSync('mana-server-ux-');
     manager = Manager(root);
     shelf = Shelf(root);
   });

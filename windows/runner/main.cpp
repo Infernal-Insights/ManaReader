@@ -30,11 +30,11 @@ class StartupLock {
 bool Activate(HWND window, std::vector<std::string>& arguments) {
   if (IsIconic(window)) ShowWindowAsync(window, SW_RESTORE);
   SetForegroundWindow(window);
-  // A document always takes precedence over the ManaShelf shortcut.
+  // A document always takes precedence over the ManaServer shortcut.
   std::string reader = "--reader";
   std::string* launch = &reader;
   for (auto& arg : arguments) {
-    if (arg == "--manashelf") launch = &arg;
+    if (arg == "--manaserver" || arg == "--manashelf") launch = &arg;
     if (!arg.empty() && arg.front() != '-') {
       launch = &arg;
       break;

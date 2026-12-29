@@ -39,7 +39,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/manareader.png
-    - assets/manashelf.png
+    - assets/manaserver.png
     - assets/licenses/unseal-notices.txt
     - site/assets/night-reader.webp
     - site/assets/desktop-reader.webp

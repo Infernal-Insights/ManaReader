@@ -48,7 +48,7 @@ Future<bool> previewBatch(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Updates ManaShelf labels and future imports. Your files and existing Reader entries stay as they are. You can undo the latest batch.',
+                    'Updates ManaServer labels and future imports. Your files and existing Reader entries stay as they are. You can undo the latest batch.',
                   ),
                   if (error.isNotEmpty)
                     Text(
@@ -156,7 +156,7 @@ class AutomationPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'These rules run during scans while ManaShelf is open. Enable downloads in RSS feeds or connect qBittorrent on this PC. The first qBittorrent check skips earlier downloads. Private paths are excluded.',
+                  'These rules run during scans while ManaServer is open. Enable downloads in RSS feeds or connect qBittorrent on this PC. The first qBittorrent check skips earlier downloads. Private paths are excluded.',
                 ),
                 const SizedBox(height: 18),
                 Card(
@@ -329,7 +329,7 @@ class _SeriesPageState extends State<SeriesPage> {
     }
     if (await previewBatch(context, m, changes) && mounted) {
       setState(selected.clear);
-      _note(context, 'ManaShelf updated. Undo is available in Review.');
+      _note(context, 'ManaServer updated. Undo is available in Review.');
     }
   }
 

@@ -260,7 +260,7 @@ void main() {
     }
   });
   testWidgets(
-    'ManaShelf sends a selected real file to a paired reader without a code',
+    'ManaServer sends a selected real file to a paired reader without a code',
     (tester) async {
       final root = Directory.systemTemp.createTempSync('reader-send-ui-');
       final manager = Manager(root)..registerDownload(mangaSource());

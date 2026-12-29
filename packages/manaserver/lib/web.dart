@@ -63,10 +63,12 @@ class WebConsole {
     this.advertisedPort,
     this.address,
     this._connect,
+    this.ollamaModels,
     this.certificatePin,
   );
   final String? certificatePin;
   final Connections Function(HeadlessShelf) _connect;
+  final Future<int?> Function() ollamaModels;
   final HeadlessShelf host;
   final Directory assets;
   final int advertisedPort;
@@ -85,7 +87,7 @@ class WebConsole {
     '/': 'index.html',
     '/app.css': 'app.css',
     '/app.js': 'app.js',
-    '/mark.png': 'manashelf.png',
+    '/mark.png': 'manaserver.png',
     '/sans.ttf': 'dm-sans.ttf',
     '/title.ttf': 'fraunces.ttf',
   };
@@ -93,6 +95,7 @@ class WebConsole {
   static Future<WebConsole> start(
     HeadlessShelf host, {
     required Directory assets,
+    required Future<int?> Function() ollamaModels,
     int port = webPort,
     InternetAddress? bind,
     String? advertise,
@@ -107,6 +110,7 @@ class WebConsole {
       readerPort ?? host.port,
       advertise,
       connections,
+      ollamaModels,
       identity?.pin,
     );
     web._http = await HttpServer.bindSecure(
@@ -329,6 +333,8 @@ class WebConsole {
     switch (action) {
       case 'status':
         return _status(s, req);
+      case 'ollama':
+        return {'models': await ollamaModels()};
       case 'books':
         return _books(args);
       case 'scan':
@@ -516,8 +522,9 @@ class WebConsole {
             'same-origin',
           }.contains(req.headers.value('Sec-Fetch-Site')) ||
           req.headers.contentType?.mimeType != 'application/json' ||
-          req.headers.value('X-ManaShelf') != '1') {
-        throw const _Failure(403, 'Open ManaShelf directly.');
+          (req.headers.value('X-ManaServer') != '1' &&
+              req.headers.value('X-ManaShelf') != '1')) {
+        throw const _Failure(403, 'Open ManaServer directly.');
       }
       if (req.contentLength < 0 || req.contentLength > 16384) {
         throw const _Failure(413, 'Request too large.');

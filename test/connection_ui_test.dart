@@ -56,7 +56,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('Receive books from ManaShelf'),
+        find.textContaining('Receive books from ManaServer'),
         findsOneWidget,
       );
       expect(find.text('Wi-Fi or server'), findsNothing);
@@ -66,7 +66,7 @@ void main() {
   );
 
   testWidgets(
-    'The compact Reader menu shows local tools and an installed ManaShelf',
+    'The compact Reader menu shows local tools and an installed ManaServer',
     (t) async {
       resize(t, const Size(360, 740));
       await t.pumpWidget(ManaReader(shelf));
@@ -75,20 +75,20 @@ void main() {
       expect(find.text('Library settings'), findsOneWidget);
       expect(find.text('Connections'), findsNothing);
       expect(
-        find.text('ManaShelf'),
+        find.text('ManaServer'),
         Platform.isWindows || Platform.isMacOS ? findsOneWidget : findsNothing,
       );
     },
   );
 
   testWidgets(
-    'Desktop keeps one ManaShelf manager when returning to Reader',
+    'Desktop keeps one ManaServer manager when returning to Reader',
     (t) async {
       resize(t, const Size(1100, 760));
       await t.pumpWidget(ManaReader(shelf));
       expect(find.text('CBZ / ZIP'), findsOneWidget);
       expect(find.text('Connections'), findsNothing);
-      await tap(t, 'Open ManaShelf');
+      await tap(t, 'Open ManaServer');
       final manager = t
           .widget<DesktopManager>(find.byType(DesktopManager))
           .manager;
@@ -104,7 +104,7 @@ void main() {
       expect(find.byType(Connections), findsNothing);
       expect(find.text('Start your library'), findsOneWidget);
       expect(find.text('Connections'), findsNothing);
-      await tap(t, 'Open ManaShelf');
+      await tap(t, 'Open ManaServer');
       await tap(t, 'Connections');
       expect(
         t.widget<Connections>(find.byType(Connections)).manager,
@@ -147,7 +147,7 @@ void main() {
   });
 
   testWidgets(
-    'ManaShelf Connections shares sources, sessions and the Files selection',
+    'ManaServer Connections shares sources, sessions and the Files selection',
     (t) async {
       resize(t, const Size(1280, 820));
       final manager = createManager();
@@ -256,7 +256,7 @@ void main() {
     },
   );
 
-  testWidgets('Compact ManaShelf opens Connections without losing its tab', (
+  testWidgets('Compact ManaServer opens Connections without losing its tab', (
     t,
   ) async {
     resize(t, const Size(390, 780));
@@ -277,7 +277,7 @@ void main() {
   });
 
   testWidgets(
-    'Only ManaShelf Connections offers outside services, with equal weight',
+    'Only ManaServer Connections offers outside services, with equal weight',
     (t) async {
       resize(t, const Size(1280, 720));
       final manager = createManager();
@@ -297,7 +297,7 @@ void main() {
         expect(find.textContaining(label), findsNothing);
       }
       await tap(t, 'Browse connections');
-      expect(find.text('ManaShelf'), findsOneWidget);
+      expect(find.text('ManaServer'), findsOneWidget);
       expect(find.text('Back to Mana Reader'), findsOneWidget);
       for (final label in labels) {
         expect(find.widgetWithText(ListTile, label), findsOneWidget);

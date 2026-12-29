@@ -111,14 +111,14 @@ jobs:
       - uses: dart-lang/setup-dart@v1
         with:
           sdk: '3.12.1'
-      - working-directory: packages/manashelf_server
+      - working-directory: packages/manaserver
         run: |
           dart pub get --enforce-lockfile
           dart format --output=none --set-exit-if-changed lib bin test tool
           dart analyze lib bin test tool
           dart test
       - name: Check the HTTPS console in desktop and tablet layouts
-        working-directory: packages/manashelf_server
+        working-directory: packages/manaserver
         run: |
           npm install --prefix "$RUNNER_TEMP/mana-web" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1 jsqr@1.4.0
           export NODE_PATH="$RUNNER_TEMP/mana-web/node_modules"

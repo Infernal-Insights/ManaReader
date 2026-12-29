@@ -126,7 +126,7 @@ void main() {
 
   for (final action in [
     'Update both',
-    'ManaShelf only',
+    'ManaServer only',
     'Cancel',
     'Disconnected',
     'Changed title',
@@ -167,7 +167,7 @@ void main() {
           },
         );
         final both = action == 'Update both' || action == 'Same series';
-        final linked = both || action == 'ManaShelf only';
+        final linked = both || action == 'ManaServer only';
         final preserved = action == 'Changed title'
             ? 'Newer edit'
             : originalSeries;
@@ -189,8 +189,8 @@ void main() {
         );
         expect(manager.matches.containsKey(file.stamp), linked);
         expect(manager.pending.isEmpty, linked);
-        if (action == 'ManaShelf only') {
-          expect(find.textContaining('in ManaShelf only'), findsOneWidget);
+        if (action == 'ManaServer only') {
+          expect(find.textContaining('in ManaServer only'), findsOneWidget);
           expect(manager.matches[file.stamp]!.genres, hit.genres);
         }
         if (action == 'Disconnected') {
@@ -202,7 +202,7 @@ void main() {
     );
   }
 
-  testWidgets('A newer ManaShelf title survives an open catalog search', (
+  testWidgets('A newer ManaServer title survives an open catalog search', (
     t,
   ) async {
     final shelf = Shelf(root);

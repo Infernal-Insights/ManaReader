@@ -3,8 +3,20 @@ part of 'wifi_sync.dart';
 // A small unicast reply to a LAN broadcast provides a second discovery path
 // for Fire tablets and networks where mDNS service resolution is unreliable.
 // Neither an address nor the short display ID grants any access to the server.
+// Keep the on-wire v1 name for older tablets. Translate discovery results at
+// the boundary so the app always shows and matches the same server name.
 const _probe = 'Mana Reader / find ManaShelf / 1';
-final _replyPattern = RegExp(r'^ManaShelf ([0-9A-F]{6}) ([0-9]{1,5})$');
+String _advertisedName(String pin) => 'ManaShelf ${shortId(pin)}';
+
+String? _discoveredName(String name) {
+  if (name.startsWith('ManaServer ')) return name;
+  if (!name.startsWith('ManaShelf ')) return null;
+  return name.replaceFirst('ManaShelf ', 'ManaServer ');
+}
+
+final _replyPattern = RegExp(
+  r'^(?:ManaShelf|ManaServer) ([0-9A-F]{6}) ([0-9]{1,5})$',
+);
 
 class _LanProbe {
   RawDatagramSocket? _socket;
@@ -59,7 +71,7 @@ class _LanProbe {
             if (match != null) {
               found!(
                 localAddress('$ip:${match[2]}').authority,
-                'ManaShelf ${match[1]}',
+                'ManaServer ${match[1]}',
               );
             }
           }

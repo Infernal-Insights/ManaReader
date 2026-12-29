@@ -163,7 +163,7 @@ void main() {
   }
 
   test(
-    'ManaShelf, Reader folder picker and browser upload agree on every extension',
+    'ManaServer, Reader folder picker and browser upload agree on every extension',
     () async {
       final dir = folder.createTempSync('nested-');
       for (final ext in documentExtensions) {
@@ -285,7 +285,7 @@ void main() {
     },
   );
   test(
-    'ManaShelf validates actual feed attachments and rejects HTML error pages',
+    'ManaServer validates actual feed attachments and rejects HTML error pages',
     () async {
       final feeds = FeedDownloader(
         client: MockClient(
@@ -461,7 +461,7 @@ void main() {
   const corpus = String.fromEnvironment('MANA_FORMAT_FIXTURES');
   if (corpus.isNotEmpty) {
     test(
-      'External document corpus through ManaShelf, links and receiver',
+      'External document corpus through ManaServer, links and receiver',
       () async {
         // The public Mobipocket and DjVu fixtures also exercise the legacy
         // AZW and DJV filename aliases without modifying the corpus.

@@ -8,7 +8,7 @@ class LibraryWelcome extends StatelessWidget {
     required this.addFolder,
     required this.transfer,
     required this.openShelf,
-    required this.hasManaShelf,
+    required this.hasManaServer,
     this.paired = false,
   });
 
@@ -16,7 +16,7 @@ class LibraryWelcome extends StatelessWidget {
   final VoidCallback addFolder;
   final VoidCallback transfer;
   final VoidCallback openShelf;
-  final bool hasManaShelf, paired;
+  final bool hasManaServer, paired;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -28,24 +28,24 @@ class LibraryWelcome extends StatelessWidget {
           scaled <= 21;
       final inset = (size.maxWidth * .055).clamp(20.0, 84.0);
       final shelf = _Shortcut(
-        icon: const BrandMark('manashelf', 40),
-        title: hasManaShelf ? 'Open ManaShelf' : 'Get ManaShelf for Windows',
-        description: hasManaShelf
+        icon: const BrandMark('manaserver', 40),
+        title: hasManaServer ? 'Open ManaServer' : 'Get ManaServer for Windows',
+        description: hasManaServer
             ? 'Organize your library, connect services and send books to a tablet.'
             : 'Optional. Organize books on your PC and send them here.',
         onTap: openShelf,
       );
       final tools = [
-        if (hasManaShelf) shelf,
+        if (hasManaServer) shelf,
         _Shortcut(
           icon: Icon(paired ? Icons.computer_rounded : Icons.wifi_rounded),
           title: paired ? 'Browse PC library' : 'Receive over Wi-Fi',
           description: paired
-              ? 'Choose books from ManaShelf to download and read offline.'
+              ? 'Choose books from ManaServer to download and read offline.'
               : 'Get books from another device on your network.',
           onTap: transfer,
         ),
-        if (!hasManaShelf) shelf,
+        if (!hasManaServer) shelf,
       ];
       return SingleChildScrollView(
         child: Column(

@@ -7,7 +7,7 @@ import 'package:path/path.dart' as p;
 import 'catalog.dart';
 
 /// Desktop functionality is separate from OS-specific file operations.
-bool get hasManaShelf => Platform.isWindows || Platform.isMacOS;
+bool get hasManaServer => Platform.isWindows || Platform.isMacOS;
 
 final macAccess = MacLibraryAccess(enabled: Platform.isMacOS);
 

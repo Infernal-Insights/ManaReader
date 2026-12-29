@@ -1,4 +1,4 @@
-name: Publish ManaShelf image
+name: Publish ManaServer image
 on:
   workflow_dispatch:
 
@@ -6,7 +6,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: manashelf-container-release
+  group: manaserver-container-release
   cancel-in-progress: false
 
 jobs:
@@ -29,24 +29,24 @@ jobs:
       - name: Run the server tests
         run: |
           docker run --rm --mount "type=bind,source=$PWD/packages,target=/packages" \
-            --workdir /packages/manashelf_server --entrypoint /bin/sh dart:3.12.1 \
+            --workdir /packages/manaserver --entrypoint /bin/sh dart:3.12.1 \
             -ec 'dart pub get --enforce-lockfile && dart analyze lib bin test tool && dart test'
-      - name: Build the allowlisted kit, inspect the runtime and exercise both services
+      - name: Check the empty ManaServer image and exercise the stack with Ollama
         run: bash tool/test-headless.sh
       - name: Save the tested image without container data or test mounts
         env:
           ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          version=$(awk '/^version: / {print $2}' packages/manashelf_server/pubspec.yaml)
+          version=$(awk '/^version: / {print $2}' packages/manaserver/pubspec.yaml)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          image="manashelf:$version"
+          image="manaserver:$version"
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = "linux/$ARCH"
           mkdir -p "$RUNNER_TEMP/release"
           cd "$RUNNER_TEMP/release"
           printf '%s\n' "$version" > version
-          docker tag "$image" "manashelf:tested-$ARCH"
-          docker save -o image.tar "manashelf:tested-$ARCH"
+          docker tag "$image" "manaserver:tested-$ARCH"
+          docker save -o image.tar "manaserver:tested-$ARCH"
           sha256sum version image.tar > SHA256SUMS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -58,6 +58,7 @@ jobs:
 
   publish:
     needs: verify
+    if: github.repository == 'ManaReader/ManaServer'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -74,24 +75,24 @@ jobs:
           cmp images/image-{amd64,arm64}/version
           for arch in amd64 arm64; do
             (cd "images/image-$arch" && sha256sum -c SHA256SUMS && docker load -i image.tar)
-            test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "manashelf:tested-$arch")" = "linux/$arch"
+            test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "manaserver:tested-$arch")" = "linux/$arch"
           done
       - name: Publish the version and latest tags on GHCR
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/manashelf"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/manaserver"
           version=$(cat images/image-amd64/version)
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          export DOCKER_CONFIG="$(mktemp -d /dev/shm/manashelf.XXXXXXXX)"
+          export DOCKER_CONFIG="$(mktemp -d /dev/shm/manaserver.XXXXXXXX)"
           trap 'docker logout ghcr.io >/dev/null' EXIT
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           unset REGISTRY_TOKEN
           refs=()
           for arch in amd64 arm64; do
             ref="$image:$version-$arch"
-            docker tag "manashelf:tested-$arch" "$ref"
+            docker tag "manaserver:tested-$arch" "$ref"
             docker push --platform "linux/$arch" "$ref"
             digest=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
             [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]

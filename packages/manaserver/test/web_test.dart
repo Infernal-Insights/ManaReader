@@ -5,10 +5,10 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:manashelf_server/connections.dart';
-import 'package:manashelf_server/library.dart';
-import 'package:manashelf_server/server.dart';
-import 'package:manashelf_server/web.dart';
+import 'package:manaserver/connections.dart';
+import 'package:manaserver/library.dart';
+import 'package:manaserver/server.dart';
+import 'package:manaserver/web.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -19,13 +19,14 @@ void main() {
   late WebConsole web;
 
   setUp(() async {
-    root = Directory.systemTemp.createTempSync('manashelf-web-');
+    root = Directory.systemTemp.createTempSync('manaserver-web-');
     data = root.createTempSync('state');
     books = root.createTempSync('books');
     host = await HeadlessShelf.start(library: books, data: data, port: 0);
     web = await WebConsole.start(
       host,
       assets: Directory('web'),
+      ollamaModels: () async => 0,
       port: 0,
       advertise: '192.168.1.20',
       readerPort: 49738,
@@ -56,7 +57,7 @@ void main() {
     final req = await client.postUrl(url);
     req.headers.contentType = ContentType.json;
     if (token != null) req.headers.set('Authorization', 'Bearer $token');
-    if (header) req.headers.set('X-ManaShelf', '1');
+    if (header) req.headers.set('X-ManaServer', '1');
     req.headers.set('Origin', origin ?? url.origin);
     final bytes = utf8.encode(jsonEncode(args));
     req.contentLength = bytes.length;
@@ -82,13 +83,34 @@ void main() {
     }
   }
 
+  test(
+    'Ollama status is admin-only and distinguishes zero models from downtime',
+    () async {
+      await api('ollama', status: 401);
+      expect(await api('ollama', token: await login()), {'models': 0});
+      await web.close();
+      web = await WebConsole.start(
+        host,
+        assets: Directory('web'),
+        port: 0,
+        ollamaModels: () async => null,
+      );
+      expect(await api('ollama', token: await login()), {'models': null});
+    },
+  );
+
   test('the web certificate is independent and survives restarts', () async {
     final readerPin = host.pin, pin = web.certificatePin;
     expect(pin, isNotNull);
     expect(pin, isNot(readerPin));
     final token = await login();
     await web.close();
-    web = await WebConsole.start(host, assets: Directory('web'), port: 0);
+    web = await WebConsole.start(
+      host,
+      assets: Directory('web'),
+      port: 0,
+      ollamaModels: () async => null,
+    );
     expect(web.certificatePin, pin);
     expect(host.pin, readerPin);
     await api('status', token: token, status: 401);

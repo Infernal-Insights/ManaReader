@@ -62,7 +62,7 @@ Future<ShelfUpdate?> confirmShelfUpdate(
           ),
           OutlinedButton(
             onPressed: () => Navigator.pop(c, ShelfUpdate.shelfOnly),
-            child: const Text('ManaShelf only'),
+            child: const Text('ManaServer only'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, ShelfUpdate.both),
@@ -147,13 +147,13 @@ Future<bool> approveShelfTitle(
     try {
       await shelf.applyLinkedTitle(linked, before, proposal);
       if (context.mounted) {
-        _notice(context, 'Title updated in ManaShelf and Mana Reader.');
+        _notice(context, 'Title updated in ManaServer and Mana Reader.');
       }
     } on FileSystemException {
       if (context.mounted) {
         _notice(
           context,
-          'Saved in ManaShelf. Could not update the linked book in Mana Reader.',
+          'Saved in ManaServer. Could not update the linked book in Mana Reader.',
         );
       }
     }

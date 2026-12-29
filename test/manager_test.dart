@@ -316,7 +316,7 @@ void main() {
     },
   );
   testWidgets(
-    'Compact reader menu keeps AI inside ManaShelf',
+    'Compact reader menu keeps AI inside ManaServer',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(500, 700);
@@ -325,7 +325,7 @@ void main() {
       await t.pumpWidget(ManaReader(receiverShelf));
       await t.tap(find.byTooltip('More tools'));
       await t.pumpAndSettle();
-      expect(find.text('ManaShelf'), findsOneWidget);
+      expect(find.text('ManaServer'), findsOneWidget);
       expect(find.text('AI cleanup preferences'), findsNothing);
       expect(find.text('AI'), findsNothing);
     },
@@ -337,8 +337,8 @@ void main() {
       await t.pumpWidget(ManaReader(receiverShelf));
       expect(find.text('AI'), findsNothing);
       expect(find.byTooltip('AI cleanup preferences'), findsNothing);
-      await t.ensureVisible(find.text('Open ManaShelf'));
-      await t.tap(find.text('Open ManaShelf'));
+      await t.ensureVisible(find.text('Open ManaServer'));
+      await t.tap(find.text('Open ManaServer'));
       await t.pumpAndSettle();
       expect(find.text('AI cleanup'), findsNothing);
       await t.tap(find.text('Review'));
@@ -362,7 +362,7 @@ void main() {
     skip: !Platform.isWindows && !Platform.isMacOS,
   );
   testWidgets(
-    'ManaShelf shares the reader typography and adapts to window width',
+    'ManaServer shares the reader typography and adapts to window width',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1256, 680);
@@ -371,11 +371,13 @@ void main() {
       await t.pumpWidget(MaterialApp(home: DesktopManager(m, receiverShelf)));
       await t.pumpAndSettle();
       expect(
-        t.widget<Text>(find.text('ManaShelf')).style,
+        t.widget<Text>(find.text('ManaServer')).style,
         headline.copyWith(fontSize: 22, color: paper),
       );
       expect(
-        find.byWidgetPredicate((w) => w is BrandMark && w.asset == 'manashelf'),
+        find.byWidgetPredicate(
+          (w) => w is BrandMark && w.asset == 'manaserver',
+        ),
         findsOneWidget,
       );
       expect(

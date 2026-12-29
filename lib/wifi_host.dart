@@ -95,7 +95,7 @@ class ShelfHost extends WifiNode {
   int? get boundPort => _server?.port;
   bool get enabled => settings['enabled'] == true;
   Map get devices => settings.putIfAbsent('peers', () => <String, dynamic>{});
-  String get label => 'ManaShelf ${shortId(identity!.pin)}';
+  String get label => 'ManaServer ${shortId(identity!.pin)}';
   final _indexes = <String, Map<String, _Source>>{};
   final _privateIndexes = <String, Map<String, _Source>>{};
   final _hashes = <String, String>{};
@@ -147,7 +147,7 @@ class ShelfHost extends WifiNode {
       } on SocketException {
         await _stop();
         record(
-          'Wi-Fi port $port is busy. Close any other copy of ManaShelf and try again.',
+          'Wi-Fi port $port is busy. Close any other copy of ManaServer and try again.',
           warning: true,
         );
         return;
@@ -161,7 +161,8 @@ class ShelfHost extends WifiNode {
       addresses.clear();
       if (network) {
         _lan = _LanProbe();
-        unawaited(_lan!.start(label: label, port: boundPort));
+        final advertisedName = _advertisedName(identity!.pin);
+        unawaited(_lan!.start(label: advertisedName, port: boundPort));
         for (final nic in await NetworkInterface.list(
           type: InternetAddressType.IPv4,
         )) {
@@ -176,7 +177,11 @@ class ShelfHost extends WifiNode {
         if (closed) return;
         try {
           final service = BonsoirBroadcast(
-            service: BonsoirService(name: label, type: _type, port: boundPort!),
+            service: BonsoirService(
+              name: advertisedName,
+              type: _type,
+              port: boundPort!,
+            ),
           );
           await service.initialize();
           if (closed) return;

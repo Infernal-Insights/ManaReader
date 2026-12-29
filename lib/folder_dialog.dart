@@ -46,7 +46,7 @@ Future<AddSource?> chooseSource(
           AddSource.transfer,
           Icons.wifi_rounded,
           'Receive over Wi-Fi',
-          'Receive books from ManaShelf or a web browser.',
+          'Receive books from ManaServer or a web browser.',
         ),
       ])
         SizedBox(
@@ -133,7 +133,7 @@ class _FolderDialogState extends State<FolderDialog> {
   int? available;
   ImportReport? report;
   String? error;
-  bool link = hasManaShelf;
+  bool link = hasManaServer;
   bool importing = false, stopping = false;
   int position = 0;
   int copied = 0;
@@ -265,7 +265,7 @@ class _FolderDialogState extends State<FolderDialog> {
       if (found.skipped.isNotEmpty)
         Text('${found.skipped.length} unavailable items skipped.'),
       const SizedBox(height: 16),
-      if (hasManaShelf)
+      if (hasManaServer)
         RadioGroup<bool>(
           groupValue: link,
           onChanged: (value) => setState(() => link = value!),
@@ -302,7 +302,7 @@ class _FolderDialogState extends State<FolderDialog> {
         )
       else if (available != null)
         Text(
-          '${_size(available!)} available${DeviceBudget.potato ? ' after reserving 128 MiB' : ''}. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${hasManaShelf ? " or read in place" : ""}."}',
+          '${_size(available!)} available${DeviceBudget.potato ? ' after reserving 128 MiB' : ''}. ${fits ? "Duplicate copies are skipped." : "Not enough room for this folder. Choose a smaller folder${hasManaServer ? " or read in place" : ""}."}',
           style: TextStyle(
             color: fits ? muted : Theme.of(context).colorScheme.error,
           ),

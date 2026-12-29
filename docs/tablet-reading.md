@@ -14,7 +14,7 @@ The original research below covers build 8. The [tablet preview guide](tablet-pr
 | Enlarge small lettering | [Moon+ Reader Pro](https://play.google.com/store/apps/details?gl=US&hl=en_US&id=com.flyersoft.moonreaderp) lists double-tap zoom for comics and PDF. [Mihon](https://mihon.app/docs/guides/reader-settings) offers fit width, border cropping and wide-page controls. | Double-tap a speech bubble to magnify that spot. Double-tap again to return. Keep the art intact by default. |
 | Avoid repeated setup | [Mihon](https://mihon.app/docs/guides/reader-settings) lets users change readers per series. [Moon+](https://www.moondownload.com/) offers extensive controls for gestures, hardware buttons, brightness and typography. | Save direction and layout per series. Put only relevant options on one sheet. Leave volume buttons alone unless the reader enables page turns. |
 | Find a chapter | [CDisplayEx](https://www.cdisplayex.com/mobile/reader/) exposes thumbnails and uses PDF outlines and archive folders for navigation. | Preview the target page while dragging. Offer chapters when the source supplies useful structure. Preserve the reader's place until they commit. |
-| Continue on another device | [Moon+ documents progress sync](https://www.moondownload.com/faq.html) through external storage. | Later, let ManaShelf exchange progress over the local network when devices reconnect. Show a choice for conflicting positions. Keep the tablet fully usable offline. |
+| Continue on another device | [Moon+ documents progress sync](https://www.moondownload.com/faq.html) through external storage. | Later, let ManaServer exchange progress over the local network when devices reconnect. Show a choice for conflicting positions. Keep the tablet fully usable offline. |
 
 ## Start with the reader already in build 8
 
@@ -69,7 +69,7 @@ A 30% reduction in letter height can make small dialogue hard to read. On the HD
 
 **Next tablet update — spreads and navigation.** Add automatic pairs, pairing correction, page previews and a chapter list. On wide library windows try a series list beside the selected series' volume grid. Collapse back to one pane without losing search, filters or selection. Use [Android's adaptive layouts](https://developer.android.com/develop/adaptive-apps/guides/canonical-layouts) and [Apple's layout guidance](https://developer.apple.com/design/human-interface-guidelines/layout). Keep navigation out of the reading canvas.
 
-**Later, based on feedback.** Offer volume-key paging, optional border trimming with a quick reset, and local progress transfer through ManaShelf. File support has a [separate checklist](format-roadmap.md). Keep dictionaries, annotations and text-to-speech out of this plan.
+**Later, based on feedback.** Offer volume-key paging, optional border trimming with a quick reset, and local progress transfer through ManaServer. File support has a [separate checklist](format-roadmap.md). Keep dictionaries, annotations and text-to-speech out of this plan.
 
 ### Tasks for closed testers
 

@@ -194,7 +194,7 @@ void main() {
   for (final action in [
     'same',
     'Update both',
-    'ManaShelf only',
+    'ManaServer only',
     'Cancel',
     'replaced',
   ]) {

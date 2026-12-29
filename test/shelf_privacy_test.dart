@@ -283,7 +283,7 @@ void main() {
   );
 
   testWidgets(
-    'locking a watched folder hides its path and all descendants in ManaShelf',
+    'locking a watched folder hides its path and all descendants in ManaServer',
     (t) async {
       stubMacAccess(t);
       t.view.devicePixelRatio = 1;
@@ -334,7 +334,7 @@ void main() {
   );
 
   testWidgets(
-    'ManaShelf PIN gate, mixed batch and automatic lock keep private books out of Files',
+    'ManaServer PIN gate, mixed batch and automatic lock keep private books out of Files',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1300, 900);

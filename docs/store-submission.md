@@ -1,6 +1,6 @@
 # Mana Reader store submission
 
-The Google Play test release is free. The Amazon Fire tablet launch uses a one-time U.S. list price of **$1.00** for the full reader. Both versions are ad-free and work without a Mana Reader account or computer. Import books directly on the device or receive them over Wi-Fi for offline reading. Reading progress, ratings, and categories are saved on the reading device. The Windows app includes ManaShelf.
+The Google Play test release is free. The Amazon Fire tablet launch uses a one-time U.S. list price of **$1.00** for the full reader. Both versions are ad-free and work without a Mana Reader account or computer. Import books directly on the device or receive them over Wi-Fi for offline reading. Reading progress, ratings, and categories are saved on the reading device. The Windows app includes ManaServer.
 
 ## Listing information
 
@@ -22,11 +22,11 @@ Turn your manga and comic folders into a library you can browse. Import the file
 - Import files, folders, and subfolders. Select a folder on your device and review how much space the offline copies will use.
 - Browse series and combine genre, subgenre, and category filters.
 - Read right to left or left to right, zoom, and resume on the same device.
-- Use ManaShelf on Windows to manage your library and send selected volumes over your home Wi-Fi.
+- Use ManaServer on Windows to manage your library and send selected volumes over your home Wi-Fi.
 
 ### Reviewer notes
 
-Choose **Add books** to open a local DRM-free book in a supported format. No account or server is needed to use the core reader. The first book includes a dismissible guide to reading controls. Use **Add books → Receive over Wi-Fi** with a computer on the same trusted network to verify a transfer. Reading state is local. Optional server connections, RSS and Atom feeds, downloads and catalog matching are managed separately in ManaShelf on Windows.
+Choose **Add books** to open a local DRM-free book in a supported format. No account or server is needed to use the core reader. The first book includes a dismissible guide to reading controls. Use **Add books → Receive over Wi-Fi** with a computer on the same trusted network to verify a transfer. Reading state is local. Optional server connections, RSS and Atom feeds, downloads and catalog matching are managed separately in ManaServer on Windows.
 
 ## Build and handoff
 
@@ -43,6 +43,6 @@ Use package and bundle identifier `com.infernalinsights.manareader` after confir
 
 - Import files and nested folders with CBZ, ZIP, CBR, EPUB, and PDF fixtures. Include repeated files, one corrupt archive, removed access, and too little storage. Check the result counts and verify that removing an entry preserves linked originals.
 - Open the sample and imported books, change reading direction, rotate, close the app, and reopen offline. Verify resume, filters, and a signed upgrade that preserves categories and progress.
-- On a trusted local network, send and import from Windows over Wi-Fi and use ManaShelf on Windows to connect to a read-only SMB share and a test SFTP server. Verify wrong details, cancellations, disconnected servers, and refused local-network permission recover through the normal UI.
+- On a trusted local network, send and import from Windows over Wi-Fi and use ManaServer on Windows to connect to a read-only SMB share and a test SFTP server. Verify wrong details, cancellations, disconnected servers, and refused local-network permission recover through the normal UI.
 - Devices that installed the earlier debug APK use a different certificate. Keep the original archives and confirm any app-private copy or reading data you need has been saved before uninstalling the preview. Updates within a store must keep the same identity and the store’s signing chain.
 - Record each console's actual status. Beta distribution, a successful archive upload, production submission, and public availability are separate steps.

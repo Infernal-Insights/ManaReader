@@ -35,7 +35,7 @@ import 'windows_open.dart';
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
-const _shelfRoute = '/manashelf';
+const _shelfRoute = '/manaserver';
 
 Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,7 +65,7 @@ Future<void> main(List<String> arguments) async {
       shelf,
       accessReady: accessReady,
       initialBook: book,
-      startInManaShelf: book == null && arguments.contains('--manashelf'),
+      startInManaServer: book == null && arguments.any(isServerLaunch),
       hardware: hardware,
     ),
   );
@@ -77,14 +77,14 @@ class ManaReader extends StatefulWidget {
   const ManaReader(
     this.shelf, {
     super.key,
-    this.startInManaShelf = false,
+    this.startInManaServer = false,
     this.initialBook,
     this.accessReady = true,
     this.hardware,
   });
   final TranslationHardware? hardware;
   final Shelf shelf;
-  final bool startInManaShelf;
+  final bool startInManaServer;
   final String? initialBook;
   final bool accessReady;
 
@@ -115,7 +115,7 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
       ? ReaderLink(widget.shelf)
       : ShelfHost(widget.shelf, manager!);
 
-  late final Manager? manager = hasManaShelf
+  late final Manager? manager = hasManaServer
       ? Manager(
           widget.shelf.root,
           reader: widget.shelf,
@@ -149,7 +149,7 @@ class _ManaReaderState extends State<ManaReader> with WidgetsBindingObserver {
         manager: manager,
         accessReady: widget.accessReady,
       ),
-      initialRoute: manager != null && widget.startInManaShelf
+      initialRoute: manager != null && widget.startInManaServer
           ? _shelfRoute
           : '/',
       routes: {
@@ -265,7 +265,7 @@ class _LibraryState extends State<Library> {
         if (Platform.isWindows) {
           windowsLaunchChannel.setMessageHandler((value) async {
             if (!mounted || value is! String) return null;
-            if (value == '--reader' || value == '--manashelf') {
+            if (value == '--reader' || isServerLaunch(value)) {
               final desktop = widget.desktopKey?.currentContext;
               final navigator = Navigator.of(context);
               if (value == '--reader') {
@@ -948,7 +948,7 @@ class _LibraryState extends State<Library> {
                   title: const Text('Wi-Fi sync'),
                   subtitle: Text(
                     (wireless as ReaderLink).pc == null
-                        ? 'Pair once with ManaShelf on your PC'
+                        ? 'Pair once with ManaServer on your PC'
                         : 'Manage downloads and reading progress',
                   ),
                   trailing: const Icon(Icons.chevron_right),
@@ -999,8 +999,8 @@ class _LibraryState extends State<Library> {
               if (manager == null && !private)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const BrandMark('manashelf', 26),
-                  title: const Text('ManaShelf for Windows'),
+                  leading: const BrandMark('manaserver', 26),
+                  title: const Text('ManaServer for Windows'),
                   subtitle: const Text(
                     'Optional tools for organizing books on your PC.',
                   ),
@@ -1014,7 +1014,7 @@ class _LibraryState extends State<Library> {
                 private
                     ? 'Clear books, progress and ratings from the private library only. The PIN stays in place.'
                     : 'Clear books, progress and ratings from your main library. Private books and original files stay in place.'
-                          '${manager == null ? "" : " ManaShelf sources stay connected."}',
+                          '${manager == null ? "" : " ManaServer sources stay connected."}',
               ),
             ],
           ),
@@ -1506,7 +1506,7 @@ class _LibraryState extends State<Library> {
         if (selecting) setState(endSelection);
         final next = host.enabled && host.active
             ? 'Ready for the next Wi-Fi sync.'
-            : 'Turn on sharing in ManaShelf to deliver.';
+            : 'Turn on sharing in ManaServer to deliver.';
         snack(
           'Queued ${batch.length} for Mana Reader ${shortId(target)}. $next',
         );
@@ -1922,7 +1922,7 @@ class _LibraryState extends State<Library> {
           addFolder: bookFolder,
           transfer: wifi,
           openShelf: openManager,
-          hasManaShelf: manager != null,
+          hasManaServer: manager != null,
           paired: hasPairedPc,
         );
 
@@ -2073,7 +2073,7 @@ class _LibraryState extends State<Library> {
   }
 
   Widget toolbar(bool narrow, bool hasBooks) {
-    const shelfLabel = 'ManaShelf';
+    const shelfLabel = 'ManaServer';
     final width = MediaQuery.sizeOf(context).width;
     final scaled = MediaQuery.textScalerOf(context).scale(14);
     final labels = width >= 1040 && scaled <= 17;
@@ -2112,14 +2112,14 @@ class _LibraryState extends State<Library> {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
               ),
               onPressed: openManager,
-              icon: const BrandMark('manashelf', 24),
+              icon: const BrandMark('manaserver', 24),
               label: Text(shelfLabel),
             )
           else
             IconButton(
-              tooltip: 'Open ManaShelf',
+              tooltip: 'Open ManaServer',
               onPressed: openManager,
-              icon: const BrandMark('manashelf', 28),
+              icon: const BrandMark('manaserver', 28),
             ),
         if (narrow)
           PopupMenuButton<String>(
@@ -2890,7 +2890,7 @@ class _LibraryState extends State<Library> {
 
   @override
   Widget build(BuildContext context) {
-    // A direct ManaShelf launch can import books before Reader first appears.
+    // A direct ManaServer launch can import books before Reader first appears.
     // Refresh this view when its route becomes current, including that first pop.
     if (manager != null) ModalRoute.isCurrentOf(context);
     if (_startingDocument) {

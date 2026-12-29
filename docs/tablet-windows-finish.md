@@ -1,4 +1,4 @@
-# Mana Reader and ManaShelf release checklist
+# Mana Reader and ManaServer release checklist
 
 This updates the [Preview 12 phase table](tablet-preview.md#engineering-handoff) through Sync Preview 20 for tablet and Windows. A feature in a preview may still need a physical device test or a store build. This checklist records local evidence only.
 

@@ -1,6 +1,6 @@
-# Mana Reader and ManaShelf for Mac
+# Mana Reader and ManaServer for Mac
 
-The Mac preview shares the Flutter app, ManaShelf manager, and Dart library with Windows. It targets Apple silicon and macOS 13 or later. The Xcode product is `Mana Reader.app`. Open ManaShelf from the library to use the Connections tab. No server is required.
+The Mac preview shares the Flutter app, ManaServer manager, and Dart library with Windows. It targets Apple silicon and macOS 13 or later. The Xcode product is `Mana Reader.app`. Open ManaServer from the library to use the Connections tab. No server is required.
 
 ## Test on a Mac
 
@@ -18,10 +18,10 @@ The first command generates icons from the reader artwork, builds and smoke-test
 
 The same steps work on a rented Apple silicon desktop or in a Grok Build macOS Cloud Agent. Start from the pull request branch. In Grok Build select the repository, **Run on → Cloud → macOS**, then choose Xcode 26.6 if available. Use this task for a disposable VM. Keep real libraries and credentials off the VM.
 
-> Work in the current checkout. Do not push, publish, or change signing settings. Use Flutter 3.44.1, Xcode, CocoaPods and CMake. Run the three commands in the Test on a Mac section of docs/macos-preview.md, then run the interactive checks below with a disposable two-page CBZ made from copies of assets/manareader.png and assets/manashelf.png. Return the commit SHA, macOS version, screenshots, pass/fail for each check and the first error for any failure. Identify any tests you could not run.
+> Work in the current checkout. Do not push, publish, or change signing settings. Use Flutter 3.44.1, Xcode, CocoaPods and CMake. Run the three commands in the Test on a Mac section of docs/macos-preview.md, then run the interactive checks below with a disposable two-page CBZ made from copies of assets/manareader.png and assets/manaserver.png. Return the commit SHA, macOS version, screenshots, pass/fail for each check and the first error for any failure. Identify any tests you could not run.
 
-1. Open the sample comic, navigate to page two and return to the library. Resize the window and open ManaShelf from the compact toolbar.
-2. Copy the sample to a folder outside the app container. Include a subfolder with a Unicode name. Watch the parent in ManaShelf. Choose **Add to Mana Reader → Read in place**. Verify the original bytes and modification dates are unchanged.
+1. Open the sample comic, navigate to page two and return to the library. Resize the window and open ManaServer from the compact toolbar.
+2. Copy the sample to a folder outside the app container. Include a subfolder with a Unicode name. Watch the parent in ManaServer. Choose **Add to Mana Reader → Read in place**. Verify the original bytes and modification dates are unchanged.
 3. Quit and relaunch the same build. Confirm the watched folder and linked comic reopen without a second picker. Stop watching the folder and relaunch again. A linked comic should still open. Remove the link and confirm the original survives.
 4. Choose individual files through **Add books**, check **Copy into library**, and confirm the copy opens with the source offline. For a disconnected linked source, reconnect and reselect the same path. Check that saved reading progress survives.
 5. Export a tablet copy into a chosen folder. Verify the output opens and keeps page order. Repeat with an existing name and verify that the original file remains unchanged.

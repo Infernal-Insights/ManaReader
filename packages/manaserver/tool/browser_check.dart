@@ -6,9 +6,9 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:manashelf_server/connections.dart';
-import 'package:manashelf_server/server.dart';
-import 'package:manashelf_server/web.dart';
+import 'package:manaserver/connections.dart';
+import 'package:manaserver/server.dart';
+import 'package:manaserver/web.dart';
 import 'package:mana_core/wifi_identity.dart';
 import 'package:path/path.dart' as p;
 
@@ -24,11 +24,11 @@ Future<void> main() async {
     final path = switch (p.extension(name)) {
       '.ttf' => p.join('assets', 'fonts'),
       '.png' => 'assets',
-      _ => p.join('packages', 'manashelf_server', 'web'),
+      _ => p.join('packages', 'manaserver', 'web'),
     };
     File(p.join(project.path, path, name)).copySync(p.join(assets.path, name));
   }
-  final logo = File(p.join(assets.path, 'manashelf.png')).readAsBytesSync();
+  final logo = File(p.join(assets.path, 'manaserver.png')).readAsBytesSync();
   final fixture = Archive()
     ..addFile(ArchiveFile('cover.png', logo.length, logo));
   final bytes = ZipEncoder().encode(fixture);
@@ -46,6 +46,7 @@ Future<void> main() async {
   final web = await WebConsole.start(
     host,
     assets: assets,
+    ollamaModels: () async => 0,
     port: 0,
     advertise: '192.168.1.10',
     connections: (shelf) => Connections(

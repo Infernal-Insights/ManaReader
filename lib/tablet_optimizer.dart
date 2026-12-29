@@ -307,7 +307,7 @@ String _encoder() {
   }
   if (!Platform.isWindows) {
     throw const FormatException(
-      'Create tablet copies in ManaShelf for Windows.',
+      'Create tablet copies in ManaServer for Windows.',
     );
   }
   var exe = p.join(

@@ -101,7 +101,7 @@ class FeedDownloader {
       }
       final request = http.Request('GET', url)
         ..followRedirects = false
-        ..headers['User-Agent'] = 'ManaShelf/1.0';
+        ..headers['User-Agent'] = 'ManaServer/1.0';
       final response = await _client.send(request).timeout(_timeout);
       final length = response.contentLength;
       final status = response.statusCode;

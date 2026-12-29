@@ -295,7 +295,7 @@ summary:hover, details[open] summary { color: var(--teal); }
   .jackets .cover:hover { z-index: 3; transform: translateY(-12%) rotate(0deg) scale(1.06); }
 }
 
-/* ManaShelf */
+/* ManaServer */
 .shelf { background: var(--ice); }
 .shelf-intro {
   grid-template-columns: 1fr 1.1fr;

@@ -65,7 +65,18 @@ Future<void> serveAdmin(
         command == 'health' ||
         command == 'scan') {
       if (command == 'scan') await host.scan();
-      socket.writeln('ManaShelf ready. ${host.summary}.');
+      if (web != null && command != 'scan') {
+        final models = await web.ollamaModels();
+        if (models == null) {
+          socket.writeln(
+            'ERROR Ollama unavailable. Check docker compose ps ollama.',
+          );
+          if (command == 'health') return;
+        } else if (command == 'status') {
+          socket.writeln('Ollama connected. Local models: $models.');
+        }
+      }
+      socket.writeln('ManaServer: ${host.summary}.');
       if (command == 'status') {
         for (final id in host.peers) {
           socket.writeln(id);
