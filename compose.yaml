@@ -4,7 +4,7 @@ services:
     build:
       context: .
       dockerfile: packages/manaserver/Dockerfile
-    image: manaserver:0.4.0
+    image: manaserver:0.5.0
     depends_on:
       ollama:
         condition: service_healthy

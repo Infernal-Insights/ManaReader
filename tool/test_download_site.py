@@ -14,9 +14,11 @@ from promote_macos import promote, RELEASE
 from test_promote_macos import DIGEST, IMAGE, URL
 
 
+WINDOWS_VERSION = "1.0.15"
+SERVER_VERSION = "0.5.0"
 WINDOWS = ("https://github.com/Infernal-Insights/ManaReader/releases/download/"
-           "v1.0.9-windows-preview/Mana-Reader-Windows-x64.msi")
-SERVER_RELEASE = "https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/"
+           f"v{WINDOWS_VERSION}-windows-preview/Mana-Reader-Windows-x64.msi")
+SERVER_RELEASE = f"https://github.com/ManaReader/ManaServer/releases/download/v{SERVER_VERSION}/"
 
 
 class Page(HTMLParser):
@@ -65,6 +67,12 @@ class DownloadSiteTest(unittest.TestCase):
         notes = WINDOWS.replace("/download/", "/tag/").rsplit("/", 1)[0]
         self.assertIn(notes, downloads.links)
         self.assertIn(SERVER_RELEASE + "compose.pull.yaml", downloads.links)
+        self.assertIn(SERVER_RELEASE.replace("/download/", "/tag/").rstrip("/"), downloads.links)
+        self.assertIn("open-pairing", pages["/server/"].ids)
+        self.assertIn("open-pairing", pages["/support/windows/"].ids)
+        for version in (WINDOWS_VERSION, SERVER_VERSION):
+            self.assertIn(version, "".join(downloads.text_parts))
+            self.assertIn(version, "".join(pages["/"].text_parts))
         self.assertIn("../server/#install", downloads.links)
         self.assertIn("../support/windows/#install", downloads.links)
         self.assertIn("../macos/", downloads.links)
@@ -105,7 +113,9 @@ class DownloadSiteTest(unittest.TestCase):
         site = Path(__file__).resolve().parents[1] / "site"
         source = (site / "server/index.html").read_text(encoding="utf-8")
         page = Page(source)
-        kit = "ManaServer-Docker-0.4.0.tar.gz"
+        kit = f"ManaServer-Docker-{SERVER_VERSION}.tar.gz"
+        compose = (site.parent / "compose.pull.yaml").read_text(encoding="utf-8")
+        self.assertIn(f"image: ghcr.io/manareader/manaserver:{SERVER_VERSION}\n", compose)
         for name in ("compose.pull.yaml", "compose.private.yaml", kit, kit + ".sha256"):
             self.assertIn(SERVER_RELEASE + name, page.links)
         commands = "".join(page.text_parts)

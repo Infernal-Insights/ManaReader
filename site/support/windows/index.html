@@ -39,7 +39,7 @@
           <h1>Windows setup guide</h1>
           <p>Mana Server and Mana Reader share one installer. The current preview is unsigned, so Windows may show a warning.</p>
           <a class="button" href="../../download/#windows">Get the Windows installer<svg class="icon" aria-hidden="true"><use href="../../assets/icons.svg#right"></use></svg></a>
-          <p class="version">In preview 1.0.9, the Start menu shortcut still uses the previous name and icon for Mana Server.</p>
+          <p class="version">Preview 1.0.15 · <a href="#open-pairing">Set up Open pairing</a></p>
         </div>
         <img src="../../assets/desktop-reader.webp" alt="" width="1080" height="720">
       </div>
@@ -128,6 +128,13 @@
         <summary>How do I organize several books at once?</summary>
         <p id="categories">Select the books in your library and choose <strong>Add labels</strong> to apply a genre, subgenre or category to the whole selection. Try “Rainy day reads” for a mix of comforting favorites or “Read next” for a short list of books you’ve been meaning to start.</p>
       </details>
+      <h2 id="open-pairing">Open pairing on your home network</h2>
+      <p>By default, you approve each new reader. On a trusted home network, you can let readers join without a QR code or comparison code.</p>
+      <ol>
+        <li>On your PC, choose <strong>Mana Server → Connections → Wi-Fi sync → Open pairing</strong> and confirm <strong>Turn on</strong>.</li>
+        <li>In a compatible version of Mana Reader on your phone or tablet, tap <strong>Mana Server</strong> and select your PC. If it doesn’t appear, choose <strong>Enter server address manually</strong> and use the address shown on your PC.</li>
+      </ol>
+      <p>Anyone who can reach Mana Server on your local network can join, download public books and sync reading progress. Private delivery still requires permission. Open pairing stays on after a restart. Turn it off before joining a shared network. Existing readers stay paired.</p>
       <h2 id="transfer">Send books to an Android test device</h2>
       <p>These steps require the Android closed test build. To send a book once, connect both devices to the same trusted Wi-Fi network.</p>
       <ol>
@@ -138,7 +145,7 @@
       <details>
         <summary>Can I keep a series in sync?</summary>
         <p>On Windows, open <strong>Mana Server → Connections → Wi-Fi sync → Pair a reader</strong>. Open <strong>Library settings → Wi-Fi sync</strong> on Android. Select the PC, compare the codes and choose what to share.</p>
-        <p>On a trusted home network, builds with <strong>Open pairing</strong> let you turn it on under <strong>Connections → Wi-Fi sync</strong>. In an updated Mana Reader, choose the server to join without a code. Anyone on your local network can then pair and sync public books. Private delivery still requires permission.</p>
+        <p>On your home network, you can also use <a href="#open-pairing">Open pairing</a> to join without a code.</p>
         <p>To keep your place across devices, turn on <strong>Sync reading progress</strong> on both. Add the same file to both main libraries. <a href="../../support/#sync">See which reading details sync</a>.</p>
       </details>
       <details>

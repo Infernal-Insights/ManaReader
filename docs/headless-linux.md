@@ -90,9 +90,9 @@ docker compose exec manaserver /manaserver login
 The source kit builds Mana Server and pulls the same required Ollama image. Place the checksum beside the archive, then run these commands.
 
 ```sh
-sha256sum -c ManaServer-Docker-0.4.0.tar.gz.sha256
-tar -xzf ManaServer-Docker-0.4.0.tar.gz
-cd ManaServer-Docker-0.4.0
+sha256sum -c ManaServer-Docker-0.5.0.tar.gz.sha256
+tar -xzf ManaServer-Docker-0.5.0.tar.gz
+cd ManaServer-Docker-0.5.0
 mkdir books
 docker compose up -d --build --wait
 docker compose exec manaserver /manaserver login
@@ -131,7 +131,7 @@ For SMB, mount the share read-only on Linux and use it as a library folder. The 
 
 ### Open pairing for a trusted home network
 
-Open pairing requires updated builds of both Mana Server and Mana Reader. If you use the 0.4.0 release image, follow the approval steps below or [build from the current source](#build-from-source).
+Open pairing is optional and starts off. Use Mana Server 0.5.0 or later with a version of Mana Reader that supports Open pairing. For older readers, leave approval on and follow the steps below.
 
 1. Set the [LAN address](#use-a-pc-or-tablet-on-the-lan) for your server. In the signed-in console, select **Devices → Open pairing → Turn on**.
 2. On each phone or tablet, tap **Mana Server** or **Library settings → Wi-Fi sync**. Choose the server, or enter the **Reader address** shown under Devices, such as `192.168.1.20:49736`. Docker networking can prevent automatic discovery.

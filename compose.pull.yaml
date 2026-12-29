@@ -1,7 +1,7 @@
 name: manaserver
 services:
   manaserver:
-    image: ghcr.io/manareader/manaserver:0.4.0
+    image: ghcr.io/manareader/manaserver:0.5.0
     depends_on:
       ollama:
         condition: service_healthy
