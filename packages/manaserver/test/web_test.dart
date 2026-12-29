@@ -74,6 +74,46 @@ void main() {
     return result['token'];
   }
 
+  test(
+    'only a signed-in administrator can change the current pairing mode',
+    () async {
+      final token = await login();
+      final before = await api('status', token: token);
+      expect(before['openPairing'], isFalse);
+      final args = {'enabled': true, 'revision': before['revision']};
+      await api('openPairing', args: args, status: 401);
+      expect(host.openPairing, isFalse);
+      await api('pair', token: token);
+      final opened = await api('openPairing', args: args, token: token);
+      expect(opened['openPairing'], isTrue);
+      expect(host.inviting, isFalse);
+      final fresh = await api(
+        'session',
+        token: token,
+        args: {'devices': true, 'revision': before['revision']},
+      );
+      expect(fresh['openPairing'], isTrue);
+      expect(
+        await api(
+          'session',
+          token: token,
+          args: {'devices': true, 'revision': fresh['revision']},
+        ),
+        isEmpty,
+      );
+      await api('pair', token: token, status: 409);
+      await api('status', status: 401);
+      await api('openPairing', args: args, token: token, status: 409);
+      final closed = await api(
+        'openPairing',
+        token: token,
+        args: {'enabled': false, 'revision': opened['revision']},
+      );
+      expect(closed['openPairing'], isFalse);
+      expect((await api('pair', token: token))['active'], true);
+    },
+  );
+
   void noStoredSecrets(List<String> values) {
     for (final file in data.listSync(recursive: true).whereType<File>()) {
       final contents = file.readAsStringSync();

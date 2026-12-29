@@ -217,7 +217,9 @@ class Connections extends StatelessWidget {
       _entry(
         'Wi-Fi sync',
         Icons.sync_rounded,
-        host.devices.isEmpty
+        host.openPairing && host.enabled
+            ? 'Open pairing · Readers can join without approval'
+            : host.devices.isEmpty
             ? 'Pair a reader to share books and reading progress'
             : 'Manage paired readers and shared folders',
         () => openWifi(context, host),

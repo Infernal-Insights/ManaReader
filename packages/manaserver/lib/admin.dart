@@ -33,7 +33,18 @@ Future<void> serveAdmin(
     } else if (command == 'lock' && web != null) {
       web.lock();
       socket.writeln('All web sessions closed.');
+    } else if (command == 'pairing open' || command == 'pairing approval') {
+      host.setOpenPairing(command == 'pairing open');
+      socket.writeln(
+        host.openPairing
+            ? 'Open pairing enabled. Local readers can join and sync public books without approval.'
+            : 'New readers require approval. Existing pairings are unchanged.',
+      );
     } else if (command == 'pair') {
+      if (host.openPairing) {
+        socket.writeln('Open pairing is on. Connect from Mana Reader.');
+        return;
+      }
       final invite = host.invite();
       invitation = invite;
       socket.writeln(
@@ -78,6 +89,9 @@ Future<void> serveAdmin(
       }
       socket.writeln('Mana Server: ${host.summary}.');
       if (command == 'status') {
+        socket.writeln(
+          'Pairing: ${host.openPairing ? "Open" : "Approval required"}',
+        );
         for (final id in host.peers) {
           socket.writeln(id);
         }

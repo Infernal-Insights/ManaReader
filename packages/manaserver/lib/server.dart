@@ -153,6 +153,14 @@ class HeadlessShelf {
       '$count ${count == 1 ? "book" : "books"}, $skipped skipped, '
       '${_peers.length} ${_peers.length == 1 ? "reader" : "readers"}';
   bool get pairing => _window?.isActive == true && _pending == null;
+  bool get openPairing => sharing.openPairing;
+
+  void setOpenPairing(bool value) {
+    if (_closed) throw StateError('Server closed.');
+    sharing.setOpenPairing(value);
+    if (value) cancel();
+  }
+
   File get _devices => File(p.join(_data, 'readers.json'));
   File _progress(String digest) =>
       File(p.join(_data, 'reading', '$digest.json'));
@@ -283,7 +291,7 @@ class HeadlessShelf {
     Duration duration = const Duration(minutes: 2),
     String? number,
   }) {
-    if (_closed || _invitation != null) {
+    if (_closed || openPairing || _invitation != null) {
       throw StateError('Pairing unavailable.');
     }
     _number = number;
@@ -310,22 +318,36 @@ class HeadlessShelf {
     if (_closed || !identical(_pending, request) || _window?.isActive != true) {
       return false;
     }
-    if (!_peers.containsKey(request.id)) {
-      sharing.update(
-        request.id,
-        label:
-            name ??
-            request.name ??
-            'Reader ${request.id.substring(0, 6).toUpperCase()}',
-      );
-    }
-    _trust(request.id, request._cert);
-    saveJson(_devices, {..._peers, request.id: request._cert});
-    _peers[request.id] = request._cert;
+    _register(
+      request.id,
+      request._cert,
+      name ??
+          request.name ??
+          'Reader ${request.id.substring(0, 6).toUpperCase()}',
+    );
     _pending = null;
     request._decision.complete(true);
     cancel();
     return true;
+  }
+
+  void _register(String id, String cert, String name) {
+    // Pairing again cannot reset a pause or change any existing grants.
+    if (_peers.containsKey(id)) return;
+    _trust(id, cert);
+    sharing.update(id, label: name);
+    saveJson(_devices, {..._peers, id: cert});
+    _peers[id] = cert;
+  }
+
+  Future<void> _join(HttpRequest request) async {
+    if (!openPairing) throw const _Status(403);
+    final reader = openReader(await _body(request, 4096));
+    if (_closed || !openPairing || sharing.isPaused(reader.id)) {
+      throw const _Status(403);
+    }
+    _register(reader.id, reader.cert, reader.name);
+    _reply(request.response, {'ok': true, 'openPairing': true});
   }
 
   bool forget(String id) {
@@ -383,9 +405,10 @@ class HeadlessShelf {
       final get = request.method == 'GET';
       final post = request.method == 'POST';
       if (get && path == '/pair-ready') {
-        _reply(response, {'open': pairing});
+        _reply(response, {'open': pairing, 'openPairing': openPairing});
         return;
       }
+      if (post && path == '/pair-open') return await _join(request);
       if (post && path == '/pair') return await _pair(request);
       final cert = request.certificate;
       if (cert == null) throw const _Status(403);

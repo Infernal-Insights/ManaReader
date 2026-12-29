@@ -245,6 +245,7 @@ class WebConsole {
       'revision': library.revision,
       'lastScan': host.lastScan,
       'devices': host.devices,
+      'openPairing': host.openPairing,
       'browsers': [
         for (final browser in _sessions.values)
           {
@@ -395,7 +396,16 @@ class WebConsole {
         if (!host.forget(args['id'] as String)) {
           throw const Notice('This reader is no longer paired.');
         }
+      case 'openPairing':
+        if (args['revision'] != host.sharing.revision ||
+            args['enabled'] is! bool) {
+          throw const Notice('Refresh Devices before changing pairing.');
+        }
+        host.setOpenPairing(args['enabled'] as bool);
       case 'pair':
+        if (host.openPairing) {
+          throw const Notice('Open pairing is on. Connect from Mana Reader.');
+        }
         if (host.inviting) {
           throw const Notice('Another pairing window is already open.');
         }
@@ -553,7 +563,11 @@ class WebConsole {
         return;
       }
       if (action == 'session') {
-        json({}); // Revocation checks must not extend an idle session.
+        // Keep the Devices view current without extending an idle session.
+        final refresh =
+            args['devices'] == true &&
+            args['revision'] != host.sharing.revision;
+        json(refresh ? _status(s, req) : {});
         return;
       }
       s.last = _now();

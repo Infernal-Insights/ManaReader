@@ -94,6 +94,8 @@ class ShelfHost extends WifiNode {
   bool get active => _server != null;
   int? get boundPort => _server?.port;
   bool get enabled => settings['enabled'] == true;
+  bool get openPairing => settings['openPairing'] == true;
+  bool get _acceptingOpen => openPairing && enabled && active && !closed;
   Map get devices => settings.putIfAbsent('peers', () => <String, dynamic>{});
   String get label => 'Mana Server ${shortId(identity!.pin)}';
   final _indexes = <String, Map<String, _Source>>{};
@@ -107,7 +109,7 @@ class ShelfHost extends WifiNode {
   Future<void> start() async {
     try {
       restore();
-      if (enabled && devices.isNotEmpty) await _listen();
+      if (enabled && (openPairing || devices.isNotEmpty)) await _listen();
     } catch (_) {
       changed('Couldn’t restore Wi-Fi sync. Check device storage.');
     }
@@ -207,9 +209,35 @@ class ShelfHost extends WifiNode {
     }
   }
 
+  Future<void> setOpenPairing(bool value) async {
+    if (closed || value == openPairing) return;
+    final previous = enabled;
+    settings['openPairing'] = value;
+    settings['enabled'] = devices.isEmpty ? value : previous;
+    try {
+      save();
+    } catch (_) {
+      settings['openPairing'] = !value;
+      settings['enabled'] = previous;
+      rethrow;
+    }
+    if (value && pairing) cancelPairing();
+    if (!enabled) {
+      changed(
+        devices.isEmpty ? 'New readers require approval.' : 'Sharing paused',
+      );
+      await _stop();
+    } else if (active) {
+      changed('Ready on your local network');
+    } else {
+      await _listen();
+    }
+  }
+
   Future<void> allowPairing() async {
+    if (openPairing) return;
     await _listen();
-    if (!active || closed || starting) return;
+    if (openPairing || !active || closed || starting) return;
     _timer?.cancel();
     _timer = Timer(const Duration(minutes: 2), cancelPairing);
     changed();
@@ -219,7 +247,7 @@ class ShelfHost extends WifiNode {
     _timer?.cancel();
     pending?.reply.complete(false);
     pending = null;
-    if (!enabled || devices.isEmpty) unawaited(_stop());
+    if (!enabled || (!openPairing && devices.isEmpty)) unawaited(_stop());
     changed();
   }
 
@@ -361,7 +389,7 @@ class ShelfHost extends WifiNode {
     seen.remove(id);
     pairedProtocol.remove(id);
     _indexes.remove(id);
-    if (devices.isEmpty) settings['enabled'] = false;
+    if (devices.isEmpty && !openPairing) settings['enabled'] = false;
     await _stop();
     save();
     if (enabled) await _listen();
@@ -401,6 +429,31 @@ class ShelfHost extends WifiNode {
   void dispose() {
     super.dispose();
     unawaited(_stop());
+  }
+
+  Future<void> _join(HttpRequest req) async {
+    if (!_acceptingOpen) throw const _Status(403);
+    final reader = openReader(await _readJson(req, 4096));
+    // The owner can close pairing while a request body is in flight.
+    if (!_acceptingOpen) throw const _Status(403);
+    if (!devices.containsKey(reader.id)) {
+      _trust(reader.cert);
+      devices[reader.id] = {
+        'cert': reader.cert,
+        'name': reader.name,
+        'library': true,
+        'folders': manager.visibleRoots.toList(),
+      };
+      try {
+        save();
+      } catch (_) {
+        devices.remove(reader.id);
+        rethrow;
+      }
+      changed('Mana Reader ${shortId(reader.id)} paired on this network.');
+    }
+    // A retry must never replace a reader's existing access selections.
+    _reply(req, {'ok': true, 'openPairing': true});
   }
 
   Future<void> _pair(HttpRequest req) async {
@@ -652,6 +705,15 @@ class ShelfHost extends WifiNode {
       final address = req.connectionInfo!.remoteAddress;
       localAddress(address.address);
       final path = req.uri.path;
+      if (path == '/pair-ready' && req.method == 'GET') {
+        req.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+        _reply(req, {
+          'open': pairing && pending == null,
+          'openPairing': _acceptingOpen,
+        });
+        return;
+      }
+      if (path == '/pair-open' && req.method == 'POST') return await _join(req);
       if (path == '/pair' && req.method == 'POST') return await _pair(req);
       final cert = req.certificate;
       if (cert == null || !enabled) throw const _Status(403);

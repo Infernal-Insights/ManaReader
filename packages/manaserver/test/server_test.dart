@@ -73,6 +73,61 @@ void main() {
   });
 
   test(
+    'Open pairing persists, keeps TLS and preserves reader permissions',
+    () async {
+      final body = {'cert': identity['cert'], 'name': 'Tablet'};
+      expect(server.openPairing, isFalse);
+      expect((await call(anonymous, '/pair-open', body)).code, 403);
+      final pending = server.invite();
+      server.setOpenPairing(true);
+      expect(await pending, isNull);
+      expect(() => server.invite(), throwsStateError);
+      await server.close();
+      server = await HeadlessShelf.start(library: books, data: data, port: 0);
+      anonymous = client();
+      expect(server.openPairing, isTrue);
+      final status = jsonDecode((await call(anonymous, '/pair-ready')).text);
+      expect(status['openPairing'], isTrue);
+      expect(status['open'], isFalse);
+      expect((await call(anonymous, '/pair', body)).code, 403);
+      for (final bad in [
+        {...body, 'cert': 'bad'},
+        {...body, 'name': 'Bad\nname'},
+        {...body, 'number': 'stale'},
+        {...body, 'name': 'x' * 81},
+      ]) {
+        expect((await call(anonymous, '/pair-open', bad)).code, 400);
+      }
+      expect(server.devices, isEmpty);
+      expect(
+        (await call(anonymous, '/pair-open', {...body, 'private': true})).code,
+        200,
+      );
+      expect(server.devices.single['name'], 'Tablet');
+      expect(server.devices.single['private'], isFalse);
+      expect((await call(anonymous, '/books')).code, 403);
+      final reader = client(paired: true);
+      expect((await call(reader, '/books')).code, 200);
+      expect((await call(reader, '/private-books')).code, 403);
+      final id = server.peers.single;
+      server.sharing.update(id, label: 'Renamed', paused: true);
+      expect((await call(anonymous, '/pair-open', body)).code, 403);
+      expect((await call(reader, '/books')).code, 403);
+      server.sharing.update(id, label: 'Renamed', private: true);
+      expect((await call(anonymous, '/pair-open', body)).code, 200);
+      expect(server.devices.single['name'], 'Renamed');
+      expect(server.devices.single['private'], isTrue);
+      expect(server.forget(id), isTrue);
+      expect((await call(reader, '/books')).code, 403);
+      expect((await call(anonymous, '/pair-open', body)).code, 200);
+      expect((await call(reader, '/private-books')).code, 403);
+      server.setOpenPairing(false);
+      expect((await call(anonymous, '/pair-open', body)).code, 403);
+      expect((await call(reader, '/books')).code, 200);
+    },
+  );
+
+  test(
     'closed by default, rejected, expired and cancelled requests grant nothing',
     () async {
       expect(server.count, 0);
@@ -344,6 +399,11 @@ void main() {
       models = 2;
       expect(await run('health'), startsWith('Mana Server'));
       expect(await run('status'), contains('Local models: 2.'));
+      expect(await run('pairing open'), contains('Open pairing enabled'));
+      expect(await run('status'), contains('Pairing: Open'));
+      expect(await run('pair'), contains('Open pairing is on'));
+      expect(await run('pairing approval'), contains('require approval'));
+      expect(server.openPairing, isFalse);
       final first = await open('pair');
       await first.first;
       first.destroy();

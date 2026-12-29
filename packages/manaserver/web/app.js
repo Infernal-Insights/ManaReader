@@ -186,7 +186,16 @@ function signOut(message = '') {
 function checkIdle() {
   if (!token) return;
   if (Date.now() >= idleUntil) return signOut('Your session expired. Sign in to continue.');
-  if (!document.hidden) api('session').catch(() => {});
+  if (document.hidden) return;
+  const seen = state;
+  const devices = view.tab === 'devices' && !modal.open;
+  api('session', { devices, revision: seen?.revision })
+    .then((fresh) => {
+      if (!fresh.devices || state !== seen || view.tab !== 'devices' || modal.open) return;
+      state = fresh;
+      render();
+    })
+    .catch(() => {});
 }
 window.addEventListener('pagehide', () => signOut());
 document.addEventListener('visibilitychange', checkIdle);
@@ -286,7 +295,9 @@ function render() {
   const scan = btn('scan', state.scanning ? 'Scanning…' : 'Scan library', 'primary', '', 'scan');
   $('#tools').innerHTML =
     view.tab === 'devices'
-      ? btn('pair', 'Pair reader', 'primary', '', 'plus')
+      ? state.openPairing
+        ? '<span class="pill public">Open pairing</span>'
+        : btn('pair', 'Pair reader', 'primary', '', 'plus')
       : view.tab === 'connections'
         ? btn('refresh', 'Refresh', 'secondary', '', 'scan')
         : scan;
@@ -573,8 +584,15 @@ function devices() {
     </div>`,
     )
     .join('');
-  return `<p class="intro">Pair Mana Reader to browse the library and sync reading progress. New readers get public books only.</p>
-    ${rows ? `<div class="panel">${rows}</div>` : empty('devices', 'No readers paired', 'Choose Pair reader and open Wi-Fi sync in the Mana Reader app.')}
+  const open = state.openPairing;
+  return `<p class="intro">New readers can browse public books and sync reading progress. Manage private access for each reader separately.</p>
+    <div class="panel"><div class="row pairing-access">
+      ${tile(open ? 'link' : 'lock', 'devices')}
+      <div class="grow"><strong>${open ? 'Open pairing' : 'Approval required'}</strong>
+      <span class="sub">${open ? 'Readers on this network can join without a QR code or approval.' : 'Approve each new reader, or allow instant pairing on a trusted home network.'}</span></div>
+      <div class="actions">${open ? btn('closePairing', 'Require approval') : btn('askOpen', 'Open pairing')}</div>
+    </div></div>
+    ${rows ? `<div class="panel">${rows}</div>` : empty('devices', 'No readers paired', open ? 'In Mana Reader, tap Mana Server and choose this server or enter the reader address below.' : 'Choose Pair reader and open Wi-Fi sync in the Mana Reader app.')}
     <div class="bar"><small>${state.endpoint ? 'Reader address · ' + esc(state.endpoint) : 'Reader port · ' + state.readerPort}</small>${btn('refresh', 'Refresh', '', '', 'scan')}</div>
     <div class="section"><h2>Browser sessions</h2>${btn('link', 'Link browser', 'secondary', '', 'link')}</div>
     <p class="hint">These browsers can manage all folders, including private books. Sign out any browser you no longer use.</p>
@@ -710,6 +728,7 @@ function askForget() {
   dialog(
     'Forget reader?',
     `<p>${esc(selected.name)} will need to pair again. Downloaded books stay on the device.</p>
+    ${state.openPairing ? '<p class="warn">This reader can rejoin for public books while Open pairing is on. To keep it disconnected, pause access instead.</p>' : ''}
     <div class="foot">${btn('editDevice', 'Back', '', selected.id)}${btn('remove', 'Forget reader', 'primary danger', selected.id)}</div>`,
   );
 }
@@ -1145,6 +1164,20 @@ async function click(action, value) {
       break;
     case 'remove':
       await update('forget', { id: value, revision: selected.revision }, 'Reader removed');
+      break;
+    case 'askOpen':
+      dialog(
+        'Turn on Open pairing?',
+        `<p>Use this only on a trusted home network. Anyone who can reach Mana Server on your network can join without approval, download public books and sync reading progress.</p>
+        <p>Private access and browser sign-in stay separate. This setting survives restarts. Requiring approval again keeps existing readers paired.</p>
+        <div class="foot">${btn('close', 'Cancel', '')}${btn('enablePairing', 'Turn on', 'primary', state.revision)}</div>`,
+      );
+      break;
+    case 'enablePairing':
+      await update('openPairing', { enabled: true, revision: Number(value) }, 'Open pairing enabled');
+      break;
+    case 'closePairing':
+      await update('openPairing', { enabled: false, revision: state.revision }, 'New readers require approval');
       break;
     case 'pair':
       await pair();

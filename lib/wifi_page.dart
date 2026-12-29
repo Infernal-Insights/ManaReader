@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -410,11 +411,50 @@ class _WifiPageState extends State<WifiPage> {
   List<Widget> desktop(ShelfHost host) {
     final request = host.pending;
     return [
-      section('Your paired readers'),
-      const Text(
-        'Choose a reader below to share your library or watched folders. On the tablet, open Mana Server and tap Download. To send individual books, use Files → Send to device. Private delivery is separate and off by default.',
-      ),
-      if (host.devices.isNotEmpty)
+      if (!host.pairing)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Open pairing'),
+          subtitle: Text(
+            host.openPairing
+                ? host.enabled
+                      ? 'Readers on this network can join without a code. Turn this off to require approval for new readers.'
+                      : 'Sharing is paused. Resume sharing to let readers join.'
+                : 'Off · Approve each reader. Turn on only for a trusted home network.',
+          ),
+          value: host.openPairing,
+          onChanged: host.starting
+              ? null
+              : (value) async {
+                  if (value &&
+                      !await confirm(
+                        'Turn on Open pairing?',
+                        'Anyone who can reach this server on your local network can pair without approval, download public books from your library and current watched folders, and sync reading progress. Private access stays separate.\n\nThis stays on after restart. Turning it off keeps existing readers paired.',
+                        'Turn on',
+                      )) {
+                    return;
+                  }
+                  if (!mounted) return;
+                  try {
+                    await host.setOpenPairing(value);
+                  } on FileSystemException {
+                    host.changed(
+                      'Couldn’t save pairing settings. Check device storage.',
+                    );
+                  }
+                },
+        ),
+      if (host.openPairing && host.active)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const BrandMark('manaserver', 32),
+          title: Text(host.label),
+          subtitle: SelectableText(
+            'In Mana Reader, tap Mana Server and choose this server.'
+            '${host.addresses.isEmpty ? "" : "\n${pcAddresses(host)}"}',
+          ),
+        ),
+      if (host.devices.isNotEmpty || host.openPairing)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Share on this network'),
@@ -427,6 +467,10 @@ class _WifiPageState extends State<WifiPage> {
           icon: const Icon(Icons.refresh),
           label: const Text('Retry sharing'),
         ),
+      section('Your paired readers'),
+      const Text(
+        'Choose a reader to manage its library and watched folders. Private delivery is off by default.',
+      ),
       for (final id in host.devices.keys.cast<String>())
         ExpansionTile(
           key: ValueKey(id),
@@ -469,7 +513,9 @@ class _WifiPageState extends State<WifiPage> {
               onPressed: () async {
                 if (await confirm(
                   'Forget this reader?',
-                  'This stops future access. Books already downloaded will stay on the device.',
+                  host.openPairing
+                      ? 'This removes access and private permissions. While Open pairing is on, this device can join again for public books. Downloaded copies stay on the device.'
+                      : 'This stops future access. Books already downloaded will stay on the device.',
                   'Forget',
                 )) {
                   await host.forget(id);
@@ -479,7 +525,9 @@ class _WifiPageState extends State<WifiPage> {
           ],
         ),
       const SizedBox(height: 16),
-      if (!host.pairing)
+      if (host.openPairing) ...[
+        if (host.devices.isEmpty) const Text('No paired readers yet.'),
+      ] else if (!host.pairing)
         FilledButton.icon(
           icon: const Icon(Icons.add_link_rounded),
           label: Text(host.starting ? 'Starting…' : 'Pair a reader'),
@@ -532,7 +580,10 @@ class _WifiPageState extends State<WifiPage> {
         ),
       ],
       history(),
-      if (host.active && !host.pairing && host.addresses.isNotEmpty)
+      if (host.active &&
+          !host.openPairing &&
+          !host.pairing &&
+          host.addresses.isNotEmpty)
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(host.label),
@@ -548,6 +599,12 @@ class _WifiPageState extends State<WifiPage> {
   String time(DateTime value) => MaterialLocalizations.of(
     context,
   ).formatTimeOfDay(TimeOfDay.fromDateTime(value));
+
+  void connectReader(ReaderLink link, String target) {
+    if (link.busy) return;
+    setState(() => showSettings = false);
+    unawaited(link.pair(target));
+  }
 
   List<Widget> pair(ReaderLink link) => [
     if (link.pairingCode != null) ...[
@@ -571,7 +628,7 @@ class _WifiPageState extends State<WifiPage> {
     ] else ...[
       section('Find Mana Server'),
       const Text(
-        'Connect both devices to the same Wi-Fi. In Mana Server, open Connections → Wi-Fi sync → Pair a reader.',
+        'Choose your server on the same Wi-Fi. Open servers connect immediately. Otherwise, start pairing in Connections → Wi-Fi sync on desktop or Devices on Docker.',
       ),
       if (link.found.isEmpty)
         const ListTile(
@@ -586,7 +643,7 @@ class _WifiPageState extends State<WifiPage> {
           title: Text(e.value),
           subtitle: Text(e.key),
           trailing: const Icon(Icons.chevron_right),
-          onTap: link.busy ? null : () => link.pair(e.key),
+          onTap: link.busy ? null : () => connectReader(link, e.key),
         ),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
@@ -791,7 +848,7 @@ class _WifiPageState extends State<WifiPage> {
         if (paired) {
           link.tryAddress(target);
         } else {
-          link.pair(target);
+          connectReader(link, target);
         }
       } on FormatException catch (e) {
         link.changed(e.message);

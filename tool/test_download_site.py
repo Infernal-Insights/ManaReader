@@ -23,6 +23,7 @@ class Page(HTMLParser):
     def __init__(self, source):
         super().__init__()
         self.ids = set()
+        self.cards = []
         self.text_parts = []
         self.links = []
         self.navigation = []
@@ -36,6 +37,8 @@ class Page(HTMLParser):
         attrs = dict(attrs)
         if "id" in attrs:
             self.ids.add(attrs["id"])
+            if tag == "article":
+                self.cards.append(attrs["id"])
         if tag == "a":
             self.links.append(attrs["href"])
             if "nav-download" in attrs.get("class", "").split():
@@ -55,6 +58,7 @@ class DownloadSiteTest(unittest.TestCase):
             route = "/" + path.relative_to(site).as_posix().removesuffix("index.html")
             pages[route] = Page(path.read_text(encoding="utf-8"))
         downloads = pages["/download/"]
+        self.assertEqual(downloads.cards, ["windows", "docker", "macos"])
         self.assertTrue({"windows", "macos", "docker", "download"} <= downloads.ids)
         self.assertEqual(downloads.links.count(WINDOWS), 1)
         self.assertIn(WINDOWS + ".sha256", downloads.links)

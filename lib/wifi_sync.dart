@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:basic_utils/basic_utils.dart' show CryptoUtils, X509Utils;
 import 'package:bonsoir/bonsoir.dart';
+import 'package:mana_core/wifi_pairing.dart' show openReader;
 import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';

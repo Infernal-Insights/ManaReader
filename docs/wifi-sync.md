@@ -4,6 +4,16 @@
 
 When your current tasks finish, close older Windows copies and open **Mana Server** in the Sync Preview 20 folder. On your tablet, install the Preview 20 APK over Mana Reader Preview. Choose **Update** and keep your existing library. If Android offers a separate install or asks to uninstall the app, stop and check which version you have. Fire store, Play store and preview builds use separate app identities. Keep your originals. A main-library backup excludes private books.
 
+## Open pairing on a trusted home network
+
+By default you approve each reader. To let readers join immediately, update both apps, then choose **Mana Server → Connections → Wi-Fi sync → Open pairing** on Windows or Mac. For Docker, use **Devices → Open pairing** in the [web console](headless-linux.md#pair-mana-reader).
+
+In Mana Reader, tap **Mana Server** or **Library settings → Wi-Fi sync** and select your server. If it does not appear, use **Enter server address manually** with the reader address shown on the server. No QR code, comparison code or approval is needed. Each reader remembers the server it selected.
+
+Anyone who can reach this server on your local network can join, download public books and sync reading progress. Desktop readers start with the public library and the current public watched folders. Manage each reader’s access separately. Private delivery still requires explicit permission and a Reader PIN.
+
+The setting persists across restarts and network changes. Turn it off before joining a shared network. Existing readers remain paired. To remove a device, turn Open pairing off and choose **Forget reader**. Copies already downloaded stay on the device.
+
 ## New sync controls
 
 Open **Connections → Wi-Fi sync** in Mana Server and expand the paired reader. On the tablet, use **Mana Server → ⚙** or **Library settings → Wi-Fi sync**. Both apps must be open and connected. New options start off.

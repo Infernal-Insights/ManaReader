@@ -344,9 +344,10 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
     _candidatePin = null;
   }
 
-  Future<void> pair(String address) async {
+  Future<void> pair(String address, {String? deviceName}) async {
     if (busy || pc != null) return;
     busy = true;
+    bool joiningOpen = false;
     final generation = ++_generation;
     changed('Contacting Mana Server…');
     try {
@@ -354,32 +355,65 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       identity ??= await WifiIdentity.load(newPair: true);
       final peer = await TransferPeer.inspect(uri);
       if (generation != _generation) return;
-      _candidate = uri;
-      _candidatePin = peer.fingerprint;
-      pairingCode = _compare(peer.fingerprint, identity!.pin);
-      changed('Compare this code in Mana Server. Only approve a match.');
       final connection = _current = _Connection(
         uri,
         peer.fingerprint,
         SecurityContext(),
         overrides,
       );
+      try {
+        final ready = await _readJson(
+          await connection.request('/pair-ready'),
+          1024,
+        );
+        if (generation != _generation) return;
+        // Older servers use "open" only for the timed approval window.
+        joiningOpen = ready['openPairing'] == true;
+        if (!joiningOpen && ready['open'] != true) {
+          changed('Choose Pair a reader in Mana Server, then try again.');
+          return;
+        }
+      } on _Status catch (error) {
+        // Older Mana Server releases do not have the readiness endpoint.
+        if (error.code != 403 && error.code != 404) rethrow;
+      }
+      if (generation != _generation) return;
+      _candidate = uri;
+      _candidatePin = peer.fingerprint;
+      if (joiningOpen) {
+        changed('Joining open Mana Server…');
+      } else {
+        pairingCode = _compare(peer.fingerprint, identity!.pin);
+        changed('Compare this code in Mana Server. Only approve a match.');
+      }
       final result = await _readJson(
         await connection.request(
-          '/pair',
-          data: {'cert': identity!.cert},
-          wait: const Duration(minutes: 2),
+          joiningOpen ? '/pair-open' : '/pair',
+          data: {
+            'cert': identity!.cert,
+            if (joiningOpen)
+              'name': deviceName ?? 'Mana Reader ${shortId(identity!.pin)}',
+          },
+          wait: joiningOpen ? _timeout : const Duration(minutes: 2),
         ),
         1024,
       );
-      if (generation != _generation || result['ok'] != true) return;
+      if (generation != _generation) return;
+      if (result['ok'] != true ||
+          (joiningOpen && result['openPairing'] != true)) {
+        throw const FormatException('Pairing was not accepted.');
+      }
       approved = true;
-      changed('Approval received. Do the codes match?');
+      if (!joiningOpen) {
+        changed('Approval received. Do the codes match?');
+      }
     } catch (_) {
       if (generation == _generation) {
         cancelPair();
         changed(
-          'Couldn’t pair. Choose Pair a reader in Mana Server and try again on the same Wi-Fi.',
+          joiningOpen
+              ? 'Couldn’t join. Check that Open pairing is on and this reader isn’t paused.'
+              : 'Couldn’t pair. Choose Pair a reader in Mana Server and try again on the same Wi-Fi.',
         );
       }
     } finally {
@@ -387,6 +421,9 @@ class ReaderLink extends WifiNode with WidgetsBindingObserver {
       _current = null;
       busy = false;
       changed();
+    }
+    if (joiningOpen && approved && generation == _generation) {
+      await confirmPair();
     }
   }
 

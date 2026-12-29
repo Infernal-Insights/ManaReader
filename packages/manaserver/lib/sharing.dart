@@ -36,6 +36,7 @@ class Sharing {
     if (!file.existsSync()) return;
     final data = jsonDecode(file.readAsStringSync()) as Json;
     if (data['version'] != 1) throw const FormatException();
+    _openPairing = data['openPairing'] == true;
     for (final entry in (data['rules'] as Json).entries) {
       final rule = Access.values.byName(entry.value);
       if (rule == Access.public) throw const FormatException();
@@ -63,10 +64,26 @@ class Sharing {
   final folders = <String, Json>{};
   Set<String> _folders = {};
   int revision = 0;
+  bool _openPairing = false;
+  bool get openPairing => _openPairing;
+
+  void setOpenPairing(bool value) {
+    if (value == _openPairing) return;
+    final previous = _openPairing;
+    _openPairing = value;
+    try {
+      _save();
+    } catch (_) {
+      _openPairing = previous;
+      rethrow;
+    }
+    revision++;
+  }
 
   void _save() {
     saveJson(file, {
       'version': 1,
+      'openPairing': _openPairing,
       'rules': _rules.map((path, rule) => MapEntry(path, rule.name)),
       'devices': _devices.map(
         (id, d) => MapEntry(id, {

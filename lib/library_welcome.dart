@@ -46,7 +46,9 @@ class LibraryWelcome extends StatelessWidget {
           title: paired ? manaServerName : 'Receive over Wi-Fi',
           description: paired
               ? 'Browse shared books and download them to read offline.'
-              : 'Get books from another device on your network.',
+              : hasManaServer
+              ? 'Get books from another device on your network.'
+              : 'Connect to Mana Server or receive a one-time transfer.',
           onTap: transfer,
         ),
         if (!hasManaServer && !paired) shelf,

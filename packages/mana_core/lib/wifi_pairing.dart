@@ -1,6 +1,33 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'wifi_identity.dart';
+
 const shelfPort = 49736;
+
+/// Open pairing skips human approval, never the reader's TLS identity.
+/// Keep this separate from /pair so a stale QR or comparison-code request
+/// cannot silently turn into a different kind of enrollment.
+({String cert, String id, String name}) openReader(Map<String, dynamic> body) {
+  final cert = body['cert'];
+  final name = body['name'];
+  if (cert is! String ||
+      body.containsKey('number') ||
+      name is! String ||
+      name.trim().isEmpty ||
+      name.length > 80 ||
+      RegExp(r'[\x00-\x1f\x7f]').hasMatch(name)) {
+    throw const FormatException('Invalid reader.');
+  }
+  final id = certificatePin(cert);
+  // Validate a single certificate before touching the live trust store.
+  try {
+    SecurityContext().setTrustedCertificatesBytes(utf8.encode(cert));
+  } on TlsException {
+    throw const FormatException('Invalid reader certificate.');
+  }
+  return (cert: cert, id: id, name: name.trim());
+}
 
 /// Discovery is just a hint. Use only literal LAN addresses and always
 /// authenticate the full certificate again, even for a remembered endpoint.

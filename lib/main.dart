@@ -2075,16 +2075,15 @@ class _LibraryState extends State<Library> {
   Widget toolbar(bool narrow, bool hasBooks) {
     final width = MediaQuery.sizeOf(context).width;
     final scaled = MediaQuery.textScalerOf(context).scale(14);
-    final compact = narrow || (hasPairedPc && width < 760);
+    final showServer = hasPairedPc || (!private && wireless is ReaderLink);
+    final compact = narrow || (showServer && width < 760);
     final labels = width >= 1040 && scaled <= 17;
     final showShelf = hasBooks && manager != null;
     final labelShelf =
         labels || manager != null && width >= 480 && scaled <= 17;
     // Keep the full server name visible on small phones and at large text sizes.
     final stacked =
-        hasBooks &&
-        hasPairedPc &&
-        (width < 500 || (scaled > 17 && width < 760));
+        hasBooks && showServer && (width < 500 || (scaled > 17 && width < 760));
     final serverButton = Tooltip(
       message: manaServerName,
       excludeFromSemantics: true,
@@ -2203,7 +2202,7 @@ class _LibraryState extends State<Library> {
           ),
         ],
         if (hasBooks && !stacked) ...[
-          if (hasPairedPc)
+          if (showServer)
             serverButton
           else if (manager == null && !private)
             IconButton(

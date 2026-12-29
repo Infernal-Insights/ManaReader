@@ -53,13 +53,15 @@ Future<void> main(List<String> args) async {
             'login',
             'lock',
             'pair',
+            'pairing open',
+            'pairing approval',
             'status',
             'health',
             'scan',
           }.contains(command) &&
           !RegExp(r'^forget [a-f0-9]{64}$').hasMatch(command)) {
         stderr.writeln(
-          'Usage: /manaserver [serve | health | status | scan | login | lock | pair | forget READER_ID]',
+          'Usage: /manaserver [serve | health | status | scan | login | lock | pair | pairing open | pairing approval | forget READER_ID]',
         );
         exitCode = 64;
         return;
@@ -119,7 +121,7 @@ Future<void> main(List<String> args) async {
       (socket) => unawaited(serveAdmin(socket, host, web: console)),
     );
     stdout.writeln(
-      'Mana Server listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. Pairing closed.',
+      'Mana Server listening on port ${host.port}. Web console on HTTPS port $webPort. ${host.summary}. ${host.openPairing ? "Open pairing enabled." : "Pairing closed."}',
     );
     final done = Completer<void>();
     final signals = [ProcessSignal.sigterm, ProcessSignal.sigint]

@@ -77,6 +77,16 @@ Run `docker compose config` to check your volume name, port bindings and private
 
 ## Build from source
 
+For the current development version, clone the [Mana Server repository](https://github.com/ManaReader/ManaServer) and run the following in a new folder. Configure the [LAN address](#use-a-pc-or-tablet-on-the-lan) in `.env` before starting the server for other devices.
+
+```sh
+git clone https://github.com/ManaReader/ManaServer.git
+cd ManaServer
+mkdir books
+docker compose up -d --build --wait
+docker compose exec manaserver /manaserver login
+```
+
 The source kit builds Mana Server and pulls the same required Ollama image. Place the checksum beside the archive, then run these commands.
 
 ```sh
@@ -119,10 +129,26 @@ For SMB, mount the share read-only on Linux and use it as a library folder. The 
 
 ## Pair Mana Reader
 
+### Open pairing for a trusted home network
+
+Open pairing requires updated builds of both Mana Server and Mana Reader. If you use the 0.4.0 release image, follow the approval steps below or [build from the current source](#build-from-source).
+
+1. Set the [LAN address](#use-a-pc-or-tablet-on-the-lan) for your server. In the signed-in console, select **Devices → Open pairing → Turn on**.
+2. On each phone or tablet, tap **Mana Server** or **Library settings → Wi-Fi sync**. Choose the server, or enter the **Reader address** shown under Devices, such as `192.168.1.20:49736`. Docker networking can prevent automatic discovery.
+3. The library opens without a QR code, comparison code or server approval. Refresh **Devices** to see the new reader.
+
+Anyone who can reach the reader service on your local network can join and sync public books and reading progress. Keep the service on a trusted LAN. Private delivery and administrator login remain separate. Do not forward the reader port to the internet.
+
+This setting survives restarts. **Require approval** stops new instant pairings and keeps existing readers paired. To stop an individual device while Open pairing is enabled, choose **Manage → Pause access**. A forgotten device can join again for public access.
+
+### Pair with approval (default)
+
 1. In the browser choose **Devices → Pair reader**. The invitation lasts two minutes.
 2. In Mana Reader choose **Library settings → Wi-Fi sync → Scan Mana Server QR code**. Scan the browser’s QR code. Verify the displayed reader ID, set a recognizable name and choose **Allow reader** in the browser.
 3. If you are using the same tablet or have no camera, choose **Enter server address manually**. Enter the Linux host address, for example `192.168.1.20:49736`. Choose **Connect to server**. Compare the entire code on both screens. Only when they match, allow the reader in the browser and tap **Codes match · connect** in the app.
 4. Use **Mana Server** in Mana Reader to browse series and download books. A reader remembers one host at a time.
+
+### Private delivery
 
 New readers get public access only. To grant private access, go to **Devices → Manage → Allow private delivery** and choose one of these options.
 
@@ -158,6 +184,8 @@ services:
 | See Ollama status, public counts and reader IDs | `docker compose exec manaserver /manaserver status` |
 | Rescan all libraries | `docker compose exec manaserver /manaserver scan` |
 | Pair manually in the terminal | `docker compose exec manaserver /manaserver pair` |
+| Allow Open pairing on a trusted LAN | `docker compose exec manaserver /manaserver pairing open` |
+| Require approval for new readers | `docker compose exec manaserver /manaserver pairing approval` |
 | Forget a reader by full ID | `docker compose exec manaserver /manaserver forget READER_ID` |
 | Stop and retain data | `docker compose down` |
 | Rebuild from source | `docker compose up -d --build --wait` |
