@@ -29,6 +29,7 @@ class ReleaseTest(unittest.TestCase):
             shutil.copyfile(path, page)
         self.home = self.site / "index.html"
         self.mac = self.site / "macos/index.html"
+        self.downloads = self.site / "download/index.html"
         self.original = self.snapshot()
 
     def snapshot(self):
@@ -46,12 +47,15 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(self.mac.read_text(encoding="utf-8").count(URL), 1)
         self.assertIn(DIGEST, self.mac.read_text(encoding="utf-8"))
         home = self.home.read_text(encoding="utf-8")
-        self.assertEqual(home.count("macOS preview</a>"), 2)
-        self.assertNotIn("macOS in development", home)
-        self.assertEqual(home.count('href="./windows/"'), self.original[self.home].count(b'href="./windows/"'))
-        windows = self.site / "windows/index.html"
-        self.assertIn(b"Mana-Reader-Windows-x64.msi", windows.read_bytes())
-        self.assertEqual(windows.read_bytes(), self.original[windows])
+        self.assertEqual(home.count("macOS preview</a>"), 1)
+        self.assertNotIn("In development", home)
+        downloads = self.downloads.read_text(encoding="utf-8")
+        self.assertEqual(downloads.count(URL), 1)
+        self.assertNotIn("In development", downloads)
+        self.assertIn('href="../macos/#checksum"', downloads)
+        before = self.original[self.downloads].decode("utf-8").replace("\r\n", "\n")
+        self.assertEqual(downloads.split("<!-- macos-download -->")[0], before.split("<!-- macos-download -->")[0])
+        self.assertEqual(downloads.split("<!-- /macos-download -->")[1], before.split("<!-- /macos-download -->")[1])
         first = self.snapshot()
         self.run_promotion()
         self.assertEqual(self.snapshot(), first)
@@ -73,9 +77,12 @@ class ReleaseTest(unittest.TestCase):
                     promote(self.site, invalid, DIGEST)
             fetch.assert_not_called()
 
-    def test_incomplete_template_preserves_both_pages(self):
-        self.home.write_text("", encoding="utf-8")
-        before = self.snapshot()
-        with self.assertRaises(ValueError):
-            self.run_promotion()
-        self.assertEqual(self.snapshot(), before)
+    def test_incomplete_template_preserves_all_pages(self):
+        for page in (self.home, self.mac, self.downloads):
+            with self.subTest(page=page.name):
+                page.write_text("", encoding="utf-8")
+                before = self.snapshot()
+                with self.assertRaises(ValueError):
+                    self.run_promotion()
+                self.assertEqual(self.snapshot(), before)
+                page.write_bytes(self.original[page])

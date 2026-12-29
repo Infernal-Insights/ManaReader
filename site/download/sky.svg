@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 450" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <path id="glint" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
+    <pattern id="dust" width="363" height="223" patternUnits="userSpaceOnUse">
+      <path d="M18 52h.1M53 121h.1M180 81h.1M293 217h.1M236 8h.1M120 202h.1M328 68h.1M270 137h.1" stroke="#cafbf4" stroke-linecap="round" stroke-width="2.1" opacity=".44"/>
+      <circle cx="107" cy="27" r="1.6" fill="#fff2c7" opacity=".68"/>
+      <circle cx="220" cy="173" r="1.35" fill="#bbffec" opacity=".7"/>
+    </pattern>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#6bc6ba" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#336492" stop-opacity=".08"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="360" fill="url(#dust)"/>
+  <g fill="#ffdf8f">
+    <use href="#glint" x="207" y="173"/>
+    <use href="#glint" transform="translate(614 88) scale(.63)"/>
+    <use href="#glint" transform="translate(1220 98) scale(.85)"/>
+    <use href="#glint" transform="translate(1486 189) scale(.58)"/>
+  </g>
+  <g fill="#a9ffeb" opacity=".8">
+    <use href="#glint" transform="translate(246 154) scale(.52)"/>
+    <use href="#glint" transform="translate(422 91) scale(.75)"/>
+    <use href="#glint" transform="translate(1076 56) scale(.54)"/>
+    <use href="#glint" transform="translate(1370 216) scale(.92)"/>
+  </g>
+  <path fill="url(#mist)" d="M0 243 64 234 155 274 290 232 426 283 471 276 723 348 937 328 1076 263 1134 269 1311 204 1351 217 1394 209 1506 242 1600 222V450H0Z"/>
+  <path fill="#134258" d="M0 176 88 229 128 241 185 268 270 285 413 334 483 318 642 356 990 378 1145 318 1244 287 1335 273 1435 242 1488 250 1600 195V450H0Z"/>
+  <path fill="#0b2c45" d="M0 260 58 274 105 308 205 339 302 381 523 411 1040 403 1308 338 1390 329 1478 286 1530 278 1600 241V450H0Z"/>
+  <path fill="#071f35" d="M0 331 102 359 203 401 513 450H0ZM1600 339 1444 395 1127 450H1600Z"/>
+</svg>

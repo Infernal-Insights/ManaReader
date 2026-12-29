@@ -72,7 +72,7 @@ Only the local option supports scheduled cleanup in the app. External methods sh
 
 ## Desktop download page for distribution
 
-The [public download and support pages](https://www.manareader.com/) deploy from `site/`. The [Windows page](https://www.manareader.com/windows/) explains how to install the MSI and send books from Mana Server. In store builds, set `DESKTOP_URL` to that verified HTTPS Windows page. Readers can open it from the companion guide.
+The [Mana Server download page](https://www.manareader.com/download/) lists Windows, macOS and Docker together. The browser highlights the detected desktop OS locally. Keep installation and pairing instructions in the [Windows setup guide](https://www.manareader.com/support/windows/) and [Docker guide](https://www.manareader.com/server/). Existing builds using the `/windows/` address still reach the download page. These pages deploy from the `site/` directory.
 
 ### Opening books in Windows
 

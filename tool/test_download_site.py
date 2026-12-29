@@ -3,6 +3,8 @@
 from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -41,20 +43,35 @@ class Page(HTMLParser):
 
 
 class DownloadSiteTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed to run the static site scripts")
+    def test_platform_and_legacy_links(self):
+        script = Path(__file__).with_name("test-download-platform.cjs")
+        result = subprocess.run(["node", "--test", str(script)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def check_pages(self, site, expected_mac):
         pages = {}
         for path in site.rglob("index.html"):
             route = "/" + path.relative_to(site).as_posix().removesuffix("index.html")
             pages[route] = Page(path.read_text(encoding="utf-8"))
-        self.assertEqual(pages["/windows/"].links.count(WINDOWS), 2)
+        downloads = pages["/download/"]
+        self.assertTrue({"windows", "macos", "docker", "download"} <= downloads.ids)
+        self.assertEqual(downloads.links.count(WINDOWS), 1)
+        self.assertIn(WINDOWS + ".sha256", downloads.links)
         notes = WINDOWS.replace("/download/", "/tag/").rsplit("/", 1)[0]
-        self.assertEqual(pages["/windows/"].links.count(notes), 2)
-        self.assertGreaterEqual(pages["/"].links.count("./windows/"), 2)
-        self.assertGreaterEqual(pages["/"].links.count("./macos/"), 2)
+        self.assertIn(notes, downloads.links)
+        self.assertIn(SERVER_RELEASE + "compose.pull.yaml", downloads.links)
+        self.assertIn("../server/#install", downloads.links)
+        self.assertIn("../support/windows/#install", downloads.links)
+        self.assertIn("../macos/", downloads.links)
+        self.assertIn("../download/", pages["/windows/"].links)
+        self.assertIn("../support/windows/", pages["/windows/"].links)
+        self.assertGreaterEqual(pages["/"].links.count("./download/"), 2)
+        self.assertIn("./download/#macos", pages["/"].links)
         self.assertGreaterEqual(pages["/"].links.count("./server/"), 2)
         self.assertIn("./server/#install", pages["/"].links)
         self.assertIn("#manaserver", pages["/"].links)
-        self.assertIn("../windows/", pages["/server/"].links)
+        self.assertIn("../download/", pages["/server/"].links)
         self.assertIn("../server/", pages["/support/"].links)
         for route, page in pages.items():
             with self.subTest(route=route, published=bool(expected_mac)):
@@ -63,10 +80,16 @@ class DownloadSiteTest(unittest.TestCase):
                 self.assertNotIn("ManaShelf", visible)
                 self.assertNotIn("pc library", visible.lower())
                 self.assertNotIn("ManaServer", visible.replace("ManaReader/ManaServer/", ""))
-                target = "/windows/#download" if route == "/windows/" else "/#get-reader"
-                self.assertEqual([urljoin(route, h) for h in page.navigation], [target])
-                downloads = [h for h in page.links if urlsplit(h).path.endswith(".dmg")]
-                self.assertEqual(downloads, expected_mac if route == "/macos/" else [])
+                nav = {
+                    "/windows/": [],
+                    "/download/": ["/download/#download"],
+                    "/support/windows/": ["/download/"],
+                    "/macos/": ["/download/"],
+                    "/server/": ["/download/"],
+                }
+                self.assertEqual([urljoin(route, h) for h in page.navigation], nav.get(route, ["/#get-reader"]))
+                images = [h for h in page.links if urlsplit(h).path.endswith(".dmg")]
+                self.assertEqual(images, expected_mac if route in ("/macos/", "/download/") else [])
                 for href in page.links:
                     url = urlsplit(urljoin(route, href))
                     if not url.scheme and not url.netloc:
@@ -101,7 +124,7 @@ class DownloadSiteTest(unittest.TestCase):
             home = (site / "index.html").read_text(encoding="utf-8")
             links = Page((site / "macos/index.html").read_text(encoding="utf-8")).links
             published = [href for href in links if RELEASE.fullmatch(href)]
-            self.assertEqual(len(published), 0 if "macOS in development" in home else 1)
+            self.assertEqual(len(published), 0 if "In development" in home else 1)
             self.check_pages(site, published)
             response = BytesIO(IMAGE)
             response.status = 200

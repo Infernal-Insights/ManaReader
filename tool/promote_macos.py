@@ -46,16 +46,29 @@ def promote(site, url, checksum):
         raise ValueError("The published DMG is invalid or its SHA-256 does not match")
 
     home, mac = site / "index.html", site / "macos/index.html"
-    link = ('<a class="button" href="./macos/"><svg class="icon" width="20" height="20" '
-            'aria-hidden="true"><use href="./assets/icons.svg#download"></use></svg> macOS preview</a>')
+    downloads = site / "download/index.html"
+    link = '<a href="./download/#macos">macOS preview</a>'
+    card = f"""
+        <p class="description">One download includes Mana Server and Mana Reader.</p>
+        <p class="release"><a href="https://github.com/Infernal-Insights/ManaReader/releases/tag/{release['tag']}">Mac preview · {release['tag']}</a></p>
+        <a class="button" href="{url}">
+          <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#download"></use></svg>Download DMG
+        </a>
+        <div class="links">
+          <a href="../macos/">Mac setup</a>
+          <a href="../macos/#checksum">SHA-256</a>
+        </div>
+        """
     details = f"""
         <a class="button" href="{url}">Download Mac DMG · {release['tag']}</a>
         <p>Open the disk image and drag Mana Reader to Applications.</p>
-        <details><summary>SHA-256 checksum</summary><code>{checksum}</code></details>
+        <details id="checksum"><summary>SHA-256 checksum</summary><code>{checksum}</code></details>
         """
-    landing = replace_block(home.read_text(encoding="utf-8"), "macos-link", link, 2)
+    landing = replace_block(home.read_text(encoding="utf-8"), "macos-link", link, 1)
     download = replace_block(mac.read_text(encoding="utf-8"), "macos-release", details, 1)
+    choices = replace_block(downloads.read_text(encoding="utf-8"), "macos-download", card, 1)
     mac.write_text(download, encoding="utf-8")
+    downloads.write_text(choices, encoding="utf-8")
     home.write_text(landing, encoding="utf-8")
 
 
