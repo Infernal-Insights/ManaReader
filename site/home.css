@@ -78,7 +78,7 @@ fieldset:has(#mode-normal:checked) i::after{width:100%;background:#b0743a}
 
 .shelf{background:var(--night);color:#c9d9e6}
 .shelf h2,.shelf h3,.shelf strong{color:#fff}
-.shelf .head img{margin-bottom:1.3rem;border-radius:20px}
+.shelf .head img{margin-bottom:1.3rem}
 .window{margin-top:3rem;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px #35526b,0 40px 70px -20px #000a}
 .rename{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1.4rem}
 .rename p{background:#0e2b47;border-radius:14px;padding:1.1rem 1.3rem}
@@ -131,7 +131,8 @@ figcaption{grid-column:1/-1;margin-top:2.6rem;font-size:.9rem}
 .get{background:#e9f6f5}
 .plats{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2.6rem}
 article{background:#fff;border-radius:24px;padding:clamp(1.4rem,3vw,2.2rem);display:flex;flex-direction:column}
-article>img{border-radius:16px;margin-bottom:1rem}
+article>img{margin-bottom:1rem}
+.reader-icon{border-radius:16px}
 article h3{font:600 1.8rem/1.1 Fraunces,Georgia,serif}
 article h3 span{display:inline-block;vertical-align:middle;font:700 .94rem/1.4 "DM Sans",sans-serif;letter-spacing:0;color:var(--teal)}
 article dl{margin:1.4rem 0 1.8rem}

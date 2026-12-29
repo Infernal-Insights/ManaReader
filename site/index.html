@@ -11,7 +11,7 @@
 <link rel="canonical" href="https://www.manareader.com/">
 <link rel="icon" href="./assets/manareader.png" type="image/png">
 <link rel="preload" href="./assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./home.css?v=4">
+<link rel="stylesheet" href="./home.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -46,7 +46,7 @@
     </div>
     <div class="stage">
       <figure class="tablet"><img src="./assets/app-reader-tablet.webp" width="1200" height="1705" alt="A manga page open in Mana Reader on a tablet, reading right to left at page 121 of 188"></figure>
-      <figure class="phone"><img src="./assets/app-library-phone.webp?v=2" width="780" height="1640" alt="The Mana Reader phone library with Mana Server and Add books side by side"></figure>
+      <figure class="phone"><img src="./assets/app-library-phone.webp?v=3" width="780" height="1640" alt="The Mana Reader phone library with Mana Server and Add books side by side"></figure>
       <ul class="feats">
         <li><h3>Reads the way manga should</h3><p>Go right to left, left to right, two pages at once or one long scroll. Set it once and it sticks for the series.</p></li>
         <li><h3>Always knows your page</h3><p>Continue Reading shows the volume and page you left. Finish one and the next volume in your library is ready to open.</p></li>
@@ -146,12 +146,12 @@
 <section class="shelf" id="manaserver">
   <div class="wrap" id="manashelf"><!-- Preserve links from earlier releases. -->
     <div class="head">
-      <img src="./assets/manaserver.png" alt="" width="72" height="72">
+      <img src="./assets/manaserver.png?v=nas" alt="" width="72" height="72">
       <h2>One library with Mana Server</h2>
       <p>Choose a folder and browse your series by cover. Mana Server picks up new volumes on each scan and shares them with your paired readers. On Windows, switch between reading and managing books in the same window.</p>
       <div class="acts"><a class="btn" href="./download/">Download Mana Server</a><a class="more" href="./server/">Run on Linux with Docker</a></div>
     </div>
-    <figure class="window"><img src="./assets/manaserver-series.webp?v=2" width="1200" height="900" alt="Mana Server on Windows showing series by cover, with Mana Reader and Mana Server side by side in the toolbar" loading="lazy"></figure>
+    <figure class="window"><img src="./assets/manaserver-series.webp?v=3" width="1200" height="900" alt="Mana Server on Windows showing series by cover, with Mana Reader and Mana Server side by side in the toolbar" loading="lazy"></figure>
     <div class="rename" id="demo" aria-label="Examples of filenames Mana Server turns into titles">
       <p><code>[Team] Moon_River_v02_c003.5 (Digital).cbz</code><strong>Moon River, Vol. 2 · Ch. 3.5</strong></p>
       <p><code>Ember_Fox_v08 (Digital) [HQ].cbz</code><strong>Ember Fox, Vol. 8</strong></p>
@@ -180,7 +180,7 @@
 
 <section class="wifi" id="wifi">
   <div class="wrap">
-    <figure class="tablet"><img src="./assets/manaserver-tablet.webp?v=2" width="820" height="1040" alt="A tablet browsing eight series by cover from a paired Mana Server library" loading="lazy"></figure>
+    <figure class="tablet"><img src="./assets/manaserver-tablet.webp?v=3" width="820" height="1040" alt="A tablet browsing eight series by cover from a paired Mana Server library" loading="lazy"></figure>
     <div>
       <h2>Your library, from the couch</h2>
       <p>Tap <strong>Mana Server</strong> in Mana Reader on your phone or tablet to browse shared series. Tap a volume and it comes over your Wi-Fi, ready to read offline.</p>
@@ -206,7 +206,7 @@
       </ul>
       <p class="fine">The PIN protects the view in Mana Reader. Mana Server administrators can still see private books. The original files stay unencrypted.</p>
     </div>
-    <figure class="phone"><img src="./assets/app-private-pin.webp?v=2" width="780" height="1640" alt="Mana Reader on a phone asking for a PIN to open the private library"></figure>
+    <figure class="phone"><img src="./assets/app-private-pin.webp?v=3" width="780" height="1640" alt="Mana Reader on a phone asking for a PIN to open the private library"></figure>
   </div>
 </section>
 
@@ -252,19 +252,19 @@
     <div class="head"><h2>Downloads</h2><p>Read on your device, organize a collection on your PC or host your own library on Linux.</p></div>
     <div class="plats">
       <article>
-        <img src="./assets/manareader.png" alt="" width="64" height="64">
+        <img class="reader-icon" src="./assets/manareader.png" alt="" width="64" height="64">
         <h3>Mana Reader</h3><p>For your phone and tablet</p>
         <dl><div><dt>Fire tablet</dt><dd>Late December 2026</dd></div><div><dt>Android</dt><dd>Around January 2027</dd></div><div><dt>iPhone and iPad</dt><dd>Q1 2027</dd></div></dl>
         <a class="btn alt" href="./support/">Get setup help</a>
       </article>
       <article>
-        <img src="./assets/manaserver.png" alt="" width="64" height="64">
+        <img src="./assets/manaserver.png?v=nas" alt="" width="64" height="64">
         <h3>Mana Server <span>Desktop</span></h3><p>Includes Mana Reader</p>
         <dl><div><dt>Windows 10/11</dt><dd class="on">Free preview · 1.0.9</dd></div><div><dt>macOS</dt><dd><!-- macos-link --><a href="./download/#macos">In development</a><!-- /macos-link --></dd></div></dl>
         <a class="btn" href="./download/">Download Mana Server</a>
       </article>
       <article>
-        <img class="server-icon" src="./assets/manaserver.png" alt="" width="64" height="64" loading="lazy">
+        <img class="server-icon" src="./assets/manaserver.png?v=nas" alt="" width="64" height="64" loading="lazy">
         <h3>Mana Server <span>Linux</span></h3><p>Headless server with a web console</p>
         <dl><div><dt>Docker Compose</dt><dd class="on">Free · 0.4.0</dd></div><div><dt>Linux</dt><dd>AMD64 and ARM64</dd></div><div><dt>Ollama</dt><dd>Installed automatically</dd></div></dl>
         <a class="btn" href="./server/">Install with Docker</a>

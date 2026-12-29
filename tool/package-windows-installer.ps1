@@ -54,31 +54,8 @@ try {
         & $wix extension add "WixToolset.UI.wixext/$versionPin"
         if ($LASTEXITCODE) { throw 'WiX UI extension installation failed.' }
     }
-    # Use the bundled Mana Server artwork for its own desktop shortcut.
-    Add-Type -AssemblyName System.Drawing
-    $logo = [Drawing.Image]::FromFile($files['data\flutter_assets\assets\manaserver.png'])
-    $icon = [IO.BinaryWriter]::new([IO.File]::Create("$work\ManaServer.ico"))
-    try {
-        $sizes = @(16, 32, 48, 64, 128, 256)
-        $icon.Write([byte[]]@(0,0,1,0,$sizes.Count,0))
-        $offset = 6 + 16 * $sizes.Count
-        foreach ($side in $sizes) {
-            $image = [Drawing.Bitmap]::new($logo, $side, $side)
-            $stream = [IO.MemoryStream]::new()
-            try {
-                $image.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
-                $dim = $side % 256
-                $icon.Write([byte[]]@($dim,$dim,0,0,1,0,32,0))
-                $icon.Write([int]$stream.Length)
-                $icon.Write([int]$offset)
-                $next = $icon.BaseStream.Position
-                $icon.BaseStream.Position = $offset
-                $icon.Write($stream.ToArray())
-                $offset += $stream.Length
-                $icon.BaseStream.Position = $next
-            } finally { $image.Dispose(); $stream.Dispose() }
-        }
-    } finally { $icon.Dispose(); $logo.Dispose() }
+    # Match the tray and sign-in icon at each Windows display scale.
+    Copy-Item -LiteralPath "$root\windows\runner\resources\shelf_icon.ico" -Destination "$work\ManaServer.ico" -Force
 
     $license = (Get-Content -LiteralPath "$root\LICENSE" -Raw) -replace '\r?\n', '\par '
     [IO.File]::WriteAllText("$work\License.rtf", "{\rtf1\ansi\fs18 $license}")

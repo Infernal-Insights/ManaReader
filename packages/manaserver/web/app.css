@@ -236,7 +236,6 @@ label > input:not([type='checkbox'], [type='radio']) {
 .brand img {
   width: 44px;
   height: 44px;
-  border-radius: 13px;
 }
 #gate {
   display: grid;
@@ -259,14 +258,22 @@ label > input:not([type='checkbox'], [type='radio']) {
   padding: 34px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 26px;
-  background: linear-gradient(145deg, #104152, #04192f);
+  gap: 12px;
+  background: radial-gradient(ellipse at 50% 38%, #1a5962, #04192f 85%);
 }
-.art svg {
-  width: 100%;
-  max-width: 380px;
+@media (min-width: 661px) {
+  .art .brand {
+    flex-direction: column;
+    width: 100%;
+    font-size: 32px;
+    gap: 0;
+  }
+  .art .brand img {
+    width: min(100%, 260px);
+    height: auto;
+  }
 }
 .art p {
   color: #adcfcc;
@@ -943,7 +950,6 @@ canvas {
   .art {
     padding: 20px;
   }
-  .art svg,
   .art p {
     display: none;
   }

@@ -18,9 +18,8 @@ main { flex: 1; }
   padding: clamp(2rem, 5.6vh, 4.5rem) 1rem calc(7.5rem + clamp(2rem, 5vh, 4rem));
 }
 .server-mark {
-  margin: 0 auto 1.25rem;
-  border-radius: 24%;
-  box-shadow: 0 0 0 1px #acffe144, 0 6px 30px #00132366;
+  margin: 0 auto .75rem;
+  filter: drop-shadow(0 5px 10px #00132366);
 }
 h1 { color: white; letter-spacing: -.04em; word-spacing: .04em; font-size: clamp(2.35rem, 5vw, 4.3rem); }
 h1 em { color: var(--mint); }
