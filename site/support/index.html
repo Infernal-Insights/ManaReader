@@ -167,6 +167,20 @@
         <summary>How do I reconnect a folder?</summary>
         <p>Reconnect the drive and choose the same folder again in ManaShelf. Select <strong>Scan now</strong> to refresh the list. For individual linked books, select the original files again through <strong>Add books</strong>.</p>
       </details>
+      <h2 id="server">ManaServer on Linux</h2>
+      <p>Use the <a href="../server/">ManaServer download and installation guide</a> to install ManaServer and Ollama together with Docker Compose.</p>
+      <details>
+        <summary>Why can’t I open the console from my tablet?</summary>
+        <p>The default installation accepts connections only on the Linux host. <a href="../server/#network">Set the server’s local IP address</a>, apply the change and open that address on the same trusted network. Use HTTPS and port 49737.</p>
+      </details>
+      <details>
+        <summary>How do I get a new sign-in code?</summary>
+        <p>From the folder containing <code>compose.yaml</code>, run <code>docker compose exec manaserver /manaserver login</code>. The new code replaces the old one. <a href="../server/#login">Check the certificate before signing in</a>.</p>
+      </details>
+      <details>
+        <summary>What if ManaServer is waiting for Ollama?</summary>
+        <p>In the same folder, run <code>docker compose ps</code> to check both services. Run <code>docker compose up -d --wait</code> to start them again. Ollama must be healthy, even when no models are installed.</p>
+      </details>
       <h2>Still stuck?</h2>
       <p>Tell us which device, operating system and Mana Reader version you’re using, what you tried and what happened. Please leave out books, private filenames, passwords and network addresses.</p>
       <p>For privacy questions or a private reply, email <a href="mailto:support@manareader.com">support@manareader.com</a>. You can also <a href="https://github.com/Infernal-Insights/ManaReader/issues">report a bug publicly on GitHub</a>.</p>
@@ -181,6 +195,7 @@
       <nav aria-label="Footer">
         <a href="../windows/">Windows preview</a>
         <a href="../macos/">macOS</a>
+        <a href="../server/">ManaServer</a>
         <a href="../support/" aria-current="page">Help</a>
         <a href="../privacy/">Privacy policy</a>
       </nav>

@@ -29,7 +29,7 @@ section{padding-block:clamp(4rem,8vw,7rem)}
 .brand{display:flex;align-items:center;gap:.6rem;color:#fff;text-decoration:none;font-size:1.5rem;white-space:nowrap}
 .brand img{border-radius:24%}
 nav{display:flex;flex-wrap:wrap;gap:0 1.8rem}
-.top nav{margin-left:auto}
+.top nav{margin-left:auto;column-gap:clamp(.9rem,2.1vw,1.8rem)}
 nav a{color:inherit;text-decoration:none;font-weight:550;min-height:44px;display:inline-flex;align-items:center}
 nav a:hover{color:var(--mint);text-decoration:underline}
 .pill,.btn,.button{display:inline-flex;align-items:center;justify-content:center;border-radius:2rem;font-weight:700;text-decoration:none;text-align:center;line-height:1.3}
@@ -105,6 +105,8 @@ fieldset:has(#mode-normal:checked) i::after{width:100%;background:#b0743a}
 .private ul{display:grid;gap:1.3rem;margin-top:1.8rem}
 .private .phone{width:min(100%,320px);margin-inline:auto}
 .server{background:#1c2d3a;color:#c6d5df}
+.server-release{display:block;color:var(--mint);font-weight:700;margin-bottom:1.1rem}
+.server-art{width:100%}
 .server h2{color:#fff}
 .server .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);gap:clamp(2.5rem,7vw,6rem);align-items:center}
 .server ul,.speak ul{display:grid;gap:.8rem;margin-top:1.5rem}
@@ -127,7 +129,8 @@ fieldset:has(#mode-normal:checked) i::after{width:100%;background:#b0743a}
 figcaption{grid-column:1/-1;margin-top:2.6rem;font-size:.9rem}
 
 .get{background:#e9f6f5}
-.plats{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:2.6rem}
+.plats{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:2.6rem}
+.server-icon{height:64px;background:var(--night);object-fit:contain;padding:4px}
 article{background:#fff;border-radius:24px;padding:clamp(1.4rem,3vw,2.2rem);display:flex;flex-direction:column}
 article>img{border-radius:16px;margin-bottom:1rem}
 article h3{font:600 1.8rem/1.1 Fraunces,Georgia,serif}
@@ -145,6 +148,11 @@ details p{padding-bottom:1.2rem}
 footer .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem 2rem;padding-block:1.8rem}
 footer .brand{font-size:1.25rem}footer p{font-size:.88rem;color:#a9bfd1}
 
+@media(max-width:1150px){
+  .plats{gap:1rem;font-size:1rem}
+  .plats article{padding:1.25rem}
+  .plats .btn{padding-inline:.8rem}
+}
 @media(max-width:1000px){
   .jobs{grid-template-columns:1fr 1fr}
   .stage{grid-template-columns:minmax(0,1fr)}
@@ -157,14 +165,32 @@ footer .brand{font-size:1.25rem}footer p{font-size:.88rem;color:#a9bfd1}
   .top nav{gap:0 1.1rem;font-size:.95rem;flex-wrap:nowrap}.top .wrap{gap:1rem}.top .brand{font-size:1.25rem}
   .potato .wrap,.wifi .wrap,.speak .wrap,.private .wrap,.server .wrap,.meta{grid-template-columns:minmax(0,1fr)}
   .spud svg{width:min(66%,300px)}
-  .server svg{max-width:360px;margin-inline:auto}
+  .server-art{max-width:360px;margin-inline:auto}
   .wifi .tablet{order:2;max-width:480px;margin-inline:auto}
   .faq{grid-template-columns:1fr}
 }
-@media(max-width:680px){
+@media(min-width:681px) and (max-width:900px){
+  .plats{grid-template-columns:1fr 1fr}
+  .plats article:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:0 1.5rem;align-items:center}
+  .plats article:last-child dl{grid-area:1/2/4/3;margin:0}
+  .plats article:last-child .btn{grid-column:1/-1;margin-top:1.4rem}
+}
+@media(max-width:750px){
   .top .wrap{flex-wrap:wrap;gap:0 1rem;padding-top:.7rem}
   .top .pill{margin-left:auto}
   .top nav{order:3;width:100%;margin:0;justify-content:space-between;gap:0 .8rem;font-size:.95rem}
+}
+@media(max-width:410px){
+  .top nav{font-size:.83rem;gap:0 .3rem}
+}
+@media(max-width:364px){
+  .top .wrap{width:calc(100% - 1.25rem);column-gap:.5rem}
+  .top .brand{font-size:1.12rem}
+  .top .brand img{width:32px}
+  .top .pill{font-size:.91rem;padding-inline:.8rem}
+  .top nav{font-size:.8rem}
+}
+@media(max-width:680px){
   .hero{display:flex;flex-direction:column;padding:0;min-height:0}
   .hero::before{display:none}
   .art{position:static;order:2;height:78vw;object-position:88% 50%;margin-top:-1.5rem;mask-image:linear-gradient(transparent,#000 22%)}

@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="A lightweight manga and comic reader for your phone and tablet. No ads and no account. Pair it with ManaShelf on your PC and pull volumes over Wi-Fi.">
+<meta name="description" content="Read manga and comics offline on your phone or tablet. Organize your library with ManaShelf on your PC or host ManaServer on Linux with Docker.">
 <meta name="theme-color" content="#04192f">
 <title>Mana Reader — Manga reader and library server</title>
 <link rel="canonical" href="https://www.manareader.com/">
 <link rel="icon" href="./assets/manareader.png" type="image/png">
 <link rel="preload" href="./assets/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./home.css?v=1">
+<link rel="stylesheet" href="./home.css?v=2">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -19,7 +19,7 @@
   <div class="wrap">
     <a class="brand" href="#main"><img src="./assets/manareader.png" alt="" width="40" height="40"><span>Mana Reader</span></a>
     <nav aria-label="Main">
-      <a href="#reader">Reader</a><a href="#potato">Potato Mode</a><a href="#manashelf">ManaShelf</a><a href="#private">Private</a>
+      <a href="#reader">Reader</a><a href="#potato">Potato Mode</a><a href="#manashelf">ManaShelf</a><a href="#private">Private</a><a href="./server/">Server</a>
     </nav>
     <a class="pill nav-download" href="#get-reader">Download</a>
   </div>
@@ -211,18 +211,17 @@
 
 <section class="server" id="server">
   <div class="wrap">
-    <svg viewBox="0 0 520 430" role="img" aria-label="A four-bay NAS with one drive tray pulled out, holding a manga volume instead of a hard drive">
-<defs><linearGradient id="nf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f5667"/><stop offset="1" stop-color="#2b3e4c"/></linearGradient></defs><ellipse cx="258" cy="392" rx="226" ry="20" fill="#0b1720"/><path d="M446 330c34 0 4 56 34 56h8" fill="none" stroke="#79f1d4" stroke-width="8"/><path d="M486 376h22v20h-22z" fill="#fff5da" stroke="#08131b" stroke-width="4"/><path d="M508 381h8M508 386h8M508 391h8" stroke="#f6c453" stroke-width="3"/><g stroke="#08131b" stroke-width="7" stroke-linejoin="round"><path d="M52 92 116 48H456L392 92Z" fill="#6f8a9c"/><path d="M392 92 456 48V332L392 376Z" fill="#1f303c"/><rect x="52" y="92" width="340" height="284" rx="10" fill="url(#nf)"/></g><path d="M408 150l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><path d="M408 167l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><path d="M408 184l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><path d="M408 201l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><path d="M408 218l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><path d="M408 235l32-22" stroke="#08131b" stroke-width="6" stroke-linecap="round"/><rect x="430" y="314" width="0" height="0"/><g fill="#08131b"><rect x="72" y="376" width="44" height="13" rx="4"/><rect x="328" y="376" width="44" height="13" rx="4"/></g><path d="M72 114h84" stroke="#86a0b1" stroke-width="6" stroke-linecap="round"/><g fill="#79f1d4"><circle cx="286" cy="114" r="5"/><circle cx="304" cy="114" r="5"/><circle cx="322" cy="114" r="5" fill="#f6c453"/></g><circle cx="358" cy="114" r="13" fill="#1b2a35" stroke="#08131b" stroke-width="4"/><path d="M358 106v8M352 110a7.500 7.500 0 1 0 12 0" fill="none" stroke="#79f1d4" stroke-width="2.500" stroke-linecap="round"/><rect x="66" y="138" width="312" height="214" rx="9" fill="#08131b"/><g><g transform="translate(77 147)"><rect width="58" height="196" rx="6" fill="#50697b" stroke="#08131b" stroke-width="5"/><path d="M6 6h46" stroke="#86a0b1" stroke-width="3" stroke-linecap="round"/><rect x="11" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="12" y="112" width="34" height="58" rx="6" fill="#2c414f" stroke="#08131b" stroke-width="4"/><path d="M19 122h20" stroke="#86a0b1" stroke-width="5" stroke-linecap="round"/><path d="M20 158h18" stroke="#08131b" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="183" r="5" fill="#79f1d4"/></g><g transform="translate(154 147)"><rect width="58" height="196" rx="6" fill="#50697b" stroke="#08131b" stroke-width="5"/><path d="M6 6h46" stroke="#86a0b1" stroke-width="3" stroke-linecap="round"/><rect x="11" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="12" y="112" width="34" height="58" rx="6" fill="#2c414f" stroke="#08131b" stroke-width="4"/><path d="M19 122h20" stroke="#86a0b1" stroke-width="5" stroke-linecap="round"/><path d="M20 158h18" stroke="#08131b" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="183" r="5" fill="#79f1d4"/></g><g transform="translate(310 147)"><rect width="58" height="196" rx="6" fill="#50697b" stroke="#08131b" stroke-width="5"/><path d="M6 6h46" stroke="#86a0b1" stroke-width="3" stroke-linecap="round"/><rect x="11" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="12" y="112" width="34" height="58" rx="6" fill="#2c414f" stroke="#08131b" stroke-width="4"/><path d="M19 122h20" stroke="#86a0b1" stroke-width="5" stroke-linecap="round"/><path d="M20 158h18" stroke="#08131b" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="183" r="5" fill="#79f1d4"/></g></g><rect x="233" y="147" width="58" height="196" rx="5" fill="#04090d"/><g stroke="#08131b" stroke-width="5" stroke-linejoin="round"><path d="M229 204 287 161V333L229 376Z" fill="#c2410c"/><path d="M179 202 241 161H287L229 204Z" fill="#fff5da"/></g><path d="M237 224l38-26v52l-38 26Z" fill="#fff5da"/><path d="M237 302l38-26M237 318l26-18" stroke="#ffb48a" stroke-width="5" stroke-linecap="round"/><path d="M193 199l54-37M207 199l50-34" stroke="#c9b98f" stroke-width="2.500"/><path d="M229 368L287 325v12L229 382Z" fill="#86a0b1" stroke="#08131b" stroke-width="4" stroke-linejoin="round"/><g transform="translate(171 190)"><rect width="58" height="196" rx="6" fill="#5d7789" stroke="#08131b" stroke-width="5"/><path d="M6 6h46" stroke="#86a0b1" stroke-width="3" stroke-linecap="round"/><rect x="11" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="18" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="30" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="42" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="54" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="66" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="78" width="9" height="6" rx="2" fill="#08131b"/><rect x="11" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="24" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="37" y="90" width="9" height="6" rx="2" fill="#08131b"/><rect x="12" y="112" width="34" height="58" rx="6" fill="#2c414f" stroke="#08131b" stroke-width="4"/><path d="M19 122h20" stroke="#86a0b1" stroke-width="5" stroke-linecap="round"/><path d="M20 158h18" stroke="#08131b" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="183" r="5" fill="#f6c453"/></g>
-</svg>
+    <img class="server-art" src="./assets/manaserver.svg" alt="A four-bay NAS with one drive tray pulled out, holding a manga volume instead of a hard drive" width="520" height="430" loading="lazy">
     <div>
-      <span class="soon">Planned</span>
-      <h2>ManaShelf Server, for Linux</h2>
-      <p>No monitor? No problem. ManaShelf Server is a headless version for people who live in the command line and already have a box humming in the closet.</p>
+      <span class="server-release">Linux · Docker Compose · 0.4.0</span>
+      <h2>ManaServer for Linux</h2>
+      <p>Turn a home server or a compatible NAS into a library you can manage from a browser on your PC or tablet. ManaServer runs headless, so you can leave the monitor unplugged.</p>
       <ul>
-        <li>Runs without a desktop, on a home server or an old PC.</li>
-        <li>Set up and managed from the command line.</li>
-        <li>Stays on, so your library is there when your tablet asks for it.</li>
+        <li>Browse series by cover and import books from Connections.</li>
+        <li>Choose which private folders each paired reader can access.</li>
+        <li>Download volumes to Mana Reader and sync your place over Wi-Fi.</li>
       </ul>
+      <div class="acts"><a class="btn" href="./server/">Get ManaServer</a><a class="more" href="./server/#install">Installation guide</a></div>
     </div>
   </div>
 </section>
@@ -249,7 +248,7 @@
 
 <section class="get" id="get-reader">
   <div class="wrap">
-    <div class="head"><h2>Get Mana Reader and ManaShelf</h2><p>Use Mana Reader by itself, or add ManaShelf when your collection gets out of hand.</p></div>
+    <div class="head"><h2>Downloads</h2><p>Read on your device, organize a collection on your PC or host your own library on Linux.</p></div>
     <div class="plats">
       <article>
         <img src="./assets/manareader.png" alt="" width="64" height="64">
@@ -259,9 +258,15 @@
       </article>
       <article>
         <img src="./assets/manashelf.png" alt="" width="64" height="64">
-        <h3>ManaShelf</h3><p>For your PC, with the desktop reader included</p>
-        <dl><div><dt>Windows 10 and 11</dt><dd class="on">Free preview · 1.0.9</dd></div><div><dt>Mac</dt><dd><!-- macos-link --><a href="./macos/">In development</a><!-- /macos-link --></dd></div><div><dt>Linux server</dt><dd>Planned</dd></div></dl>
+        <h3>ManaShelf</h3><p>For your PC, including the reader</p>
+        <dl><div><dt>Windows 10/11</dt><dd class="on">Free preview · 1.0.9</dd></div><div><dt>Mac</dt><dd><!-- macos-link --><a href="./macos/">In development</a><!-- /macos-link --></dd></div></dl>
         <a class="btn" href="./windows/">Get the Windows preview</a>
+      </article>
+      <article>
+        <img class="server-icon" src="./assets/manaserver.svg" alt="" width="64" height="64" loading="lazy">
+        <h3>ManaServer</h3><p>For a headless Linux server</p>
+        <dl><div><dt>Docker Compose</dt><dd class="on">Free · 0.4.0</dd></div><div><dt>Linux</dt><dd>AMD64 and ARM64</dd></div><div><dt>Ollama</dt><dd>Installed automatically</dd></div></dl>
+        <a class="btn" href="./server/">Download ManaServer</a>
       </article>
     </div>
     <div class="faq">
@@ -276,7 +281,7 @@
 
 <footer><div class="wrap">
   <a class="brand" href="#main"><img src="./assets/manareader.png" alt="" width="32" height="32">Mana Reader</a>
-  <nav aria-label="Footer"><a href="./windows/">Windows</a><!-- macos-link --><a href="./macos/">macOS in development</a><!-- /macos-link --><a href="./support/">Help</a><a href="./privacy/">Privacy</a></nav>
+  <nav aria-label="Footer"><a href="./windows/">Windows</a><!-- macos-link --><a href="./macos/">macOS in development</a><!-- /macos-link --><a href="./server/">ManaServer</a><a href="./support/">Help</a><a href="./privacy/">Privacy</a></nav>
   <p>App screens show made-up books.</p>
 </div></footer>
 </body>

@@ -14,16 +14,21 @@ from test_promote_macos import DIGEST, IMAGE, URL
 
 WINDOWS = ("https://github.com/Infernal-Insights/ManaReader/releases/download/"
            "v1.0.9-windows-preview/Mana-Reader-Windows-x64.msi")
+SERVER_RELEASE = "https://github.com/ManaReader/ManaServer/releases/download/v0.4.0/"
 
 
 class Page(HTMLParser):
     def __init__(self, source):
         super().__init__()
         self.ids = set()
+        self.text_parts = []
         self.links = []
         self.navigation = []
         self.feed(source)
         self.close()
+
+    def handle_data(self, data):
+        self.text_parts.append(data)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -46,6 +51,9 @@ class DownloadSiteTest(unittest.TestCase):
         self.assertEqual(pages["/windows/"].links.count(notes), 2)
         self.assertGreaterEqual(pages["/"].links.count("./windows/"), 2)
         self.assertGreaterEqual(pages["/"].links.count("./macos/"), 2)
+        self.assertGreaterEqual(pages["/"].links.count("./server/"), 2)
+        self.assertIn("./server/#install", pages["/"].links)
+        self.assertIn("../server/", pages["/support/"].links)
         for route, page in pages.items():
             with self.subTest(route=route, published=bool(expected_mac)):
                 target = "/windows/#download" if route == "/windows/" else "/#get-reader"
@@ -58,6 +66,21 @@ class DownloadSiteTest(unittest.TestCase):
                         self.assertIn(url.path, pages, href)
                         if url.fragment:
                             self.assertIn(url.fragment, pages[url.path].ids, href)
+
+    def test_manaserver_downloads(self):
+        site = Path(__file__).resolve().parents[1] / "site"
+        source = (site / "server/index.html").read_text(encoding="utf-8")
+        page = Page(source)
+        kit = "ManaServer-Docker-0.4.0.tar.gz"
+        for name in ("compose.pull.yaml", "compose.private.yaml", kit, kit + ".sha256"):
+            self.assertIn(SERVER_RELEASE + name, page.links)
+        commands = "".join(page.text_parts)
+        self.assertIn("curl -fsSL " + SERVER_RELEASE + "compose.pull.yaml -o compose.yaml &&", commands)
+        self.assertIn("docker compose up -d --pull always --wait", commands)
+        self.assertIn("docker compose exec manaserver /manaserver login", commands)
+        self.assertIn("MANA_BIND_IP=192.168.1.20", commands)
+        self.assertIn("https://192.168.1.20:49737", commands)
+        self.assertIn("Ollama", source)
 
     def test_desktop_downloads(self):
         origin = Path(__file__).resolve().parents[1] / "site"
